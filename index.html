@@ -1682,11 +1682,11 @@ function drawCompass(c, s, W) {
 function draw() {
   if (!target || $("main").hidden) return;              // nothing to draw while the home page is up
   const W = cssW, H = cssH, s = scale(), cx = W / 2, cy = H / 2, now = performance.now();
-  if (view.map) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const t0 = performance.now(); drawMap(ctx, W, H); PERF.map++; PERF.mapMs += performance.now() - t0; return; }
+  if (view.map) { setCanvasScale(ctx); const t0 = performance.now(); drawMap(ctx, W, H); PERF.map++; PERF.mapMs += performance.now() - t0; return; }
   const key = [view.az.toFixed(3), view.el.toFixed(3), view.bino, view.zoom, W, H, dpr, target && target.az, target && target.psi, target && target.sig, target && target.type, target && target.x].join('|');
   if (key !== staticKey) {
     staticCv.width = canvas.width; staticCv.height = canvas.height;
-    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    setCanvasScale(sctx);
     const t0 = performance.now(); drawStatic(sctx, s, W, H); PERF.stat++; PERF.statMs += performance.now() - t0;
     staticKey = key;
   }
@@ -1694,9 +1694,9 @@ function draw() {
   if (view.bino) {
     const r = FOV_MILS / 2 * s;
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    setCanvasScale(ctx);
     ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(staticCv, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(staticCv, 0, 0); setCanvasScale(ctx);
     drawBurstsDepth(ctx, s, W, H, now);
     drawReticle(ctx, s, cx, cy);
     const vg = ctx.createRadialGradient(cx, cy, r * 0.82, cx, cy, r);
@@ -1704,7 +1704,7 @@ function draw() {
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
     ctx.restore();
   } else {
-    ctx.drawImage(staticCv, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.drawImage(staticCv, 0, 0); setCanvasScale(ctx);
     drawBurstsDepth(ctx, s, W, H, now);
     ctx.strokeStyle = 'rgba(20,16,10,0.55)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(cx - 8, cy + 0.5); ctx.lineTo(cx + 8, cy + 0.5); ctx.moveTo(cx + 0.5, cy - 8); ctx.lineTo(cx + 0.5, cy + 8); ctx.stroke();
@@ -2031,29 +2031,35 @@ const requestDraw = () => { if (!frame) frame = requestAnimationFrame(tick); };
 
 /* ================= Sizing & interaction ================= */
 const vp = $('viewport');
+function setCanvasScale(c) {
+  c.setTransform(c.canvas.width / cssW, 0, 0, c.canvas.height / cssH, 0, 0);
+}
 function resize() {
-  cssW = Math.max(280, vp.clientWidth);
-  cssH = Math.round(Math.max(300, Math.min(cssW * 0.6, window.innerHeight * 0.72)));
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+  const width = canvas.getBoundingClientRect().width;
+  if (!width) return; // hidden on the home page
+  const height = Math.round(Math.max(300, Math.min(width * 0.6, window.innerHeight * 0.72)));
+  const ratio = window.devicePixelRatio || 1;
+  if (width === cssW && height === cssH && ratio === dpr && canvas.style.height) return;
+  cssW = width; cssH = height; dpr = ratio;
   canvas.style.height = cssH + 'px';
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
   staticKey = ''; requestDraw();
 }
-// Resize on the next frame, and only when the width really changed. resize() sets the canvas height, which
-// resizes the observed viewport; doing that inside the observer callback causes a ResizeObserver loop error.
-let roW = -1, roQueued = false;
-function queueResize(force) {
+// Resize on the next frame using the latest layout, including height and density changes.
+let roQueued = false;
+function queueResize() {
   if (roQueued) return;
   roQueued = true;
-  requestAnimationFrame(() => {
-    roQueued = false;
-    const w = vp.clientWidth;
-    if (!w || (!force && w === roW)) return;           // hidden (home page) or no width change
-    roW = w; resize();
-  });
+  requestAnimationFrame(() => { roQueued = false; resize(); });
 }
-new ResizeObserver(() => queueResize(false)).observe(vp);
-window.addEventListener('resize', () => queueResize(true));   // height follows the window height too
+new ResizeObserver(queueResize).observe(vp);
+window.addEventListener('resize', queueResize);
+function watchDensity() {
+  const query = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+  query.addEventListener('change', () => { watchDensity(); queueResize(); }, { once: true });
+}
+watchDensity();
 function pan(dAz, dEl) {
   view.az = clamp(view.az + dAz, SECTOR - PAN_LIMIT, SECTOR + PAN_LIMIT);
   view.el = clamp(view.el + dEl, -420, 220);
