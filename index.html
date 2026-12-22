@@ -209,11 +209,14 @@ details ul{margin:6px 0 0;padding-left:18px;font-family:var(--mono)}
 .home{display:flex;flex-direction:column;gap:16px;padding:6px 0 4px}
 .home-intro h2{font-family:var(--display);font-weight:700;font-size:22px;margin:0 0 4px}
 .home-intro p{margin:0;color:var(--muted);max-width:70ch}
-.home-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.home-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.level-heading{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+#homeProgress{color:var(--accent);font:12px var(--mono)}
+.home-settings summary{width:fit-content;padding:6px 0}
 .hcard{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);padding:16px;display:flex;flex-direction:column;gap:10px}
 .hcard h3{font-family:var(--display);font-weight:700;font-size:20px;margin:0}
 .hcard p{margin:0;font-size:14px}
-.hcard > button{align-self:flex-start;padding:8px 16px;font-size:15px}
+.hcard > button{align-self:flex-start;margin-top:auto;padding:8px 16px;font-size:15px}
 .hfacts{margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
 .hladder{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-top:1px solid var(--line)}
 .hladder button{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 2px;font-weight:500}
@@ -233,7 +236,6 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
   <header>
     <div class="brand">
       <h1>Call For Fire Trainer</h1>
-      <span class="brand-sub">Barracks · Tier 2 · Forward observer</span>
       <span id="stepLabel"></span>
     </div>
     <div class="seg" role="group" aria-label="Training mode">
@@ -246,25 +248,29 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
   <section class="home" id="home" aria-label="Home">
     <div class="home-intro">
       <h2>Choose how to train</h2>
-      <p>Work up the levels from range estimation to a linear target, or run free play: full missions against contacts that pop up in your sector.</p>
+      <p>Progress through structured levels or practice in Free Play.</p>
     </div>
     <div class="home-cards">
       <div class="hcard">
-        <div class="eyebrow">Progression</div>
-        <h3>Levels</h3>
-        <p>Six levels. Pass each with 3 in a row to unlock the next. Every level starts with what it doesn't test already done.</p>
+        <div class="level-heading">
+          <h3>Levels</h3>
+          <span id="homeProgress"></span>
+        </div>
+        <p>Get 3 correct in a row to unlock the next level.</p>
         <ol class="hladder" id="hLadder"></ol>
         <button type="button" class="primary" id="hContinue">Start Level 1</button>
       </div>
       <div class="hcard">
-        <div class="eyebrow">Open practice</div>
-        <h3>Free play</h3>
+        <h3>Free Play</h3>
         <p>Contacts appear without warning. Locate them, choose RED CLOUD (81 mm) or SCORPION (155 mm), and suppress, neutralize or destroy. Scored per session; no pass rule.</p>
         <ul class="hfacts"><li>Polar or grid, your choice</li><li>Targets displace if not engaged within 5 minutes</li><li>Score: effects, rounds, time to first SHOT, errors</li></ul>
         <button type="button" class="primary" id="hFree">Start free play</button>
       </div>
     </div>
-    <label class="devtog" for="devAll"><input type="checkbox" id="devAll"> Developer: unlock every level and show the self-checks</label>
+    <details class="home-settings">
+      <summary>Settings</summary>
+      <label class="devtog" for="devAll"><input type="checkbox" id="devAll"> Developer: unlock every level and show the self-checks</label>
+    </details>
   </section>
 
   <div class="grid" id="main" hidden>
@@ -2431,7 +2437,9 @@ function renderHome() {
     li.innerHTML = `<button type="button" data-lv="${L.n}" ${open ? '' : 'disabled'}><span class="num">${L.n}</span><span class="nm">${L.name}</span>${st}</button>`;
     ol.appendChild(li);
   }
-  const n = nextLevel(), all = LEVELS.every(L => prog.passed[L.n]);
+  const completed = LEVELS.filter(L => prog.passed[L.n]).length;
+  $('homeProgress').textContent = `${completed} of ${LEVELS.length} levels completed`;
+  const n = nextLevel(), all = completed === LEVELS.length;
   $('hContinue').textContent = all ? `All levels passed · replay Level ${LEVELS.length}` : `${prog.passed[1] || prog.best[1] ? 'Continue' : 'Start'}: Level ${n} · ${LEVELS[n - 1].name}`;
 }
 function showHome() {
