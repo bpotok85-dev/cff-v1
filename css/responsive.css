@@ -1,0 +1,5 @@
+@media (max-width:1040px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){.entry{grid-template-columns:34px minmax(0,1fr)}.entry .w{grid-column:2}.entry .x{grid-column:1/-1;padding-left:42px}}
+@media(max-width:420px){.sendrow{gap:4px}.sendrow button{padding-inline:6px}}
+@media (max-width:640px){.plotbar{left:8px;max-width:calc(100% - 16px)}.plotbar input{width:92px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

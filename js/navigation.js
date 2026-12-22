@@ -1,0 +1,122 @@
+import { appState } from './session.js';
+import { posrepPend, posreps, xyToGrid } from './core.js';
+import { $, TRUE_OP, ui, view } from './state.js';
+import { newTarget } from './targets.js';
+import { stageCounts, stageOf, staged } from './stages.js';
+import { setZoom } from '../components/viewport.js';
+import { corrCardHTML, syncOverlay } from '../components/reference.js';
+import { syncInputMode } from '../components/settings.js';
+import { LEVELS } from '../levels/index.js';
+import { saveProg } from './storage.js';
+import { renderLevelList, showList, unlocked } from './progression.js';
+import { selectTab } from '../components/tabs.js';
+import { stopMission } from './mission.js';
+
+/* ================= Mode switch ================= */
+// Internal modes: drill (Level 1), loc (Level 2), adj (Level 3), cff (Levels 4–6 and free play).
+const radioMode = () => appState.mode === 'cff' || appState.mode === 'adj';
+function setMode(m) {
+  appState.mode = m;
+  const showPointButtons = appState.course?.n === 6 || appState.course?.n === 7;
+  for (const id of ['pbA', 'pbB', 'pbC', 'pbD']) $(id).hidden = !showPointButtons;
+  $('home').hidden = true; $('main').hidden = false; $('mHome').setAttribute('aria-pressed', 'false');
+  $('mLevels').setAttribute('aria-pressed', String(appState.top === 'levels'));
+  $('mFree').setAttribute('aria-pressed', String(appState.top === 'free'));
+  $('bandCtl').hidden = !!appState.course;
+  $('difficultyCtl').hidden = !appState.free;
+  const adjustment = m === 'adj';
+  $('radioHeading').textContent = adjustment ? 'Corrections' : 'Fire direction net';
+  $('board').hidden = adjustment;
+  $('radioCard').querySelector('.toolbar').hidden = adjustment;
+  // Move the shared controls out before rebuilding the reference on a restart.
+  $('adjustmentReference').after($('adjustmentInputs'), $('status'), $('adjustmentFeedback'));
+  $('preview').before($('sendForm'));
+  $('corrAside').innerHTML = corrCardHTML(adjustment);
+  ui.tx.hidden = adjustment;
+  $('preview').hidden = adjustment;
+  $('adjustmentInputs').hidden = !adjustment;
+  if (adjustment) {
+    $('corrAside').querySelector('table').after($('adjustmentInputs'), $('sendForm'), $('status'), $('adjustmentFeedback'));
+  }
+  $('adjustmentReference').hidden = !adjustment;
+  $(adjustment ? 'adjustmentReference' : 'corrCardAside').append($('corrAside'));
+  ui.log.hidden = adjustment;
+  $('adjustmentFeedback').hidden = true;
+  $('radioCard').hidden = m === 'drill' || m === 'loc'; $('formatCard').hidden = !radioMode();
+  $('testsCard').hidden = !appState.prog.all;
+  syncOverlay();
+  syncInputMode();
+  $('drillCard').hidden = m !== 'drill'; $('locCard').hidden = m !== 'loc'; $('aarCard').hidden = true;
+  $('stepLabel').textContent = appState.prog.all ? 'DEVELOPER' : '';
+  selectTab({ cff: 'formatCard', drill: 'sizeCardAside', loc: 'sizeCardAside', adj: 'sizeCardAside' }[m]);
+  newTarget();
+}
+
+function clearPosreps() { for (const k of Object.keys(posreps)) delete posreps[k]; for (const k of Object.keys(posrepPend)) delete posrepPend[k]; appState.posrep = null; appState.posrepPending = false; }
+function presetPosrep(k) { posreps[k] = { x: 0, y: 0, grid: xyToGrid(0, 0).replace(' ', ''), err: 0, preset: true }; posrepPend[k] = false; }
+// Leaving the current activity (home, another level, free play): switching is not a skip, free-play timers stop,
+// and the mission and all its timers end. Every navigation goes through here before the next activity starts.
+function endActivity() {
+  if (appState.course?.n === 3 && appState.course.previousZoom) setZoom(appState.course.previousZoom);
+  if (appState.course) appState.course.pending = false;
+  clearFreeTimers(); stopMission();
+}
+function startLevel(n) {
+  if (!unlocked(n)) return;
+  endActivity(); appState.top = 'levels'; appState.free = null;
+  appState.course = { n, prev: {}, pending: false };
+  if (n === 3) appState.course.previousZoom = view.zoom;
+  appState.opPlot = TRUE_OP();
+  showList(false); renderLevelList();
+  setMode(LEVELS[n - 1].mode);
+  if (staged(n)) {
+    $('introTitle').textContent = `Level ${n} · ${LEVELS[n - 1].name}`;
+    $('introStage').textContent = `Stage ${n}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;
+    for (const section of $('levelIntro').querySelectorAll('div')) section.hidden = section.id !== 'intro' + n;
+    $('levelIntro').showModal();
+  }
+}
+function enterLevels() {
+  if (appState.course) { showList(true); return; }
+  startLevel(nextLevel()); showList(!$('levelIntro').open);
+}
+const newScore = () => ({ engaged: 0, sup: 0, neut: 0, des: 0, missed: 0, rounds: 0, shotSum: 0, shotN: 0, errors: 0 });
+function enterFree() {
+  endActivity(); appState.top = 'free'; appState.course = null; appState.free = { score: newScore(), timers: [] };
+  clearPosreps();                                   // POSREPs are not a requirement: startMission presets them with every agency
+  showList(false); setMode('cff');
+}
+function clearFreeTimers() { if (appState.free) { appState.free.timers.forEach(clearTimeout); appState.free.timers = []; } }
+/* ---------- Home ---------- */
+function nextLevel() { let n = 1; while (n < LEVELS.length && appState.prog.passed[n] && unlocked(n + 1)) n++; return n; }
+function renderHome() {
+  const ol = $('hLadder'); ol.innerHTML = '';
+  for (const L of LEVELS) {
+    const open = unlocked(L.n), P = appState.prog.passed[L.n], li = document.createElement('li');
+    const progress = staged(L.n) ? ` · Stage ${stageOf(L.n)}/${stageCounts[L.n]} complete` : '';
+    const st = P ? '<span class="st ok">Complete</span>' : open ? `<span class="st">In progress${progress}</span>` : '<span class="st">Locked</span>';
+    li.innerHTML = `<button type="button" data-lv="${L.n}" ${open ? '' : 'disabled'}><span class="num">${L.n}</span><span class="nm">${L.name}</span>${st}</button>`;
+    ol.appendChild(li);
+  }
+  const completed = LEVELS.filter(L => appState.prog.passed[L.n]).length;
+  $('homeProgress').textContent = `${completed} of ${LEVELS.length} levels completed`;
+  const n = nextLevel(), all = completed === LEVELS.length;
+  $('hContinue').textContent = all ? `All levels passed · replay Level ${LEVELS.length}` : `${appState.prog.passed[1] || appState.prog.best[1] ? 'Continue' : 'Start'}: Level ${n} · ${LEVELS[n - 1].name}`;
+}
+function showHome() {
+  endActivity();
+  appState.top = 'home'; appState.course = null; appState.free = null;
+  $('main').hidden = true; $('home').hidden = false; $('levelsCard').hidden = true;
+  ['mLevels', 'mFree'].forEach(id => $(id).setAttribute('aria-pressed', 'false')); $('mHome').setAttribute('aria-pressed', 'true');
+  $('stepLabel').textContent = '';
+  renderHome(); window.scrollTo(0, 0);
+}
+$('hLadder').addEventListener('click', e => { const b = e.target.closest('button[data-lv]'); if (b && !b.disabled) startLevel(+b.dataset.lv); });
+$('hContinue').addEventListener('click', () => startLevel(nextLevel()));
+$('hFree').addEventListener('click', enterFree);
+$('mHome').addEventListener('click', showHome);
+// Developer toggle: every level open, and the self-checks tab shown in the battleboard. Progress is kept as it is.
+$('devAll').checked = !!appState.prog.all;
+$('devAll').addEventListener('change', () => { appState.prog.all = $('devAll').checked; saveProg(); renderHome(); renderLevelList(); });
+
+export { clearFreeTimers, enterFree, enterLevels, newScore, presetPosrep, radioMode, showHome, startLevel };

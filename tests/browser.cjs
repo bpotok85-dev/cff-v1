@@ -1,0 +1,100 @@
+// Optional developer dependency. Run from the repository root, see README.md.
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const base = '/cff-v1/';
+const errors = [];
+const original = process.env.COMPARE_BACKUP ? require('node:child_process').execFileSync(
+  'git',['show','01154506e86f7016c13b49fffe40607e6f4ad4e6:index.html']) : null;
+const server = http.createServer((req,res) => {
+  if (original && req.url === '/baseline/') {
+    res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'}).end(original); return;
+  }
+  const key = req.url === base ? 'index.html' : req.url.slice(base.length);
+  const mime = {'.html':'text/html', '.css':'text/css', '.js':'text/javascript'}[path.extname(key)];
+  if (!req.url.startsWith(base) || !/^[a-zA-Z0-9/-]+\.(html|css|js)$/.test(key) || !mime || !fs.existsSync(key)) {
+    res.writeHead(404).end(); return;
+  }
+  res.writeHead(200, {'Content-Type':mime+'; charset=utf-8'});
+  fs.createReadStream(key).pipe(res);
+});
+async function check(browser,width,route,expected) {
+  const page = await browser.newPage({viewport:{width,height:900}});
+  const snapshots = [];
+  async function capture(name) {
+    if (!original) return;
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
+    const image=await page.screenshot({animations:'disabled'});
+    if (expected && !image.equals(expected[snapshots.length])) {
+      const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'cff-compare-'));
+      fs.writeFileSync(path.join(dir,'baseline.png'),expected[snapshots.length]);
+      fs.writeFileSync(path.join(dir,'development.png'),image);
+      console.error('Diagnostics:',dir);
+    }
+    if (expected) assert.ok(image.equals(expected[snapshots.length]),'Visual mismatch: '+name+' at '+width);
+    snapshots.push(image);
+  }
+  await page.addInitScript(() => {
+    let seed=75;
+    Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  });
+  page.on('pageerror', e => {errors.push(e.message);console.error(e.stack)});
+  page.on('response', r => {if (r.status() >= 400) errors.push(r.url())});
+  await page.route('https://**/*', r => r.abort());
+  await page.goto('http://127.0.0.1:'+server.address().port+route);
+  assert.deepEqual(errors,[]);
+  const summary=await page.locator('#tests summary').innerText({timeout:15000});
+  assert.match(summary,/58\/58 passed/);
+  assert.equal(await page.locator('#hLadder button').count(),7);
+  assert.equal(await page.locator('#mFree').isVisible(),false);
+  await capture('home');
+  await page.evaluate(() => {
+    const saved=JSON.parse(localStorage.getItem('cff-trainer-levels-v1'));
+    saved.rangeStage=1;
+    localStorage.setItem('cff-trainer-levels-v1',JSON.stringify(saved));
+  });
+  await page.reload();
+  assert.equal(await page.evaluate(()=>window.__cffTest().prog.rangeStage),1);
+  await page.locator('.home-settings summary').click();
+  await page.locator('#devAll').check();
+  await page.reload();
+  assert.equal(await page.locator('#devAll').isChecked(),true);
+  const compareOnly=!!original;
+  for(let n=1;n<=(compareOnly?3:7);n++){
+    if(compareOnly) await page.evaluate(n=>{
+      let seed=75+n;
+      Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+    },n);
+    await page.locator('#hLadder [data-lv="'+n+'"]').click({timeout:15000});
+    assert.equal(await page.locator('#levelIntro').isVisible(),n<=3);
+    if(n<=3) await page.locator('#levelIntro button').click();
+    if(n<=3) await capture('Level '+n);
+    assert.equal(await page.locator('#levelBar').isVisible(),n>3);
+    assert.equal(await page.locator('#firstRound').isVisible(),n===3);
+    assert.equal(await page.locator('#adjustmentInputs input:visible').count(),n===3?4:0);
+    if (!compareOnly) {
+      await page.locator('#vMap').click();
+      assert.equal(await page.locator('#pbA').isVisible(),n>=6);
+      await page.locator('#vBino').click();
+      await page.locator('#newTgt').click();
+    }
+    await page.locator('#mHome').click();
+    assert.deepEqual(errors,[]);
+  }
+  console.log(route,width,summary,compareOnly?(expected?'four images matched':'four images captured'):'all seven levels opened and reset');
+  await page.close();
+  return snapshots;
+}
+server.listen(0,'127.0.0.1',async()=>{
+  let browser;
+  try {
+    browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',headless:true,args:['--disable-gpu']});
+    for(const width of [1280,520]){
+      const baseline=original ? await check(browser,width,'/baseline/') : null;
+      await check(browser,width,base,baseline);
+    }
+  } catch(e){console.error(e);process.exitCode=1}
+  finally{if(browser)await browser.close();server.close()}
+});
