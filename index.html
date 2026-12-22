@@ -26,7 +26,11 @@ body{font-family:var(--body);font-size:14.5px;line-height:1.45;
 /* Header */
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;border-bottom:2px solid var(--line);padding-bottom:10px}
 .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-width:0}
-h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.06em;text-transform:uppercase;margin:0;line-height:1.05}
+h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.06em;margin:0;line-height:1.05}
+/* Include labels created after navigation. Keep literal keyboard shortcuts as typed. */
+h1,h2,h3,h4,h5,h6,summary,th,button,[role="heading"],[role="button"],
+.eyebrow,.levelbar > b,.lvVerdict > b,.nm,.stats span,#toastHead{text-transform:capitalize}
+button kbd,.chips button em,.nm .st{text-transform:none}
 .brand-sub{font-family:var(--display);font-size:13.5px;color:var(--muted)}
 #stepLabel{font-family:var(--mono);font-size:12px;color:var(--marg)}
 #stepLabel:empty{display:none}
@@ -131,7 +135,14 @@ details ul{margin:6px 0 0;padding-left:18px;font-family:var(--mono)}
 .entry .x{overflow-wrap:anywhere}
 @media (max-width:520px){.entry{grid-template-columns:34px minmax(0,1fr)}.entry .w{grid-column:2}.entry .x{grid-column:1/-1;padding-left:42px}}
 .sendrow{display:flex;gap:8px}
-#firstRound{display:block;margin:8px 0 0 auto}
+#adjustmentInputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 8px}
+#adjustmentInputs button,#adjustmentInputs input{width:100%;min-width:0;padding:6px 2px;text-align:center}
+#adjustmentInputs input{margin-top:4px;font-family:var(--mono)}
+#adjustmentReference .sendrow{flex-wrap:wrap;margin-bottom:10px}
+#adjustmentReference .sendrow button{flex:1}
+#adjustmentReference .status,#adjustmentFeedback{margin:8px 0}
+.sendrow button{flex:none;white-space:nowrap}
+@media(max-width:420px){.sendrow{gap:4px}.sendrow button{padding-inline:6px}}
 .sendrow input{flex:1;min-width:0;text-transform:uppercase}
 .preview{font-family:var(--mono);font-size:12px;color:var(--muted);min-height:1.4em;overflow-wrap:anywhere}
 .preview b{color:var(--fg);font-weight:600}
@@ -232,7 +243,19 @@ details ul{margin:6px 0 0;padding-left:18px;font-family:var(--mono)}
 footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;font-family:var(--display);font-size:12.5px;color:var(--faint)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 #debrief{width:min(560px,94vw);padding:0;background:var(--panel);color:var(--fg);border:1px solid var(--line-2);border-top:4px solid var(--go)}
-#debrief::backdrop{background:#080a06bd}
+#debrief::backdrop,#levelIntro::backdrop,#stageReview::backdrop{background:#080a06bd}
+#stageReview{position:fixed;inset:0;margin:auto;width:min(620px,94vw);max-height:88dvh;padding:0;background:var(--panel);color:var(--fg);border:1px solid var(--line-2);border-top:3px solid var(--accent)}
+#stageReview[open]{display:flex;flex-direction:column}
+#stageReview h2{font:700 21px var(--display);margin:0;padding:14px 18px}
+#stageReview #aar{overflow:auto;overscroll-behavior:contain;padding:0 18px 14px}
+#stageReview #aarNext{display:none}
+#stageReview footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+#levelIntro{width:min(480px,92vw);max-height:88dvh;padding:22px;background:var(--panel);color:var(--fg);border:1px solid var(--line-2);border-top:4px solid var(--accent);line-height:1.5}
+#levelIntro h2{margin:0;font:700 24px var(--display)}
+#levelIntro h3{margin:16px 0 4px;color:var(--accent);font-size:16px}
+#levelIntro p{margin:6px 0}
+#levelIntro ul{margin:6px 0;padding-left:20px}
+#levelIntro form{margin-top:18px;text-align:right}
 #debrief h2{margin:18px 20px 4px;color:var(--go)}
 #debrief h3{font-size:16px;color:var(--accent);margin:14px 0 4px}
 #debriefBody{padding:0 20px 16px;max-height:55vh;overflow:auto;overflow-wrap:anywhere}
@@ -240,6 +263,43 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
 #debriefBody ul{margin:4px 0 12px;padding-left:20px}
 #debrief form{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
 </style>
+<dialog id="stageReview" aria-labelledby="stageReviewTitle">
+  <h2 id="stageReviewTitle">After Action Review</h2>
+  <footer>
+    <button type="button" id="reviewClose">Close</button>
+    <button type="button" class="primary" id="reviewContinue">Next Stage</button>
+  </footer>
+</dialog>
+<dialog id="levelIntro" aria-labelledby="introTitle">
+  <h2 id="introTitle"></h2>
+  <p id="introStage"></p>
+  <div id="intro1" hidden>
+    <h3>What To Do</h3>
+    <p>Select the target type and the dimension you measured. Enter your mil reading and estimated range, then select <b>Check Estimate</b>.</p>
+    <p>In the last stage, you’ll identify the vehicle without a name in the report.</p>
+    <h3>How To Pass</h3>
+    <p>Earn one <b>GO</b> for range accuracy in each of the four stages. A miss keeps you on the current stage. Your completed stages stay saved.</p>
+  </div>
+  <div id="intro2" hidden>
+    <h3>What To Do</h3>
+    <p>Open the map with <b>M</b> and plot the target. Enter its 8-digit grid in the Target Location panel and select <b>Check Grid</b>.</p>
+    <h3>How To Pass</h3>
+    <p>Earn one <b>GO</b> in each of the four stages. You pass if your grid meets the accuracy standard or both the direction and distance checks pass.</p>
+    <p>If you miss, retry the current stage. Your completed stages stay saved.</p>
+  </div>
+  <div id="intro3" hidden>
+  <h3>What To Do</h3>
+  <p>Select <b>Fire First Round</b> when you’re ready. Enter amounts in the matching boxes and leave unused boxes blank. Select <b>Send</b> to submit them together. Choose <b>Fire For Effect</b> to finish with or without a final entry.</p>
+  <h3>How To Pass</h3>
+  <ul>
+    <li>Get each correction right on the first try.</li>
+    <li>Call Fire for effect at the right time. Calling early or making an extra correction after a good round costs you the attempt.</li>
+    <li>Pass one mission in each of the three stages. If you miss, retry that stage. Completed stages stay saved.</li>
+  </ul>
+  <p>If a correction fails the attempt, review the feedback and select <b>New Target</b> to retry the same stage.</p>
+  </div>
+  <form method="dialog"><button class="primary" autofocus>Continue</button></form>
+</dialog>
 <dialog id="debrief" aria-labelledby="debriefTitle">
   <h2 id="debriefTitle">Level 1 passed</h2>
   <div id="debriefBody" tabindex="0" autofocus></div>
@@ -258,13 +318,13 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
     <div class="seg" role="group" aria-label="Training mode">
       <button type="button" id="mHome" aria-pressed="true">Home</button>
       <button type="button" id="mLevels" aria-pressed="false">Levels</button>
-      <button type="button" id="mFree" aria-pressed="false" hidden>Free play</button>
+      <button type="button" id="mFree" aria-pressed="false" hidden>Free Play</button>
     </div>
   </header>
 
   <section class="home" id="home" aria-label="Home">
     <div class="home-intro" hidden>
-      <h2>Choose how to train</h2>
+      <h2>Choose How To Train</h2>
       <p>Progress through structured levels or practice in Free Play.</p>
     </div>
     <div class="home-cards">
@@ -281,7 +341,7 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
         <h3>Free Play</h3>
         <p>Contacts appear without warning. Locate them, choose RED CLOUD (81 mm) or SCORPION (155 mm), and suppress, neutralize or destroy. Scored per session; no pass rule.</p>
         <ul class="hfacts"><li>Polar or grid, your choice</li><li>Targets displace if not engaged within 5 minutes</li><li>Score: effects, rounds, time to first SHOT, errors</li></ul>
-        <button type="button" class="primary" id="hFree">Start free play</button>
+        <button type="button" class="primary" id="hFree">Start Free Play</button>
       </div>
     </div>
     <details class="home-settings">
@@ -302,7 +362,7 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
           <span class="eyebrow">Plot point</span>
           <input type="text" inputmode="numeric" id="pbDir" placeholder="Grid dir (mils)" aria-label="Grid direction in mils" autocomplete="off" spellcheck="false">
           <input type="text" inputmode="numeric" id="pbDist" placeholder="Distance (m)" aria-label="Distance in meters" autocomplete="off" spellcheck="false">
-          <button type="button" class="primary" id="pbGo">Plot from my OP</button>
+          <button type="button" class="primary" id="pbGo">Plot From My OP</button>
           <button type="button" id="pbA" title="Mark point A at this direction and distance">A</button>
           <button type="button" id="pbB" title="Mark point B at this direction and distance">B</button>
           <button type="button" id="pbC" title="Mark point C (rectangle corner) at this direction and distance">C</button>
@@ -318,8 +378,8 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
           <button type="button" id="vMap" aria-pressed="false">Map</button>
         </div>
         <div class="seg" role="group" aria-label="Binocular scale" id="zoomSeg" hidden>
-          <button type="button" id="zTrue" aria-pressed="true">True scale</button>
-          <button type="button" id="zFull" aria-pressed="false">Full field</button>
+          <button type="button" id="zTrue" aria-pressed="true">True Scale</button>
+          <button type="button" id="zFull" aria-pressed="false">Full Field</button>
         </div>
         <label class="ctl" id="difficultyCtl" for="level" hidden>Difficulty
           <select id="level">
@@ -341,16 +401,16 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
         <input type="checkbox" id="corrTog" hidden checked>
         <span class="spacer"></span>
         <button type="button" id="keysBtn" aria-expanded="false" aria-controls="keysHelp">Keys</button>
-        <button type="button" id="newTgt">New target</button>
+        <button type="button" id="newTgt">New Target</button>
       </div>
       <div class="keys" id="keysHelp" hidden>Drag or <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> pan (<kbd>Shift</kbd> coarse) · <kbd>B</kbd> or double-click: binoculars · <kbd>Z</kbd> or wheel: true scale / full field · <kbd>M</kbd> map, wheel to zoom</div>
 
       <div class="card" id="mapTools" hidden>
         <div class="cardhead">
-          <h2>Map plot</h2>
+          <h2>Map Plot</h2>
           <div class="seg" role="group" aria-label="What a map click places">
-            <button type="button" id="toolOp" aria-pressed="false">Click moves my OP</button>
-            <button type="button" id="toolTgt" aria-pressed="true">Click places target</button>
+            <button type="button" id="toolOp" aria-pressed="false">Click Moves My OP</button>
+            <button type="button" id="toolTgt" aria-pressed="true">Click Places Target</button>
             <button type="button" id="toolEnds" aria-pressed="false">Click marks A–D</button>
           </div>
         </div>
@@ -361,10 +421,10 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
             <div class="row3">
               <select id="lmSel" aria-label="Landmark"></select>
               <input type="number" id="lmAz" min="0" max="6399" placeholder="Grid az (mils)" aria-label="Grid azimuth to landmark in mils">
-              <button type="button" id="lmDraw">Draw back azimuth</button>
+              <button type="button" id="lmDraw">Draw Back Azimuth</button>
             </div>
             <div class="readout" id="opRead">My OP: not plotted</div>
-            <div class="row3"><button type="button" class="linkbtn" id="opCheck" hidden>Check my OP plot</button><span class="readout" id="opCheckMsg"></span></div>
+            <div class="row3"><button type="button" class="linkbtn" id="opCheck" hidden>Check My OP Plot</button><span class="readout" id="opCheckMsg"></span></div>
           </div>
           <div class="plotstep">
             <div class="eyebrow">Target</div>
@@ -374,31 +434,31 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
             <div class="readout" id="endsRead">A / B: not marked</div>
           </div>
         </div>
-        <button type="button" class="linkbtn" id="clearPlots">Clear target and reset my OP</button>
+        <button type="button" class="linkbtn" id="clearPlots">Clear Target And Reset My OP</button>
       </div>
     </section>
 
     <aside>
       <div class="card" id="levelsCard" hidden>
-        <div class="cardhead"><h2>Levels</h2><button type="button" class="linkbtn" id="lvReset">Reset progress</button></div>
+        <div class="cardhead"><h2>Levels</h2><button type="button" class="linkbtn" id="lvReset">Reset Progress</button></div>
         <ol class="lvlist" id="lvList"></ol>
         <p class="hint">Pass each level to unlock the next. Progress is saved on this device.</p>
       </div>
 
       <div class="card" id="locCard" hidden>
-        <h2>Target location</h2>
+        <h2>Target Location</h2>
         <p class="hint">Read the direction (compass is magnetic) and estimate range. Convert to grid, plot from your OP on the map (M), then report the target's 8-digit grid.</p>
         <div class="field">
           <label for="locGrid">Target grid · 11S NU</label>
           <input type="text" id="locGrid" inputmode="numeric" placeholder="#### ####" autocomplete="off" spellcheck="false">
         </div>
-        <button type="button" class="primary" id="locGo">Check grid</button>
+        <button type="button" class="primary" id="locGo">Check Grid</button>
         <div class="result" id="locResult" hidden></div>
       </div>
 
       <div class="card" id="radioCard">
         <div class="cardhead">
-          <h2>Fire direction net</h2>
+          <h2 id="radioHeading">Fire Direction Net</h2>
           <div class="toolbar">
             <label class="ctl" for="inputMode">Input
               <select id="inputMode">
@@ -416,20 +476,24 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
             <label class="ctl" for="mute"><input type="checkbox" id="mute"> Mute</label>
           </div>
         </div>
+        <div class="corr" id="adjustmentReference" hidden></div>
+        <div id="adjustmentInputs" hidden role="group" aria-label="Corrections in meters"></div>
         <div class="status" id="status"><i></i><span>Standing by</span></div>
+        <div id="adjustmentFeedback" role="status" hidden></div>
         <div class="log" id="log" role="log" aria-live="polite"></div>
         <div class="chips" id="chips" aria-label="Next elements"></div>
         <div class="sendrow" id="sendForm">
           <label for="tx" style="position:absolute;left:-9999px">Transmission</label>
           <input type="text" id="tx" placeholder="RED CLOUD DE APACHE FIST, ADJUST FIRE, POLAR, OVER" spellcheck="false" autocomplete="off">
           <button type="button" class="primary" id="txSend">Send</button>
+          <button type="button" class="primary" id="firstRound" hidden>Fire First Round</button>
+          <button type="button" id="finishAdjustment" hidden>Fire For Effect</button>
         </div>
-        <button type="button" class="primary" id="firstRound" hidden>Fire first round</button>
         <div class="preview" id="preview" aria-live="polite"></div>
       </div>
 
       <div class="card" id="drillCard" hidden>
-        <h2>Range estimate</h2>
+        <h2>Range Estimate</h2>
         <div id="estForm" class="estform">
           <div class="row2">
             <div class="field">
@@ -464,24 +528,24 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
             </div>
           </div>
           <div class="formula">WeRM: W = R × m · R (km) = W ÷ m</div>
-          <button type="button" class="primary" id="estGo">Check estimate</button>
+          <button type="button" class="primary" id="estGo">Check Estimate</button>
         </div>
         <div class="result" id="result" hidden></div>
       </div>
 
       <div class="card" id="aarCard" hidden>
-        <h2>After action review</h2>
+        <h2>After Action Review</h2>
         <div id="aar"></div>
       </div>
 
       <div class="card" id="board">
         <div class="tabs" role="tablist" aria-label="Battleboard" id="boardTabs">
-          <button type="button" role="tab" data-panel="formatCard">CFF format</button>
+          <button type="button" role="tab" data-panel="formatCard">CFF Format</button>
           <button type="button" role="tab" data-panel="corrCardAside">Corrections</button>
           <button type="button" role="tab" data-panel="sizeCardAside">Sizes</button>
           <button type="button" role="tab" data-panel="keysCard">Shorthand</button>
           <button type="button" role="tab" data-panel="sessionCard">Session</button>
-          <button type="button" role="tab" data-panel="testsCard">Self-checks</button>
+          <button type="button" role="tab" data-panel="testsCard">Self-Checks</button>
         </div>
 
         <div class="tabpanel" id="formatCard" role="tabpanel">
@@ -545,11 +609,11 @@ TANK SUPPRESSED, OVER
 
         <div class="tabpanel" id="sessionCard" role="tabpanel">
           <div class="stats" id="stats"></div>
-          <button type="button" class="linkbtn" id="resetStats">Reset session</button>
+          <button type="button" class="linkbtn" id="resetStats">Reset Session</button>
         </div>
 
         <div class="tabpanel" id="testsCard" role="tabpanel" hidden>
-          <details id="tests" open><summary>Math checks</summary><ul id="testList"></ul></details>
+          <details id="tests" open><summary>Math Checks</summary><ul id="testList"></ul></details>
         </div>
       </div>
     </aside>
@@ -1141,7 +1205,7 @@ function newTarget() {
   }
   if (course) {
     course.prev = { type, band, aspect: orientInfo(t).key };
-    if (course.n === 3) { course.agency = Math.random() < 0.5 ? 'rc' : 'sc'; course.err = Math.random() < 0.7 ? 1 : 2; }
+    if (course.n === 3) course.agency = Math.random() < 0.5 ? 'rc' : 'sc';
   }
   if (free) {                                                       // free play: the contact appears after a pause
     t.popAt = performance.now() + (4 + Math.random() * 14) * 1000;
@@ -2245,8 +2309,8 @@ $('clearPlots').addEventListener('click', () => { opPlot = TRUE_OP(); tgtPlot = 
 /* ---------- Known-size card ---------- */
 function sizeCardHTML() {
   const rows = Object.entries(TYPES).map(([k, t]) => `<tr><td><canvas data-thumb="${k}" width="128" height="48" aria-hidden="true"></canvas></td><td><b>${t.name}</b><span class="role">${t.role}</span></td><td class="n">${t.L ?? '—'}</td><td class="n">${t.W ?? '—'}</td><td class="n">${t.H}</td></tr>`).join('');
-  const extra = `<tr><td></td><td><b>MG position</b><span class="role">Sandbagged ring, dug-in troops</span></td><td class="n">—</td><td class="n">3.5</td><td class="n">0.6</td></tr>
-    <tr><td></td><td><b>Head and shoulders</b><span class="role">Soldier in a trench</span></td><td class="n">—</td><td class="n">0.5</td><td class="n">0.5</td></tr>`;
+  const extra = `<tr><td></td><td><b>MG Position</b><span class="role">Sandbagged ring, dug-in troops</span></td><td class="n">—</td><td class="n">3.5</td><td class="n">0.6</td></tr>
+    <tr><td></td><td><b>Head And Shoulders</b><span class="role">Soldier in a trench</span></td><td class="n">—</td><td class="n">0.5</td><td class="n">0.5</td></tr>`;
   return `<table class="sztable"><thead><tr><th></th><th>Type</th><th class="n">L</th><th class="n">W</th><th class="n">H</th></tr></thead><tbody>${rows}${extra}</tbody></table>
     <div class="szrule">Broadside → length (hull, not gun)<br>Head-on / tail-on → width<br>Oblique or unsure → height<br>WeRM: W = R × m (R in km)<br>Power-line poles stand 70 m apart</div>`;
 }
@@ -2259,16 +2323,16 @@ function drawThumbs() {
     drawVehicle(c, MODELS[k], 4 - b.x0 * pm, H - 3, pm, 0, 0.06, 0, [205, 198, 172]);
   });
 }
-function corrCardHTML() {
+function corrCardHTML(tableFirst = false) {
   const ots = [0.5, 1, 2, 3, 4], mils = [10, 20, 30, 50, 100];
   const tbl = `<table class="sztable"><thead><tr><th>Mils</th>${ots.map(o => `<th class="n">OT ${o}</th>`).join('')}</tr></thead><tbody>${mils.map(m => `<tr><td class="n" style="text-align:left">${m}</td>${ots.map(o => `<td class="n">${Math.round(m * o / 10) * 10}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  return `<h4>Deviation</h4>
+  return `${tableFirst ? tbl : ''}<h4>Deviation</h4>
     <p class="eq">Correction (m) = OT factor × mils</p>
     <ul><li>OT factor = OT distance ÷ 1000. 1,000 m or more: nearest whole number (ends in 5 → nearest even). Under 1,000 m: nearest tenth.</li>
       <li>Read the burst to the nearest 5 mils. Correct the opposite way: burst right → LEFT.</li>
       <li>Big spotting off the edge? Switch the binoculars to Full field (Z) to see the whole ±50 scale.</li>
       <li>Send to the nearest 10 m. HE minimum 30 m.</li></ul>
-    ${tbl}
+    ${tableFirst ? '' : tbl}
     <h4>Range</h4>
     <ul><li>Spot OVER or SHORT from your OT line. Over → DROP, short → ADD.</li>
       <li>Multiples of 100 m while adjusting. 50 m only when entering fire for effect.</li>
@@ -2277,12 +2341,12 @@ function corrCardHTML() {
       <li>Fire for effect when a round has effect, lands inside 30 m deviation and 50 m range, or at the 100 m split.</li>
       <li>Effective casualty radius (HE): 81 mm 35 m · 155 mm 50 m.</li>
       <li>Danger close: creep, 100 m or less per correction.</li></ul>
-    <h4>Sequence</h4>
+    ${tableFirst ? '' : `<h4>Sequence</h4>
     <p>Target number, direction (if changed 100+ mils), deviation, range, height of burst, change in mission, repeat or FFE.</p>
     <p class="ex">TGT# AJ2200, LEFT 30, DROP 200, OVER</p>
-    <h4>After fire for effect</h4>
+    <h4>After Fire For Effect</h4>
     <ul><li>Refinements: deviation and range to the nearest 10 m, with REPEAT to fire again.</li>
-      <li>End of mission: target number, END OF MISSION, surveillance.</li></ul>
+      <li>End of mission: target number, END OF MISSION, surveillance.</li></ul>`}
     <h4>Angle T</h4>
     <p>At 500 mils or more, range dispersion shows up as deviation. If a correction overshoots, cut the next one by half or a third.</p>`;
 }
@@ -2290,11 +2354,10 @@ const corrTog = $('corrTog');
 function syncOverlay() {
   // Reference cards live in the battleboard tabs; nothing is drawn over the optic.
   $('sizeOverlay').hidden = true; $('corrOverlay').hidden = true;
-  $('corrCardAside').hidden = mode === 'drill' || mode === 'loc';
+  $('corrCardAside').hidden = mode !== 'cff';
 }
 corrTog.addEventListener('change', () => { try { localStorage.setItem('cff-corr-card', corrTog.checked ? 'on' : 'off'); } catch (_) {} syncOverlay(); });
 $('corrOverlay').innerHTML = '<button type="button" class="szclose" id="corrClose" aria-label="Hide corrections card">Hide</button><h3>Corrections</h3>' + corrCardHTML();
-$('corrAside').innerHTML = corrCardHTML();
 $('corrClose').addEventListener('click', () => { corrTog.checked = false; corrTog.dispatchEvent(new Event('change')); });
 ui.sizeTog.addEventListener('change', () => { try { localStorage.setItem('cff-size-card', ui.sizeTog.checked ? 'on' : 'off'); } catch (_) {} syncOverlay(); });
 $('sizeOverlay').innerHTML = '<button type="button" class="szclose" id="szClose" aria-label="Hide size card">Hide</button><h3>Known sizes · meters</h3>' + sizeCardHTML();
@@ -2314,7 +2377,7 @@ ui.level.addEventListener('change', () => { if (free) { syncInputMode(); newTarg
 ui.band.addEventListener('change', newTarget);
 $('newTgt').addEventListener('click', newTarget);
 window.addEventListener('keydown', e => {
-  if ($('debrief').open) return;
+  if ($('debrief').open || $('levelIntro').open || $('stageReview').open) return;
   if (e.target.closest && e.target.closest('input,select,textarea')) return;
   if (e.key === 'm' || e.key === 'M') { setView(view.map ? 'eye' : 'map'); return; }
   if (e.key === 'b' || e.key === 'B') { setView(view.bino ? 'eye' : 'bino'); return; }
@@ -2346,13 +2409,31 @@ function setMode(m) {
   $('mFree').setAttribute('aria-pressed', String(top === 'free'));
   $('bandCtl').hidden = !!course;
   $('difficultyCtl').hidden = !free;
+  const adjustment = m === 'adj';
+  $('radioHeading').textContent = adjustment ? 'Corrections' : 'Fire direction net';
+  $('board').hidden = adjustment;
+  $('radioCard').querySelector('.toolbar').hidden = adjustment;
+  // Move the shared controls out before rebuilding the reference on a restart.
+  $('adjustmentReference').after($('adjustmentInputs'), $('status'), $('adjustmentFeedback'));
+  $('preview').before($('sendForm'));
+  $('corrAside').innerHTML = corrCardHTML(adjustment);
+  ui.tx.hidden = adjustment;
+  $('preview').hidden = adjustment;
+  $('adjustmentInputs').hidden = !adjustment;
+  if (adjustment) {
+    $('corrAside').querySelector('table').after($('adjustmentInputs'), $('sendForm'), $('status'), $('adjustmentFeedback'));
+  }
+  $('adjustmentReference').hidden = !adjustment;
+  $(adjustment ? 'adjustmentReference' : 'corrCardAside').append($('corrAside'));
+  ui.log.hidden = adjustment;
+  $('adjustmentFeedback').hidden = true;
   $('radioCard').hidden = m === 'drill' || m === 'loc'; $('formatCard').hidden = !radioMode();
   $('testsCard').hidden = !prog.all;
   syncOverlay();
   syncInputMode();
   $('drillCard').hidden = m !== 'drill'; $('locCard').hidden = m !== 'loc'; $('aarCard').hidden = true;
   $('stepLabel').textContent = prog.all ? 'DEVELOPER' : '';
-  selectTab({ cff: 'formatCard', drill: 'sizeCardAside', loc: 'sizeCardAside', adj: 'corrCardAside' }[m]);
+  selectTab({ cff: 'formatCard', drill: 'sizeCardAside', loc: 'sizeCardAside', adj: 'sizeCardAside' }[m]);
   newTarget();
 }
 
@@ -2360,7 +2441,7 @@ function setMode(m) {
 const LEVELS = [
   { n: 1, name: 'Range estimation', mode: 'drill', rule: 'Meet the accuracy standard once per stage. Misses keep you on the same stage.' },
   { n: 2, name: 'Target location', mode: 'loc', rule: 'Meet the accuracy standard once per stage. Misses keep you on the same stage.' },
-  { n: 3, name: 'Adjustment', mode: 'adj', rule: 'Pass one mission per stage. Get every correction right the first time. You decide when the adjustment is good and call fire for effect; that decision is graded when the mission ends. Calling it early, or adjusting past a round that was already good, misses. Corrections are checked as you go; radio format is not graded.' },
+  { n: 3, name: 'Adjustment', mode: 'adj', rule: 'Pass one mission per stage. Get each correction right on the first try. A failed attempt opens a review before you retry the stage with a new target.' },
   { n: 4, name: 'Polar mission', mode: 'cff', rule: '3 polar missions in a row: effect on target, no procedure or correction errors.' },
   { n: 5, name: 'Grid mission', mode: 'cff', rule: '3 grid missions in a row, OT direction sent with the MTO readback or first correction: effect on target, no errors.' },
   { n: 6, name: 'Linear target', mode: 'cff', rule: 'Intent: suppress an enemy trench line 220–400 m long. 3 in a row: LENGTH (within 25%) and ATTITUDE (nearest 100 mils, within 150 of the long axis) in the target description, adjust onto the center, and fire for effect so at least 80% of the line is suppressed (troops 90% likely to take cover). Size, shape and danger close count; format and rounding slips are noted only.' },
@@ -2392,7 +2473,7 @@ const unlocked = n => n === 1 || !!prog.passed[n - 1] || !!prog.all;
 let top = 'levels', course = null, free = null;
 const DIFF = { basic: 'Basic', int: 'Intermediate', adv: 'Advanced' };
 
-function showDebrief(n) {
+function showDebrief(n, defer = false) {
   const body = $('debriefBody'), dialog = $('debrief');
   body.replaceChildren();
   const add = (tag, text, parent = body) => {
@@ -2421,12 +2502,35 @@ function showDebrief(n) {
   });
   prog[key] = [];
   dialog.returnValue = '';
-  dialog.showModal();
+  if (!defer) dialog.showModal();
   body.scrollTop = 0;
 }
 $('debrief').addEventListener('close', () => {
   if ($('debrief').returnValue === 'next') startLevel(Number($('debrief').dataset.next));
 });
+function openStageReview(ok, finalStage) {
+  const dialog = $('stageReview');
+  const retry = !ok && !!mission?.failedCorrection;
+  dialog.dataset.retry = String(retry);
+  $('stageReviewTitle').textContent = retry ? 'Correction Review' : 'After Action Review';
+  $('reviewClose').hidden = retry;
+  $('aarCard').hidden = true;
+  dialog.querySelector('footer').before($('aar'));
+  $('reviewContinue').textContent = retry ? 'New Target' : finalStage ? 'View Level Debrief' : ok ? 'Next Stage' : 'Retry Stage';
+  dialog.dataset.final = String(finalStage);
+  dialog.showModal();
+  $('aar').scrollTop = 0;
+}
+function closeStageReview(advance) {
+  const dialog = $('stageReview');
+  dialog.close();
+  $('aarCard').append($('aar'));
+  if (dialog.dataset.final === 'true') $('debrief').showModal();
+  else if (advance || dialog.dataset.retry === 'true') newTarget();
+}
+$('reviewClose').addEventListener('click', () => closeStageReview(false));
+$('reviewContinue').addEventListener('click', () => closeStageReview(true));
+$('stageReview').addEventListener('cancel', e => { e.preventDefault(); closeStageReview(false); });
 function levelResult(ok, why) {
   if (!course || !course.pending) return;
   const reasons = typeof why === 'string' ? [why] : why.reasons, noted = typeof why === 'string' ? [] : why.noted || [];
@@ -2448,7 +2552,7 @@ function levelResult(ok, why) {
     prog.streak[n] = 0;
   }
   if ((staged(n) ? finalStage : s >= NEED) && !prog.passed[n]) { prog.passed[n] = { at: Date.now(), diff: level() }; passedNow = true; }
-  if (finalStage) showDebrief(n);
+  if (finalStage) showDebrief(n, n === 3 && !$('aarCard').hidden);
   saveProg(); renderLevelBar(); renderLevelList();
   if (finalStage && n < 3) return;
   // Keep the verdict on screen in the after-action review, not only in the toast that times out.
@@ -2467,7 +2571,9 @@ function levelResult(ok, why) {
       : `<b>Doesn't count toward Level ${n}</b> · streak reset to 0. ${reasons.length > 1 ? 'Reasons:' : 'Reason:'}${list(reasons)}`)
       + (noted.length ? `<div class="dim">Noted, not counted against you at this level:</div>${list(noted.map(x => x + '.'))}` : '')
       + `<span class="dim">${rule}</span>`;
-    aar.prepend(v); v.scrollIntoView({ block: 'nearest' });
+    aar.prepend(v);
+    if (n === 3) { openStageReview(ok, finalStage); return; }
+    v.scrollIntoView({ block: 'nearest' });
   }
   if (finalStage) return;
   if (passedNow) { notify(`Level ${n} passed`, n < LEVELS.length ? `Level ${n + 1}, ${LEVELS[n].name}, is unlocked. Open the level list to start it.` : 'Every level passed.'); showList(true); }
@@ -2479,17 +2585,15 @@ function levelResult(ok, why) {
 function pips(s, unit = 'in a row', total = NEED) { let h = ''; for (let i = 0; i < total; i++) h += `<i class="${i < s ? 'on' : ''}"></i>`; return `<span class="pips" aria-label="${s} of ${total} ${unit}">${h}</span>`; }
 function renderLevelBar() {
   const el = $('levelBar');
+  if (staged(course?.n)) { el.hidden = true; el.replaceChildren(); return; }
   if (course) {
     const L = LEVELS[course.n - 1], s = prog.streak[course.n] || 0;
     el.hidden = false;
-    const stage = course.prev.band ?? stageOf(L.n);
-    const stageLabel = staged(L.n) ? ` · Stage ${L.n}.${stage + 1} · ${['500 m–1 km · Broadside', '1–2 km · Any orientation', '2–3 km · Any orientation', L.n === 1 ? '2–3 km · Identify the vehicle' : '2–3 km · Vehicle type withheld'][stage]}` : '';
-    const completedStage = staged(L.n) && stage !== stageOf(L.n);
-    el.innerHTML = `<b>Level ${L.n} · ${L.name}${stageLabel}</b>${staged(L.n) ? pips(stage + Number(completedStage), 'stages completed', stageCounts[L.n]) : pips(Math.min(s, NEED))}${prog.passed[L.n] ? '<span class="ok">Passed</span>' : ''}<span class="rule">${L.rule}</span><button type="button" data-act="list">All levels</button>`;
+    el.innerHTML = `<b>Level ${L.n} · ${L.name}</b>${pips(Math.min(s, NEED))}${prog.passed[L.n] ? '<span class="ok">Passed</span>' : ''}<span class="rule">${L.rule}</span><button type="button" data-act="list">All Levels</button>`;
   } else if (free) {
     const f = free.score, avg = f.shotN ? Math.round(f.shotSum / f.shotN) : null;
     el.hidden = false;
-    el.innerHTML = `<b>Free play</b><span class="score"><span>Engaged</span>${f.engaged} <span>Suppressed</span>${f.sup} <span>Neutralized</span>${f.neut} <span>Destroyed</span>${f.des} <span>Displaced</span>${f.missed} <span>Rounds</span>${f.rounds} <span>Avg to SHOT</span>${avg == null ? '—' : avg + ' s'} <span>Errors</span>${f.errors}</span><button type="button" data-act="freeReset">Reset score</button>`;
+    el.innerHTML = `<b>Free Play</b><span class="score"><span>Engaged</span>${f.engaged} <span>Suppressed</span>${f.sup} <span>Neutralized</span>${f.neut} <span>Destroyed</span>${f.des} <span>Displaced</span>${f.missed} <span>Rounds</span>${f.rounds} <span>Avg to SHOT</span>${avg == null ? '—' : avg + ' s'} <span>Errors</span>${f.errors}</span><button type="button" data-act="freeReset">Reset Score</button>`;
   } else { el.hidden = true; el.innerHTML = ''; }
 }
 $('levelBar').addEventListener('click', e => {
@@ -2514,18 +2618,29 @@ function clearPosreps() { for (const k of Object.keys(posreps)) delete posreps[k
 function presetPosrep(k) { posreps[k] = { x: 0, y: 0, grid: xyToGrid(0, 0).replace(' ', ''), err: 0, preset: true }; posrepPend[k] = false; }
 // Leaving the current activity (home, another level, free play): switching is not a skip, free-play timers stop,
 // and the mission and all its timers end. Every navigation goes through here before the next activity starts.
-function endActivity() { if (course) course.pending = false; clearFreeTimers(); stopMission(); }
+function endActivity() {
+  if (course?.n === 3 && course.previousZoom) setZoom(course.previousZoom);
+  if (course) course.pending = false;
+  clearFreeTimers(); stopMission();
+}
 function startLevel(n) {
   if (!unlocked(n)) return;
   endActivity(); top = 'levels'; free = null;
   course = { n, prev: {}, pending: false };
+  if (n === 3) course.previousZoom = view.zoom;
   opPlot = TRUE_OP();
   showList(false); renderLevelList();
   setMode(LEVELS[n - 1].mode);
+  if (staged(n)) {
+    $('introTitle').textContent = `Level ${n} · ${LEVELS[n - 1].name}`;
+    $('introStage').textContent = `Stage ${n}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;
+    for (const section of $('levelIntro').querySelectorAll('div')) section.hidden = section.id !== 'intro' + n;
+    $('levelIntro').showModal();
+  }
 }
 function enterLevels() {
   if (course) { showList(true); return; }
-  startLevel(nextLevel()); showList(true);
+  startLevel(nextLevel()); showList(!$('levelIntro').open);
 }
 const newScore = () => ({ engaged: 0, sup: 0, neut: 0, des: 0, missed: 0, rounds: 0, shotSum: 0, shotN: 0, errors: 0 });
 function enterFree() {
@@ -2591,7 +2706,7 @@ function checkLoc() {
       ${li(dirOK ? 'ok' : 'bad', `Direction from your OP: yours ${fmtAz(q.az)}, true ${fmtAz(T.az)} grid (${fmtAz(magOf(T.az))} mag). ${dirOK ? 'Within 10 mils.' : `${fmtN(Math.abs(Math.round(dAz)))} mils ${dAz > 0 ? 'right' : 'left'}. Check the GM conversion: grid = mag + ${GM}.`}`)}
       ${li(rngOK ? 'ok' : 'bad', `Distance: yours ${fmtN(Math.round(q.R))} m, true ${fmtN(Math.round(T.R))} m (${(100 * Math.abs(dR) / T.R).toFixed(1)}% ${dR > 0 ? 'over' : 'short'}).`)}
     </ul>
-    <button type="button" class="primary" id="locNext">Next target</button>`;
+    <button type="button" class="primary" id="locNext">Next Target</button>`;
   $('locNext').addEventListener('click', newTarget);
   if (!target.locChecked) {
     target.locChecked = true;
@@ -2677,7 +2792,7 @@ function checkEstimate() {
       ${li(arithOK ? 'ok' : 'bad', arithOK ? 'Arithmetic checks out.' : `Arithmetic: your numbers give ${fmtN(expected)} m, not ${fmtN(U)} m.`)}
     </ul>
     <div class="solution">R = W ÷ m = ${W} ÷ ${fmtN(M, 1)} = ${fmtN(expected / 1000, 2)} km = ${fmtN(expected)} m · expressed ${fmtN(Math.round(expected / 100) * 100)} m</div>
-    <button type="button" class="primary" id="nextBtn">Next target</button>`;
+    <button type="button" class="primary" id="nextBtn">Next Target</button>`;
   $('nextBtn').addEventListener('click', newTarget);
   if (!target.scored) {
     target.scored = true;
@@ -2734,6 +2849,10 @@ function log(who, text, cls) {
   el.innerHTML = `<span class="t">${clock()}</span><span class="w"></span><span class="x"></span>`;
   el.children[1].textContent = who; el.children[2].textContent = text;
   ui.log.appendChild(el); ui.log.scrollTop = ui.log.scrollHeight;
+  if (mode === 'adj' && cls !== 'obs' && mission?.phase !== 'awaitStart') {
+    $('adjustmentFeedback').textContent = text;
+    $('adjustmentFeedback').hidden = false;
+  }
 }
 const fdc = text => log(FDC_CS, text, 'fdc');
 const sys = text => log('NOTE', text, 'sys');
@@ -2741,7 +2860,51 @@ const coach = text => { if (level() === 'basic') log('COACH', text, 'coach'); };
 function addError(msg) { if (mission && !mission.errors.includes(msg)) mission.errors.push(msg); }
 function sayAgain(what, hint) { fdc(`${OBS_CS} DE ${FDC_CS}, SAY AGAIN ${what}, OVER`); addError(`Unclear transmission: ${what.toLowerCase()}`); if (hint) coach(hint); }
 
+const adjustmentFields = ['Left', 'Right', 'Add', 'Drop'].map(name => {
+  const cell = document.createElement('div'), button = document.createElement('button'), field = document.createElement('input');
+  button.type = 'button';
+  button.textContent = name;
+  field.name = name;
+  field.inputMode = 'numeric';
+  field.placeholder = 'm';
+  field.autocomplete = 'off';
+  field.setAttribute('aria-label', name + ' (meters)');
+  button.addEventListener('click', () => field.select());
+  field.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendAdjustment(false); }
+  });
+  cell.append(button, field);
+  $('adjustmentInputs').append(cell);
+  return field;
+});
+function sendAdjustment(finish) {
+  if (mode !== 'adj' || mission?.phase !== 'adjust') return;
+  const warn = text => {
+    $('adjustmentFeedback').textContent = text;
+    $('adjustmentFeedback').hidden = false;
+  };
+  if (mission.inFlight) return warn('Wait for the current round to finish.');
+  const values = adjustmentFields.map(field => field.value.trim());
+  const invalid = values.findIndex(v => v && (!/^\d+$/.test(v) || !Number.isSafeInteger(+v) || +v < 1));
+  if (invalid >= 0) {
+    adjustmentFields[invalid].select();
+    return warn('Enter positive whole numbers. Leave unused boxes blank.');
+  }
+  if ((values[0] && values[1]) || (values[2] && values[3])) return warn('Choose only one direction in each pair.');
+  const parts = adjustmentFields.flatMap((field, i) => values[i] ? [field.name.toUpperCase() + ' ' + Number(values[i])] : []);
+  if (finish) parts.push('FIRE FOR EFFECT');
+  if (!parts.length) return warn('Enter a correction before selecting Send.');
+  const previousCount = mission.corrections.length;
+  submitTx(parts.join(', ') + ', OVER');
+  if (mission.corrections.length > previousCount || mission.phase === 'done' || mission.inFlight) {
+    adjustmentFields.forEach(field => field.value = '');
+  }
+}
+$('finishAdjustment').addEventListener('click', () => sendAdjustment(true));
 function setFirstRoundPrompt(waiting) {
+  $('finishAdjustment').disabled = false;
+  $('finishAdjustment').hidden = waiting || mode !== 'adj';
+  $('adjustmentInputs').querySelectorAll('button,input').forEach(control => { control.disabled = waiting; });
   $('firstRound').hidden = !waiting;
   $('txSend').disabled = waiting;
   ui.tx.disabled = waiting;
@@ -2775,21 +2938,23 @@ function startMission() {
   ui.tx.value = ''; refreshChips(true); updatePreview();
 }
 /* ================= Pre-set mission (Level 3) ================= */
-// Level 3: the call and MTO are done for the learner; the first round misses by one or two initial brackets.
+// Level 3 uses the same standard difficulty profile across all stages.
 function startPresetMission() {
+  setZoom('full');
+  adjustmentFields.forEach(field => field.value = '');
+  $('adjustmentFeedback').hidden = true;
   const pre = true;
   agencyKey = course.agency;
   startMission(); ui.log.innerHTML = '';
-  const m = mission, lvl = course.err;
+  const m = mission;
   Object.assign(m, { dev: false, pre, judge: pre, clean: true, noDisp: false, stage: 3, type: 'ADJUST', method: 'POLAR', idOK: true, desc: TYPES[target.type].name, splash: true, control: 'WR',
     dir: Math.round(target.az / 10) * 10 % MIL, dist: Math.max(100, Math.round(target.R / 100) * 100) });
   // Built-in miss, applied to where the rounds land (the called data stays correct):
-  // range off by about one or two initial brackets, deviation large enough to need a correction.
+  // all three stages use the standard profile.
   const bracket = target.R <= 1000 ? 100 : target.R <= 2000 ? 200 : 400, otf = Math.max(0.5, target.R / 1000);
   const sg = () => (Math.random() < 0.5 ? -1 : 1);
-  let lat = 0, rng = 0;
-  if (lvl === 1) { rng = sg() * bracket * (0.75 + Math.random() * 0.5); lat = sg() * Math.max(30, (15 + Math.random() * 25) * otf); }
-  if (lvl === 2) { rng = sg() * bracket * (1.6 + Math.random() * 0.8); lat = sg() * Math.max(60, (40 + Math.random() * 40) * otf); }
+  let rng = sg() * bracket * (0.75 + Math.random() * 0.5);
+  const lat = sg() * Math.max(30, (15 + Math.random() * 25) * otf);
   // Near the weapon's maximum range a short first round would need an ADD the firing unit can't fire:
   // make the built-in miss land over instead, so the bracket closes toward the guns.
   { const o0 = polarToXY(m.dir, m.dist); if (rng < 0 && Math.hypot(o0.x - GUN.x, o0.y - GUN.y) + 1000 > M81.max) rng = -rng; }
@@ -2808,6 +2973,7 @@ function startPresetMission() {
   sendMTO();
   log(OBS_CS, `${m.mtoBody}, OUT`, 'obs');
   m.phase = 'awaitStart';
+  $('adjustmentFeedback').hidden = true;
   setFirstRoundPrompt(true);
   refreshStatus();
   ui.tx.value = ''; updatePreview(); refreshChips(true);
@@ -2818,15 +2984,16 @@ $('firstRound').addEventListener('click', () => {
   setFirstRoundPrompt(false);
   fireAdjust();
   refreshStatus();
-  ui.tx.focus();
+  adjustmentFields[0].focus({preventScroll:true});
 });
-function setStatus(text, live) { ui.status.className = 'status' + (live ? ' live' : ''); ui.status.querySelector('span').textContent = text; }
+function setStatus(text, live) { ui.status.hidden = !text; ui.status.className = 'status' + (live ? ' live' : ''); ui.status.querySelector('span').textContent = text; }
 function refreshStatus() {
   refreshChips(); if (!ui.tx.value) updatePreview();
   if (!mission || mission.phase === 'done') return;
   const m = mission;
   if (m.phase === 'awaitStart') return setStatus('Ready · Select Fire first round to begin', false);
   if (m.inFlight > 0 && m.nextImpact) {
+    if (course?.n === 3) return setStatus('', false);
     const secs = Math.max(0, Math.ceil((m.nextImpact - performance.now()) / 1000));
     if (level() !== 'basic' && !m.splash && !m.reqTof) { setStatus(`${m.phase === 'ffe' ? 'Fire for effect' : 'Adjusting round'} in flight`, true); return; }
     setStatus(`${m.phase === 'ffe' ? 'Fire for effect' : 'Adjusting round'} in flight · impact in ${secs} s`, true);
@@ -2912,6 +3079,7 @@ function updatePreview() {
 }
 const CH = (label, key, ins) => ({ label, key, ins });
 function chipList() {
+  if (mode === 'adj') return [];
   if (mission?.phase === 'awaitStart') return [];
   const m = mission;
   if (!m || m.phase === 'done' || ui.inputMode.value === 'full' || level() === 'adv') return [];
@@ -2968,9 +3136,9 @@ function refreshChips(force) {
   ui.chips.hidden = !list.length;
   ui.tx.placeholder = placeholderFor();
 }
-function submitTx() {
+function submitTx(message) {
   if (mission?.phase === 'awaitStart') return;
-  const full = expandFull(ui.tx.value);
+  const full = message ?? expandFull(ui.tx.value);
   if (!full) return;
   if (mode === 'cff' && / GRID (?:11S )?(?:NU )?\d{5,} /.test(normalize(full)) && !posrepPending && !/ (MY LOCATION|LOCATION|POSREP|POSITION) /.test(normalize(full)) && (!opPlot || !tgtPlot)) {
     sys(`Grid missions need your own position and the target plotted on the map first. Open the Map (M) and ${!opPlot ? 'plot your OP' : 'plot the target from your OP'}.`);
@@ -2983,7 +3151,7 @@ function submitTx() {
   handle(normalize(full));
   refreshChips(true); updatePreview();
 }
-$('txSend').addEventListener('click', submitTx);
+$('txSend').addEventListener('click', () => mode === 'adj' ? sendAdjustment(false) : submitTx());
 ui.tx.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submitTx(); } });
 ui.tx.addEventListener('input', updatePreview);
 ui.inputMode.addEventListener('change', () => {
@@ -3326,15 +3494,17 @@ function aimPoint(ap, latGT = 0, rngGT = 0) {
 }
 function schedule(points, kind, onDone) {
   const m = mission, gt = Math.hypot(m.ap.x - GUN.x, m.ap.y - GUN.y), tof = tofSec(gt);
+  const flightSpeed = course?.n === 3 ? 2 : 1;
+  const travel = tof / flightSpeed;
   fdc(`TGT# ${m.tgtNo}, SHOT, OVER`); m.await = m.dev || m.pre ? null : 'SHOT';
   if (!m.tFirstShot) m.tFirstShot = performance.now();
   m.inFlight += points.length;
-  m.nextImpact = performance.now() + tof * 1000 / tempo();
-  if (m.splash) later(() => { if (m.await === 'SHOT') addError('Did not acknowledge SHOT'); fdc('SPLASH, OUT'); }, tof - 5);   // the observer is not required to acknowledge splash (MCWP 3-23)
+  m.nextImpact = performance.now() + travel * 1000 / tempo();
+  if (m.splash) later(() => { if (m.await === 'SHOT') addError('Did not acknowledge SHOT'); fdc('SPLASH, OUT'); }, (tof - 5) / flightSpeed);   // the observer is not required to acknowledge splash (MCWP 3-23)
   let last = 0;
   points.forEach(p => {
-    last = Math.max(last, tof + p.dt);
-    later(() => impact(p, kind), tof + p.dt);
+    last = Math.max(last, travel + p.dt);
+    later(() => impact(p, kind), travel + p.dt);
   });
   if (onDone) later(onDone, last + 2);
 }
@@ -3605,6 +3775,13 @@ function judgeCorrection(m, lat, rg, ffe, s) {
   return out;
 }
 
+function failAdjustment(m, reason) {
+  m.clean = false;
+  m.firstFault = reason;
+  m.failedCorrection = true;
+  clearTimers();
+  finish(true);
+}
 function parseCorrection(s) {
   const m = mission;
   if (m.inFlight > 0) { fdc('WAIT, OUT'); coach('Rounds are still in the air. Watch the burst, then send your correction.'); return; }
@@ -3632,12 +3809,7 @@ function parseCorrection(s) {
     m.lastIdeal = idealCall(m);
     if (J.faults.length) {
       if (m.judge) {
-        if (m.clean) m.firstFault = J.faults[0];
-        m.clean = false;
-        const shown = (J.ideal || '').replace(/,? ?FIRE FOR EFFECT/, '').trim();
-        log('CHECK', `Not fired. ${J.faults.join(' ')}${level() === 'basic' && shown ? ` Correct call: ${shown}.` : ''} Send the correction again.`, 'coach check');
-        notify('Not fired', J.faults[0], 'warn');
-        return;
+        return failAdjustment(m, J.faults.join(' '));
       }
       J.faults.forEach(f => addError(`Correction after round ${J.rn}: ${f}`));
     } else if (m.judge && ffe) {
@@ -3656,18 +3828,18 @@ function parseCorrection(s) {
         m.clean = false;
         sys(m.ffeVerdict);
       }
+      if (!m.clean) return failAdjustment(m, m.firstFault);
       m.adjDone = true; return finish(true);
     } else if (m.judge && J.ffeDue && !m.overAdjusted) {
-      m.overAdjusted = true;                             // graded at the end; nothing is said now
+      m.overAdjusted = true;
       const msg = `Round ${J.rn} was already good enough for fire for effect (it landed ${J.where}: ${J.why}), but you kept adjusting.`;
-      if (m.clean) m.firstFault = msg;
-      m.clean = false; m.overMsg = msg;
+      return failAdjustment(m, msg);
     }
   }
   const idx = [dev, rng, ht].filter(Boolean).map(x => x.index);
   if (idx.some((v, i) => i && v < idx[i - 1])) addError('Corrections out of sequence: deviation, then range, then height');
   if (dev && +dev[2] % 10) addError('Round deviation corrections to the nearest 10 m');
-  if (!s.replace(/\s/g, '').includes(m.tgtNo)) addError(`Lead subsequent corrections with the target number (TGT# ${m.tgtNo})`);
+  if (course?.n !== 3 && !s.replace(/\s/g, '').includes(m.tgtNo)) addError(`Lead subsequent corrections with the target number (TGT# ${m.tgtNo})`);
   if (m.phase === 'adjust' && dev && +dev[2] < 30) addError('Deviation corrections with HE are at least 30 m');
   // MCWP 3-16.6: range corrections are multiples of 100 m while adjusting; 50 m only when entering fire for effect.
   if (m.phase === 'adjust' && rng && !(ffe && +rng[2] === 50) && (+rng[2] < 100 || +rng[2] % 100)) addError('Range corrections are multiples of 100 m while adjusting; 50 m only when entering fire for effect');
@@ -3721,6 +3893,10 @@ function intentShortfall() {
 function finish(fired) {
   const m = mission;
   m.phase = 'done'; m.tEnd = performance.now(); m.await = null;
+  if (mode === 'adj') {
+    $('txSend').disabled = $('finishAdjustment').disabled = true;
+    $('adjustmentInputs').querySelectorAll('button,input').forEach(control => { control.disabled = true; });
+  }
   setStatus(`${FDC_CS} · mission complete`, false);
   if (fired) {
     if (!m.dev) stats.missions++; if (!m.dev && target.state !== 'INTACT') stats.effects++;
@@ -3737,7 +3913,10 @@ function finish(fired) {
   if (course && course.n >= 3) {
     const eff = target.state !== 'INTACT', ffeFired = m.rounds.some(r => r.kind === 'ffe');
     let ok, why;
-    if (course.n === 3) { ok = fired && m.clean && !!m.adjDone; why = !m.adjDone ? 'The mission ended before the adjustment was finished (call FIRE FOR EFFECT when the adjustment is good).' : /^(Fire for effect was called too early|Round \d+ was already good)/.test(m.firstFault || '') ? m.firstFault : `A correction was wrong the first time: ${m.firstFault}`; }
+    if (course.n === 3) {
+      ok = fired && m.clean && !!m.adjDone;
+      why = m.firstFault || 'The mission ended before the adjustment was finished.';
+    }
     else {
       const want = course.n === 4 ? 'POLAR' : course.n === 5 ? 'GRID' : null;
       if (want && m.method && m.method !== want) addError(`Level ${course.n} is a ${want.toLowerCase()} mission; you sent ${m.method.toLowerCase()}`);
@@ -3759,8 +3938,13 @@ function finish(fired) {
 function renderAAR(fired) {
   const m = mission, card = $('aarCard'), el = $('aar');
   card.hidden = false;
+  if (course?.n === 3 && m.failedCorrection) {
+    el.innerHTML = '<div class="result"><h3>Expected Correction</h3><strong></strong><p>Your completed stages are saved.</p></div>';
+    el.querySelector('strong').textContent = m.lastIdeal || 'No correction';
+    return;
+  }
   if (!m.called) {
-    el.innerHTML = `<div class="big">Mission ended before rounds were fired.</div><button type="button" class="primary" id="aarNext">Next target</button>`;
+    el.innerHTML = `<div class="big">Mission ended before rounds were fired.</div><button type="button" class="primary" id="aarNext">Next Target</button>`;
     $('aarNext').addEventListener('click', newTarget); return;
   }
   const T = target;
@@ -3778,6 +3962,7 @@ function renderAAR(fired) {
   const adj = m.rounds.filter(r => r.kind === 'adj'), ffeR = m.rounds.filter(r => r.kind === 'ffe');
   const tShot = m.tFirstShot ? (m.tFirstShot - targetStart) / 1000 : null, tTot = (m.tEnd - targetStart) / 1000;
   const eff = T.state, effCls = eff === 'INTACT' ? 'nogo' : eff === 'SUPPRESSED' ? 'marg' : 'go';
+  const adjustmentOnly = course?.n === 3;
   const effLabel = eff === 'INTACT' ? 'NO EFFECT' : eff;
   const BDA_OK = { INTACT: /NO EFFECT|MISSED|NEGATIVE/, SUPPRESSED: /SUPPRESSED/, DESTROYED: /DESTROYED/, NEUTRALIZED: /NEUTRALI|CASUALT/ };
   const bdaOK = !!(m.bda && BDA_OK[eff].test(m.bda));
@@ -3844,11 +4029,11 @@ function renderAAR(fired) {
   const li = (st, txt) => `<li><span class="${st}">${st === 'ok' ? '✓' : st === 'warn' ? '!' : '✗'}</span><span>${txt}</span></li>`;
   el.innerHTML = `
     <div class="result">
-      <div class="verdict"><span class="chip ${effCls}">${effLabel}</span>
-        <div class="big">${m.method === 'GRID' ? 'Grid' : 'Polar'} mission · ${(m.tgtNo || 'no target number')} · ${T.area ? `${({ road: 'assembly area along a road', rows: 'attack position', coil: 'laager (coil)', junction: 'resupply point' })[T.area.scn]}: ${T.area.shape === 'rect' ? 'rectangular' : 'circular'} target, ${T.group.length} vehicles` : T.linear ? `trench line, ${fmtN(Math.round(T.linear.L))} m, ${T.trench.mgs.length} MG positions` : T.group ? `3 × ${TYPES[T.type].name}, herringbone` : T.trench ? `infantry squad, trench line, 2 MG positions` : `${TYPES[T.type].name} · ${orientInfo(T).label}`}<br>${adj.length} adjusting rd · ${ffeR.length} FFE rds${T.group && !T.area ? `<br>Vehicles (rear to front): ${T.group.map(e => e.state === 'INTACT' ? 'no effect' : e.state.toLowerCase()).join(' · ')}. The convoy counts as ${effLabel.toLowerCase()} when at least 2 of 3 are.` : ''}</div></div>
+      <div class="verdict">${adjustmentOnly ? '' : `<span class="chip ${effCls}">${effLabel}</span>`}
+        <div class="big">${m.method === 'GRID' ? 'Grid' : 'Polar'} mission · ${(m.tgtNo || 'no target number')} · ${T.area ? `${({ road: 'assembly area along a road', rows: 'attack position', coil: 'laager (coil)', junction: 'resupply point' })[T.area.scn]}: ${T.area.shape === 'rect' ? 'rectangular' : 'circular'} target, ${T.group.length} vehicles` : T.linear ? `trench line, ${fmtN(Math.round(T.linear.L))} m, ${T.trench.mgs.length} MG positions` : T.group ? `3 × ${TYPES[T.type].name}, herringbone` : T.trench ? `infantry squad, trench line, 2 MG positions` : `${TYPES[T.type].name} · ${orientInfo(T).label}`}<br>${adj.length} adjusting rd${adjustmentOnly ? '' : ` · ${ffeR.length} FFE rds`}${T.group && !T.area ? `<br>Vehicles (rear to front): ${T.group.map(e => e.state === 'INTACT' ? 'no effect' : e.state.toLowerCase()).join(' · ')}. The convoy counts as ${effLabel.toLowerCase()} when at least 2 of 3 are.` : ''}</div></div>
       ${plotSVG(m)}
       <table class="mtable"><tbody>
-        <tr><td>Target ID</td><td class="n"><span class="${m.idOK ? 'ok' : 'bad'}">${m.idOK ? 'correct' : 'described as ' + (m.desc || '—')}</span> · ${T.area ? 'vehicles' : T.linear ? 'dug-in infantry' : TYPES[T.type].name}</td></tr>
+        ${adjustmentOnly ? '' : `<tr><td>Target ID</td><td class="n"><span class="${m.idOK ? 'ok' : 'bad'}">${m.idOK ? 'correct' : 'described as ' + (m.desc || '—')}</span> · ${T.area ? 'vehicles' : T.linear ? 'dug-in infantry' : TYPES[T.type].name}</td></tr>`}
         ${topRows}
         ${plotRows}
         ${m.dev || m.pre || (posrep && posrep.preset) ? '' : `<tr><td>Reported location</td><td class="n">${posrep ? `${fmtGrid(posrep.grid)} · <span class="${posrep.err <= 100 ? 'ok' : 'bad'}">${fmtN(posrep.err)} m off</span>` : '—'}</td></tr>`}
@@ -3860,16 +4045,16 @@ function renderAAR(fired) {
         <tr><td>Initial location error</td><td class="n">${fmtN(locErr)} m</td></tr>
         <tr><td>Time to first SHOT</td><td class="n">${tShot !== null ? fmtN(tShot) + ' s' : '—'}</td></tr>
         <tr><td>Total mission time</td><td class="n">${fmtN(tTot)} s${tempo() > 1 ? ` (${tempo()}×)` : ''}</td></tr>
-        <tr><td>BDA reported</td><td class="n"><span class="${bdaOK ? 'ok' : 'bad'}">${m.bda || 'none'}</span></td></tr>
+        ${adjustmentOnly ? '' : `<tr><td>BDA reported</td><td class="n"><span class="${bdaOK ? 'ok' : 'bad'}">${m.bda || 'none'}</span></td></tr>`}
       </tbody></table>
-      ${rows ? `<table class="mtable"><thead><tr><th>Rd</th><th>Actual burst</th><th>Your correction</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
+      ${rows ? `<table class="mtable"><thead><tr><th>Rd</th><th>Actual Burst</th><th>Your Correction</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
       ${notes.length ? `<ul class="notes">${notes.map(n => `<li>${n}</li>`).join('')}</ul>` : ''}
       <ul class="checks">${m.errors.length ? m.errors.map(e => li('bad', e)).join('') : li('ok', 'No procedural errors.')}</ul>
-      ${fired ? `<div class="big">${agencyKey === 'sc' ? { armor: '155 mm HE can damage a tank with a close burst; fire for effect around it suppresses the crew.', light: 'Light armor: 155 mm HE within about 15 m damages or destroys it.', soft: 'Trucks are soft targets. 155 mm rounds within about 25 m usually disable them.', inf: 'Troops in the open take heavy casualties from a 155 mm battery. VT adds overhead bursts.' }[TYPES[T.type].kind] : { armor: '81 mm HE rarely kills a tank. Close fire for effect suppresses it; a near-direct hit can damage tracks and optics.', light: 'Light armor: an 81 mm round within a few meters damages or destroys it, and close fire suppresses the crew.', soft: 'Trucks are soft targets. Rounds within about 15 m usually disable them.', inf: 'Troops in the open are a good 81 mm target. VT fuze bursts overhead for more effect.' }[TYPES[T.type].kind]}</div>` : ''}
-      <button type="button" class="primary" id="aarNext">Next target</button>
+      ${fired && !adjustmentOnly ? `<div class="big">${agencyKey === 'sc' ? { armor: '155 mm HE can damage a tank with a close burst; fire for effect around it suppresses the crew.', light: 'Light armor: 155 mm HE within about 15 m damages or destroys it.', soft: 'Trucks are soft targets. 155 mm rounds within about 25 m usually disable them.', inf: 'Troops in the open take heavy casualties from a 155 mm battery. VT adds overhead bursts.' }[TYPES[T.type].kind] : { armor: '81 mm HE rarely kills a tank. Close fire for effect suppresses it; a near-direct hit can damage tracks and optics.', light: 'Light armor: an 81 mm round within a few meters damages or destroys it, and close fire suppresses the crew.', soft: 'Trucks are soft targets. Rounds within about 15 m usually disable them.', inf: 'Troops in the open are a good 81 mm target. VT fuze bursts overhead for more effect.' }[TYPES[T.type].kind]}</div>` : ''}
+      <button type="button" class="primary" id="aarNext">Next Target</button>
     </div>`;
   $('aarNext').addEventListener('click', newTarget);
-  if (window.matchMedia('(max-width:980px)').matches) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!adjustmentOnly && window.matchMedia('(max-width:980px)').matches) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function plotSVG(m) {
   const T = target, dir = m.dir != null ? m.dir : target.az;
