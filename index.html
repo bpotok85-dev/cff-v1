@@ -230,7 +230,23 @@ details ul{margin:6px 0 0;padding-left:18px;font-family:var(--mono)}
 
 footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;font-family:var(--display);font-size:12.5px;color:var(--faint)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#debrief{width:min(560px,94vw);padding:0;background:var(--panel);color:var(--fg);border:1px solid var(--line-2);border-top:4px solid var(--go)}
+#debrief::backdrop{background:#080a06bd}
+#debrief h2{margin:18px 20px 4px;color:var(--go)}
+#debrief h3{font-size:16px;color:var(--accent);margin:14px 0 4px}
+#debriefBody{padding:0 20px 16px;max-height:55vh;overflow:auto;overflow-wrap:anywhere}
+#debriefBody p{margin:4px 0}
+#debriefBody ul{margin:4px 0 12px;padding-left:20px}
+#debrief form{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
 </style>
+<dialog id="debrief" aria-labelledby="debriefTitle">
+  <h2 id="debriefTitle">Level 1 passed</h2>
+  <div id="debriefBody" tabindex="0" autofocus></div>
+  <form method="dialog">
+    <button value="close">Close</button>
+    <button class="primary" value="next">Start Level 2</button>
+  </form>
+</dialog>
 
 <div class="wrap">
   <header>
@@ -256,7 +272,7 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
           <h3>Levels</h3>
           <span id="homeProgress"></span>
         </div>
-        <p>Get 3 correct in a row per stage. Level 1 has 3 stages.</p>
+        <p>Level 1 has four stages. Get one estimate right in each. Later levels require 3 successes in a row.</p>
         <ol class="hladder" id="hLadder"></ol>
         <button type="button" class="primary" id="hContinue">Start Level 1</button>
       </div>
@@ -1067,7 +1083,7 @@ function visible(az, R, g, h) {
   return true;
 }
 // Range bands each level cycles through, so a streak can't come from one easy band.
-const LV_BANDS = { 7: [[1500, 2300], [2300, 3100]], 6: [[1200, 2200], [2200, 3200]], 1: [[500, 1000], [1000, 2000], [2000, 3000]], 2: [[600, 1500], [1500, 2500], [2500, 4000]], 3: [[1000, 2000], [2000, 3000], [3000, 4000]] };
+const LV_BANDS = { 7: [[1500, 2300], [2300, 3100]], 6: [[1200, 2200], [2200, 3200]], 1: [[500, 1000], [1000, 2000], [2000, 3000], [2000, 3000]], 2: [[600, 1500], [1500, 2500], [2500, 4000]], 3: [[1000, 2000], [2000, 3000], [3000, 4000]] };
 function newTarget() {
   // A level target abandoned mid-attempt counts as a miss, so hard targets can't be skipped to protect a streak.
   if (course && course.pending) levelResult(false, 'Target skipped before it was finished.');
@@ -1087,7 +1103,8 @@ function newTarget() {
   const broadside = course?.n === 1 && band === 0;
   let type = linearLv ? 'inf' : pickType();
   if (course && course.n <= 2) for (let k = 0; k < 20 && type === course.prev.type; k++) type = pickType();
-  if (broadside && type === 'inf') {
+  // Only the first Level 1 stage allows infantry.
+  if (course?.n === 1 && lo >= 1000 && type === 'inf') {
     const vehicles = Object.keys(TYPES).filter(k => k !== 'inf' && k !== course.prev.type);
     type = vehicles[Math.floor(Math.random() * vehicles.length)];
   }
@@ -1173,7 +1190,9 @@ function renderReport() {
   if (hiddenTgt()) { ui.report.innerHTML = `<span class="dim">FROM 1ST PLT:</span> No contact. Scan your sector and stand by.`; return; }
   const T = TYPES[target.type], basic = level() === 'basic', inf = target.type === 'inf';
   const comp = target.area ? (() => { const c = {}; target.group.forEach(e => { c[e.type] = (c[e.type] || 0) + 1; }); return Object.entries(c).map(([k, v]) => `${v} × ${TYPES[k].name}`).join(', '); })() : '';
-  const what = target.area
+  const what = course?.n === 1 && course.prev.band === 3
+    ? 'Vehicle in the open'
+    : target.area
     ? (target.area.shape === 'rect'
       ? (basic ? (target.area.scn === 'road' ? `Enemy motorized company in an assembly area strung along ${target.area.road}: ${target.group.length} vehicles (${comp}) parked both sides of the road` : `Enemy company formed up in an attack position: ${target.group.length} vehicles (${comp}) in rows across the front, facing your sector`)
         : (target.area.scn === 'road' ? `Enemy vehicles parked along ${target.area.road}` : 'Enemy vehicles formed up in rows, facing your sector'))
@@ -2290,6 +2309,7 @@ ui.level.addEventListener('change', () => { if (free) { syncInputMode(); newTarg
 ui.band.addEventListener('change', newTarget);
 $('newTgt').addEventListener('click', newTarget);
 window.addEventListener('keydown', e => {
+  if ($('debrief').open) return;
   if (e.target.closest && e.target.closest('input,select,textarea')) return;
   if (e.key === 'm' || e.key === 'M') { setView(view.map ? 'eye' : 'map'); return; }
   if (e.key === 'b' || e.key === 'B') { setView(view.bino ? 'eye' : 'bino'); return; }
@@ -2331,7 +2351,7 @@ function setMode(m) {
 
 /* ================= Levels and free play ================= */
 const LEVELS = [
-  { n: 1, name: 'Range estimation', mode: 'drill', rule: 'To pass, meet the accuracy standard on 3 range estimates in a row.' },
+  { n: 1, name: 'Range estimation', mode: 'drill', rule: 'Meet the accuracy standard once per stage. Misses keep you on the same stage.' },
   { n: 2, name: 'Target location', mode: 'loc', rule: 'Get 3 in a row. Your 8-digit grid passes if direction is within 10 mils and distance is within 10%. A grid within 100 m or 7% of range, whichever is greater, also passes.' },
   { n: 3, name: 'Adjustment', mode: 'adj', rule: '3 missions in a row with every correction right the first time. You decide when the adjustment is good and call fire for effect; that decision is graded when the mission ends. Calling it early, or adjusting past a round that was already good, misses. Corrections are checked as you go; radio format is not graded.' },
   { n: 4, name: 'Polar mission', mode: 'cff', rule: '3 polar missions in a row: effect on target, no procedure or correction errors.' },
@@ -2344,7 +2364,14 @@ let prog = { rangeStage: 0, passed: {}, best: {}, streak: {}, all: false };
 // Saved progress is validated field by field: anything missing, mistyped or corrupted falls back to empty, so a
 // bad save can never stop the app from loading (it just starts that part over).
 { const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-  try { const p = JSON.parse(localStorage.getItem(PSTORE)); if (p && typeof p === 'object' && !Array.isArray(p)) prog = { rangeStage: [1, 2].includes(p.rangeStage) ? p.rangeStage : 0, passed: obj(p.passed), best: obj(p.best), streak: obj(p.streak), all: p.all === true, v: p.v }; } catch (_) {} }
+  try {
+    const p = JSON.parse(localStorage.getItem(PSTORE));
+    if (p && typeof p === 'object' && !Array.isArray(p)) prog = {
+      rangeStage: [1, 2, 3].includes(p.rangeStage) ? p.rangeStage : 0,
+      review: Array.isArray(p.review) ? p.review.filter(r => Number.isInteger(r?.stage) && typeof r.summary === 'string' && Array.isArray(r.notes) && r.notes.every(t => typeof t === 'string')) : [],
+      passed: obj(p.passed), best: obj(p.best), streak: obj(p.streak), all: p.all === true, v: p.v
+    };
+  } catch (_) {} }
 if (!prog.v) {                                      // v2 (6 Nov): Full mission dropped as a level; Linear target moves from 7 to 6
   for (const k of ['passed', 'best', 'streak']) { delete prog[k][6]; if (prog[k][7] != null) { prog[k][6] = prog[k][7]; delete prog[k][7]; } }
   prog.v = 2; try { localStorage.setItem(PSTORE, JSON.stringify(prog)); } catch (_) {}
@@ -2354,21 +2381,58 @@ const unlocked = n => n === 1 || !!prog.passed[n - 1] || !!prog.all;
 let top = 'levels', course = null, free = null;
 const DIFF = { basic: 'Basic', int: 'Intermediate', adv: 'Advanced' };
 
+function showDebrief() {
+  const body = $('debriefBody'), dialog = $('debrief');
+  body.replaceChildren();
+  const add = (tag, text, parent = body) => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  };
+  const attempts = prog.review || [];
+  add('p', 'All four stages complete. Level 2 is unlocked.');
+  LV_BANDS[1].forEach((_, stage) => {
+    const rows = attempts.filter(r => r.stage === stage);
+    add('h3', 'Stage 1.' + (stage + 1));
+    if (!rows.length) add('p', 'No saved feedback for this stage.');
+    else if (rows.every(r => !r.notes.length)) add('p', 'All checks passed.');
+    rows.forEach((row, i) => {
+      if (!row.notes.length) return;
+      add('p', 'Attempt ' + (i + 1) + ' · ' + row.summary);
+      const list = add('ul', '');
+      row.notes.forEach(text => add('li', text, list));
+    });
+  });
+  prog.review = [];
+  dialog.returnValue = '';
+  dialog.showModal();
+  body.scrollTop = 0;
+}
+$('debrief').addEventListener('close', () => {
+  if ($('debrief').returnValue === 'next') startLevel(2);
+});
 function levelResult(ok, why) {
   if (!course || !course.pending) return;
   const reasons = typeof why === 'string' ? [why] : why.reasons, noted = typeof why === 'string' ? [] : why.noted || [];
   course.pending = false;
-  const n = course.n, s = ok ? (prog.streak[n] || 0) + 1 : 0;
-  prog.streak[n] = s; prog.best[n] = Math.max(prog.best[n] || 0, s);
+  const n = course.n;
+  const s = n === 1 ? course.prev.band + Number(ok) : ok ? (prog.streak[n] || 0) + 1 : 0;
+  if (n !== 1) {
+    prog.streak[n] = s;
+    prog.best[n] = Math.max(prog.best[n] || 0, s);
+  }
   let passedNow = false;
-  const stageDone = n === 1 && s >= NEED;
+  const stageDone = n === 1 && ok;
   const finalStage = stageDone && course.prev.band === LV_BANDS[1].length - 1;
   if (stageDone) {
     prog.rangeStage = finalStage ? 0 : course.prev.band + 1;
     prog.streak[1] = 0;
   }
-  if (s >= NEED && (!stageDone || finalStage) && !prog.passed[n]) { prog.passed[n] = { at: Date.now(), diff: level() }; passedNow = true; }
+  if ((n === 1 ? finalStage : s >= NEED) && !prog.passed[n]) { prog.passed[n] = { at: Date.now(), diff: level() }; passedNow = true; }
+  if (finalStage) showDebrief();
   saveProg(); renderLevelBar(); renderLevelList();
+  if (finalStage) return;
   // Keep the verdict on screen in the after-action review, not only in the toast that times out.
   const aar = $('aar');
   if (aar && !$('aarCard').hidden && n >= 3) {
@@ -2386,20 +2450,21 @@ function levelResult(ok, why) {
     aar.prepend(v); v.scrollIntoView({ block: 'nearest' });
   }
   if (passedNow) { notify(`Level ${n} passed`, n < LEVELS.length ? `Level ${n + 1}, ${LEVELS[n].name}, is unlocked. Open the level list to start it.` : 'Every level passed.'); showList(true); }
-  else if (stageDone) notify(`Stage ${course.prev.band + 1} passed`, finalStage ? 'All three stages complete.' : `Select Next target to start Stage ${prog.rangeStage + 1}.`);
+  else if (stageDone) notify(`Stage 1.${course.prev.band + 1} passed`, `Select Next target to start Stage 1.${prog.rangeStage + 1}.`);
+  else if (n === 1) notify(`Try Stage 1.${prog.rangeStage + 1} again`, 'Your progress is saved.', 'warn');
   else if (ok) notify('Counts toward the streak', `${s} of ${NEED} in a row.${noted.length ? ` ${noted.length} minor slip${noted.length > 1 ? 's' : ''} noted in the review.` : ''}`);
   else notify(`Doesn't count · Level ${n} streak reset`, reasons.join(' ') + (n >= 3 && !$('aarCard').hidden ? ' Details in the after-action review.' : ''), 'warn', true);
 }
-function pips(s) { let h = ''; for (let i = 0; i < NEED; i++) h += `<i class="${i < s ? 'on' : ''}"></i>`; return `<span class="pips" aria-label="${s} of ${NEED} in a row">${h}</span>`; }
+function pips(s, unit = 'in a row', total = NEED) { let h = ''; for (let i = 0; i < total; i++) h += `<i class="${i < s ? 'on' : ''}"></i>`; return `<span class="pips" aria-label="${s} of ${total} ${unit}">${h}</span>`; }
 function renderLevelBar() {
   const el = $('levelBar');
   if (course) {
     const L = LEVELS[course.n - 1], s = prog.streak[course.n] || 0;
     el.hidden = false;
     const stage = course.prev.band ?? prog.rangeStage;
-    const stageLabel = L.n === 1 ? ` · Stage ${stage + 1}/3 · ${['500 m–1 km · Broadside', '1–2 km · Any orientation', '2–3 km · Any orientation'][stage]}` : '';
+    const stageLabel = L.n === 1 ? ` · Stage 1.${stage + 1} · ${['500 m–1 km · Broadside', '1–2 km · Any orientation', '2–3 km · Any orientation', '2–3 km · Identify the vehicle'][stage]}` : '';
     const completedStage = L.n === 1 && stage !== prog.rangeStage;
-    el.innerHTML = `<b>Level ${L.n} · ${L.name}${stageLabel}</b>${pips(completedStage ? NEED : Math.min(s, NEED))}${prog.passed[L.n] ? '<span class="ok">Passed</span>' : ''}<span class="rule">${L.rule}</span><button type="button" data-act="list">All levels</button>`;
+    el.innerHTML = `<b>Level ${L.n} · ${L.name}${stageLabel}</b>${L.n === 1 ? pips(stage + Number(completedStage), 'stages completed', LV_BANDS[1].length) : pips(Math.min(s, NEED))}${prog.passed[L.n] ? '<span class="ok">Passed</span>' : ''}<span class="rule">${L.rule}</span><button type="button" data-act="list">All levels</button>`;
   } else if (free) {
     const f = free.score, avg = f.shotN ? Math.round(f.shotSum / f.shotN) : null;
     el.hidden = false;
@@ -2416,8 +2481,8 @@ function renderLevelList() {
   for (const L of LEVELS) {
     const li = document.createElement('li'), open = unlocked(L.n), P = prog.passed[L.n];
     li.className = (open ? '' : 'locked') + (course && course.n === L.n ? ' cur' : '');
-    const st = P ? `<span class="st ok">Passed · ${DIFF[P.diff] || P.diff}</span>` : open ? `<span class="st">Best streak ${prog.best[L.n] || 0} of ${NEED}</span>` : `<span class="st">Locked · pass Level ${L.n - 1}</span>`;
-    li.innerHTML = `<span class="num">${L.n}</span><span class="nm">${L.name}${L.n === 1 && !P ? ` · Stage ${prog.rangeStage + 1}/3` : ''}${st}</span><button type="button" data-lv="${L.n}" ${open ? '' : 'disabled'}>${course && course.n === L.n ? 'Restart' : 'Start'}</button><span class="rl">${L.rule}</span>`;
+    const st = P ? `<span class="st ok">Passed · ${DIFF[P.diff] || P.diff}</span>` : open && L.n === 1 ? `<span class="st">${prog.rangeStage} of ${LV_BANDS[1].length} stages completed</span>` : open ? `<span class="st">Best streak ${prog.best[L.n] || 0} of ${NEED}</span>` : `<span class="st">Locked · pass Level ${L.n - 1}</span>`;
+    li.innerHTML = `<span class="num">${L.n}</span><span class="nm">${L.name}${L.n === 1 && !P ? ` · Stage 1.${prog.rangeStage + 1}` : ''}${st}</span><button type="button" data-lv="${L.n}" ${open ? '' : 'disabled'}>${course && course.n === L.n ? 'Restart' : 'Start'}</button><span class="rl">${L.rule}</span>`;
     ol.appendChild(li);
   }
 }
@@ -2454,8 +2519,8 @@ function renderHome() {
   const ol = $('hLadder'); ol.innerHTML = '';
   for (const L of LEVELS) {
     const open = unlocked(L.n), P = prog.passed[L.n], li = document.createElement('li');
-    const st = P ? `<span class="st ok">Passed</span>` : open ? `<span class="st">${pips(Math.min(prog.streak[L.n] || 0, NEED))}</span>` : `<span class="st">Locked</span>`;
-    li.innerHTML = `<button type="button" data-lv="${L.n}" ${open ? '' : 'disabled'}><span class="num">${L.n}</span><span class="nm">${L.name}${L.n === 1 && !P ? ` · Stage ${prog.rangeStage + 1}/3` : ''}</span>${st}</button>`;
+    const st = P ? '<span class="st ok">Complete</span>' : open ? '<span class="st">In progress</span>' : '<span class="st">Locked</span>';
+    li.innerHTML = `<button type="button" data-lv="${L.n}" ${open ? '' : 'disabled'}><span class="num">${L.n}</span><span class="nm">${L.name}${L.n === 1 && !P ? ` · Stage 1.${prog.rangeStage + 1}` : ''}</span>${st}</button>`;
     ol.appendChild(li);
   }
   const completed = LEVELS.filter(L => prog.passed[L.n]).length;
@@ -2583,7 +2648,13 @@ function checkEstimate() {
   if (!target.scored) {
     target.scored = true;
     stats.n++; if (grade === 'GO') stats.go++; stats.errSum += err; saveStats(); renderStats();
-    if (course && course.n === 1) levelResult(grade === 'GO', `Off by ${fmtN(Math.abs(U - T))} m (${(100 * err).toFixed(1)}%); the limit at this range is ${fmtN(Math.round(rangeTol(T)))} m.`);
+    if (course?.n === 1 && course.pending) {
+      const notes = Array.from(ui.result.querySelectorAll('.checks li'), item =>
+        item.querySelector('.ok') ? '' : item.textContent.slice(1).trim()).filter(Boolean);
+      if (grade !== 'GO') notes.unshift(`Estimated ${fmtN(U)} m. Actual ${fmtN(T)} m. Error ${(100 * err).toFixed(1)}%.`);
+      (prog.review ||= []).push({ stage: course.prev.band, summary: TT.name + ' · ' + grade, notes });
+      levelResult(grade === 'GO', 'Range estimate outside the accuracy standard.');
+    }
   }
 }
 $('estGo').addEventListener('click', checkEstimate);
