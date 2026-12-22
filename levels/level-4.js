@@ -3,5 +3,7 @@ export const level4 = {
   name: "Polar mission",
   method: "POLAR",
   mode: "cff",
-  rule: "3 polar missions in a row: effect on target, no procedure or correction errors."
+  stages: 2,
+  progressKey: "polarStage",
+  rule: "Pass one mission per stage. Completed stages stay saved."
 };

@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Call For Fire Trainer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,6 +41,12 @@
   </ul>
   <p>If a correction fails the attempt, review the feedback and select <b>New Target</b> to retry the same stage.</p>
   </div>
+  <div id="intro4" hidden>
+    <h3>What To Do</h3>
+    <p id="polarIntro"></p>
+    <h3>How To Pass</h3>
+    <p>Pass one mission per stage. If you miss, review the feedback and retry the current stage. Your completed stage stays saved.</p>
+  </div>
   <form method="dialog"><button class="primary" autofocus>Continue</button></form>
 </dialog>
 <dialog id="debrief" aria-labelledby="debriefTitle">
@@ -75,7 +82,7 @@
           <h3>Levels</h3>
           <span id="homeProgress"></span>
         </div>
-        <p>Levels 1 and 2 have four stages each. Level 3 has three. Pass each stage once. Later levels require 3 successes in a row.</p>
+        <p>Levels 1 and 2 have four stages each. Level 3 has three and Level 4 has two. Pass each stage once. Level 5 requires 3 successes in a row.</p>
         <ol class="hladder" id="hLadder"></ol>
         <button type="button" class="primary" id="hContinue">Start Level 1</button>
       </div>
@@ -222,8 +229,19 @@
         <div id="adjustmentInputs" hidden role="group" aria-label="Corrections in meters"></div>
         <div class="status" id="status"><i></i><span>Standing by</span></div>
         <div id="adjustmentFeedback" role="status" hidden></div>
+        <aside id="polarExample" hidden aria-label="Example chat">
+          <strong>WARN-O Example Only</strong>
+          <div class="entry obs"><span class="w">APACHE FIST</span><span>RED CLOUD DE APACHE FIST, ADJUST FIRE POLAR, OVER</span></div>
+        </aside>
         <div class="log" id="log" role="log" aria-live="polite"></div>
         <div class="chips" id="chips" aria-label="Next elements"></div>
+        <div id="polarInputs" hidden role="group" aria-label="Stage 4.1 inputs">
+          <label>Distance (m)
+            <input id="polarDistance" inputmode="numeric" required pattern="[0-9]+" autocomplete="off"></label>
+          <label>Direction (Grid Mils)
+            <input id="polarDirection" inputmode="numeric" required pattern="[0-9]+" autocomplete="off"></label>
+          <small id="polarDraftHint" class="dim">Your entries stay here until the location step. Send uses the message box for now.</small>
+        </div>
         <div class="sendrow" id="sendForm">
           <label for="tx" style="position:absolute;left:-9999px">Transmission</label>
           <input type="text" id="tx" placeholder="RED CLOUD DE APACHE FIST, ADJUST FIRE, POLAR, OVER" spellcheck="false" autocomplete="off">

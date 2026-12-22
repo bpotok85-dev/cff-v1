@@ -12,6 +12,8 @@ appState.prog = { rangeStage: 0, passed: {}, best: {}, streak: {}, all: false };
       rangeStage: [1, 2, 3].includes(p.rangeStage) ? p.rangeStage : 0,
       locationStage: [1, 2, 3].includes(p.locationStage) ? p.locationStage : 0,
       adjustmentStage: [1, 2].includes(p.adjustmentStage) ? p.adjustmentStage : 0,
+      polarStage: p.polarStage === 1 || (p.polarStage == null && p.streak?.[4] > 0 && !p.passed?.[4]) ? 1 : 0,
+      polarReview: readReview(p.polarReview),
       adjustmentReview: readReview(p.adjustmentReview),
       review: readReview(p.review), locationReview: readReview(p.locationReview),
       passed: obj(p.passed), best: obj(p.best), streak: obj(p.streak), all: p.all === true, v: p.v

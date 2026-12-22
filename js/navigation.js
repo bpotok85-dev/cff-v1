@@ -34,6 +34,7 @@ function setMode(m) {
   $('corrAside').innerHTML = corrCardHTML(adjustment);
   ui.tx.hidden = adjustment;
   $('preview').hidden = adjustment;
+  $('polarInputs').hidden = true;
   $('adjustmentInputs').hidden = !adjustment;
   if (adjustment) {
     $('corrAside').querySelector('table').after($('adjustmentInputs'), $('sendForm'), $('status'), $('adjustmentFeedback'));
@@ -73,6 +74,9 @@ function startLevel(n) {
     $('introTitle').textContent = `Level ${n} · ${LEVELS[n - 1].name}`;
     $('introStage').textContent = `Stage ${n}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;
     for (const section of $('levelIntro').querySelectorAll('div')) section.hidden = section.id !== 'intro' + n;
+    if (n === 4) $('polarIntro').textContent = stageOf(n) === 0
+      ? 'Complete a polar mission. Review your results before continuing to Stage 4.2.'
+      : 'Complete a second polar mission to finish Level 4 and unlock Level 5.';
     $('levelIntro').showModal();
   }
 }

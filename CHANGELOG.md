@@ -2,6 +2,14 @@
 
 ## Development
 
+- Show only the observer message under “WARN-O Example Only” at the start of Stage 4.1.
+
+- Add separate fields visible from the start of Stage 4.1 that submit together with Send at the location step.
+
+- Split Level 4 into two saved stages with introductions and centered reviews. Carry an active legacy streak forward as one stage.
+
+- Hide MG Position and Head And Shoulders in the Sizes table for Levels 1–3.
+
 - Renamed the shared 7×50 view button to Binocular.
 
 - Limited Home to Levels 1–5. The replay button stops at Level 5. Levels 6 and 7 remain in the in-game list with their progress intact.

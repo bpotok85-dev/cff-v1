@@ -31,7 +31,7 @@ async function check() {
   await registry.evaluate();
   const levels=registry.namespace.LEVELS;
   assert.deepEqual(levels.map(l=>l.n),[1,2,3,4,5,6,7]);
-  assert.deepEqual(levels.filter(l=>l.stages).map(l=>l.stages),[4,4,3]);
+  assert.deepEqual(levels.filter(l=>l.stages).map(l=>l.stages),[4,4,3,2]);
   console.log(modules.size,'modules linked,',ids.length,'unique HTML IDs, seven levels registered');
 }
 check().catch(e=>{ console.error(e); process.exitCode=1; });

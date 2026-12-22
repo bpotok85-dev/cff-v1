@@ -43,7 +43,7 @@ function checkEstimate() {
       ${li(idOK ? 'ok' : bias < 0.10 ? 'warn' : 'bad', idTxt)}
       ${li(dimSt, dimTxt)}
       ${li(readErr <= 0.10 ? 'ok' : readErr <= 0.20 ? 'warn' : 'bad', `Mil read ${fmtN(M, 1)} vs true ${fmtN(trueM, 2)} mils for the ${dimKey === 'height' || appState.target.type === 'inf' ? 'height' : 'visible width'} (${(100 * readErr).toFixed(0)}% off).`)}
-      ${li(arithOK ? 'ok' : 'bad', arithOK ? 'Arithmetic checks out.' : `Arithmetic: your numbers give ${fmtN(expected)} m, not ${fmtN(U)} m.`)}
+      ${li(arithOK ? 'ok' : 'bad', arithOK ? 'Math done correctly.' : `Arithmetic: your numbers give ${fmtN(expected)} m, not ${fmtN(U)} m.`)}
     </ul>
     <div class="solution">R = W ÷ m = ${W} ÷ ${fmtN(M, 1)} = ${fmtN(expected / 1000, 2)} km = ${fmtN(expected)} m · expressed ${fmtN(Math.round(expected / 100) * 100)} m</div>
     <button type="button" class="primary" id="nextBtn">Next Target</button>`;

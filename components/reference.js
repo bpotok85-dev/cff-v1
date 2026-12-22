@@ -7,8 +7,8 @@ import { drawMan, drawVehicle } from './canvas.js';
 /* ---------- Known-size card ---------- */
 function sizeCardHTML() {
   const rows = Object.entries(TYPES).map(([k, t]) => `<tr><td><canvas data-thumb="${k}" width="128" height="48" aria-hidden="true"></canvas></td><td><b>${t.name}</b><span class="role">${t.role}</span></td><td class="n">${t.L ?? '—'}</td><td class="n">${t.W ?? '—'}</td><td class="n">${t.H}</td></tr>`).join('');
-  const extra = `<tr><td></td><td><b>MG Position</b><span class="role">Sandbagged ring, dug-in troops</span></td><td class="n">—</td><td class="n">3.5</td><td class="n">0.6</td></tr>
-    <tr><td></td><td><b>Head And Shoulders</b><span class="role">Soldier in a trench</span></td><td class="n">—</td><td class="n">0.5</td><td class="n">0.5</td></tr>`;
+  const extra = `<tr data-extra-size><td></td><td><b>MG Position</b><span class="role">Sandbagged ring, dug-in troops</span></td><td class="n">—</td><td class="n">3.5</td><td class="n">0.6</td></tr>
+    <tr data-extra-size><td></td><td><b>Head And Shoulders</b><span class="role">Soldier in a trench</span></td><td class="n">—</td><td class="n">0.5</td><td class="n">0.5</td></tr>`;
   return `<table class="sztable"><thead><tr><th></th><th>Type</th><th class="n">L</th><th class="n">W</th><th class="n">H</th></tr></thead><tbody>${rows}${extra}</tbody></table>
     <div class="szrule">Broadside → length (hull, not gun)<br>Head-on / tail-on → width<br>Oblique or unsure → height<br>WeRM: W = R × m (R in km)<br>Power-line poles stand 70 m apart</div>`;
 }
@@ -50,6 +50,8 @@ function corrCardHTML(tableFirst = false) {
 }
 const corrTog = $('corrTog');
 function syncOverlay() {
+  const hideExtras = [1, 2, 3].includes(appState.course?.n);
+  for (const row of document.querySelectorAll('[data-extra-size]')) row.hidden = hideExtras;
   // Reference cards live in the battleboard tabs; nothing is drawn over the optic.
   $('sizeOverlay').hidden = true; $('corrOverlay').hidden = true;
   $('corrCardAside').hidden = appState.mode !== 'cff';

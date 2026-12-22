@@ -120,6 +120,9 @@ details ul{margin:6px 0 0;padding-left:18px;font-family:var(--mono)}
 .log{height:clamp(220px,42vh,520px);overflow-y:auto;background:var(--bg);border:1px solid var(--line);padding:6px 9px;font-family:var(--mono);font-size:12.5px;display:flex;flex-direction:column;gap:4px}
 .entry{display:grid;grid-template-columns:40px 92px minmax(0,1fr);gap:8px;line-height:1.42}
 .entry .t{color:var(--faint);font-variant-numeric:tabular-nums}
+#polarExample{border-left:2px solid var(--marg);padding:6px 9px;margin-bottom:6px;font:12.5px var(--mono)}
+#polarExample strong{color:var(--marg)}
+#polarExample .entry{grid-template-columns:92px minmax(0,1fr);margin-top:4px}
 .entry .w{font-weight:600}
 .entry.fdc .w{color:var(--friend)}
 .entry.obs .w{color:var(--fg)}
@@ -127,9 +130,12 @@ details ul{margin:6px 0 0;padding-left:18px;font-family:var(--mono)}
 .entry.sys .w,.entry.sys .x{color:var(--muted)}
 .entry .x{overflow-wrap:anywhere}
 .sendrow{display:flex;gap:8px}
+#polarInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0 8px}
+#polarDraftHint{grid-column:1/-1}
+#polarInputs label{text-align:center;min-width:0}
 #adjustmentInputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 8px}
-#adjustmentInputs button,#adjustmentInputs input{width:100%;min-width:0;padding:6px 2px;text-align:center}
-#adjustmentInputs input{margin-top:4px;font-family:var(--mono)}
+#polarInputs input,#adjustmentInputs button,#adjustmentInputs input{width:100%;min-width:0;padding:6px 2px;text-align:center}
+#polarInputs input,#adjustmentInputs input{margin-top:4px;font-family:var(--mono)}
 #adjustmentReference .sendrow{flex-wrap:wrap;margin-bottom:10px}
 #adjustmentReference .sendrow button{flex:1}
 #adjustmentReference .status,#adjustmentFeedback{margin:8px 0}

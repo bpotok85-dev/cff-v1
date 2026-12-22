@@ -107,8 +107,18 @@ function placeholderFor() {
   return '';
 }
 let chipKey = '';
+function polarEntryReady(m) {
+  return appState.course?.n === 4 && !appState.prog.polarStage &&
+    m?.phase === 'call' && m.stage === 1 && m.method === 'POLAR' && !m.await;
+}
 function refreshChips(force) {
-  const list = chipList(), key = list.map(c => c.label).join('|') + '|' + placeholderFor();
+  const m = appState.mission;
+  const polar = polarEntryReady(m);
+  const draft = appState.course?.n === 4 && !appState.prog.polarStage && m?.phase === 'call' && m.stage === 0;
+  $('polarInputs').hidden = !draft && !polar;
+  $('polarDraftHint').hidden = !draft;
+  $('polarExample').hidden = !draft;
+  const list = polar ? [] : chipList(), key = list.map(c => c.label).join('|') + '|' + placeholderFor();
   if (!force && key === chipKey) return;
   chipKey = key;
   ui.chips.innerHTML = '';
@@ -124,10 +134,18 @@ function refreshChips(force) {
     ui.chips.appendChild(b);
   }
   ui.chips.hidden = !list.length;
-  ui.tx.placeholder = placeholderFor();
+  ui.tx.placeholder = polar ? 'Additional text (optional)' : placeholderFor();
 }
 function submitTx(message) {
   if (appState.mission?.phase === 'awaitStart') return;
+  if (message == null && polarEntryReady(appState.mission)) {
+    const distance = $('polarDistance'), direction = $('polarDirection');
+    if (!distance.reportValidity() || !direction.reportValidity()) return;
+    const location = expandCore('d ' + direction.value + ' dist ' + distance.value);
+    const extra = ui.tx.value.trim();
+    message = [location, extra && expandFull(extra) || 'OVER'].join(', ');
+    if (!/\b(OVER|OUT)$/.test(message)) message += ', OVER';
+  }
   const full = message ?? expandFull(ui.tx.value);
   if (!full) return;
   if (appState.mode === 'cff' && / GRID (?:11S )?(?:NU )?\d{5,} /.test(normalize(full)) && !appState.posrepPending && !/ (MY LOCATION|LOCATION|POSREP|POSITION) /.test(normalize(full)) && (!appState.opPlot || !appState.tgtPlot)) {
@@ -144,6 +162,13 @@ function submitTx(message) {
 $('txSend').addEventListener('click', () => appState.mode === 'adj' ? sendAdjustment(false) : submitTx());
 ui.tx.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submitTx(); } });
 ui.tx.addEventListener('input', updatePreview);
+$('polarInputs').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) {
+    e.preventDefault();
+    if (polarEntryReady(appState.mission)) submitTx();
+    else ui.tx.focus();
+  }
+});
 ui.inputMode.addEventListener('change', () => {
   $('keysCard').hidden = !radioMode() || ui.inputMode.value === 'full';
   updatePreview(); refreshChips(true);

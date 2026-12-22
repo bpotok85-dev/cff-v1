@@ -1,7 +1,7 @@
 import { appState } from '../js/session.js';
 import { $ } from '../js/state.js';
 import { newTarget } from '../js/targets.js';
-import { STAGE_BANDS, stageCounts } from '../js/stages.js';
+import { stageCounts } from '../js/stages.js';
 import { startLevel } from '../js/navigation.js';
 
 function showDebrief(n, defer = false) {
@@ -13,13 +13,13 @@ function showDebrief(n, defer = false) {
     parent.append(node);
     return node;
   };
-  const key = { 1: 'review', 2: 'locationReview', 3: 'adjustmentReview' }[n];
+  const key = { 1: 'review', 2: 'locationReview', 3: 'adjustmentReview', 4: 'polarReview' }[n];
   const attempts = appState.prog[key] || [];
   $('debriefTitle').textContent = `Level ${n} passed`;
   dialog.querySelector('[value="next"]').textContent = `Start Level ${n + 1}`;
   dialog.dataset.next = n + 1;
   add('p', `All ${stageCounts[n]} stages complete. Level ${n + 1} is unlocked.`);
-  STAGE_BANDS.slice(0, stageCounts[n]).forEach((_, stage) => {
+  Array.from({length: stageCounts[n]}).forEach((_, stage) => {
     const rows = attempts.filter(r => r.stage === stage);
     add('h3', `Stage ${n}.${stage + 1}`);
     if (!rows.length) add('p', 'No saved feedback for this stage.');
@@ -48,6 +48,10 @@ function openStageReview(ok, finalStage) {
   $('aarCard').hidden = true;
   dialog.querySelector('footer').before($('aar'));
   $('reviewContinue').textContent = retry ? 'New Target' : finalStage ? 'View Level Debrief' : ok ? 'Next Stage' : 'Retry Stage';
+  if (appState.course.n === 4 && !finalStage) {
+    $('reviewContinue').textContent = ok ? 'Continue To Stage 4.2' : 'Retry Stage';
+    $('reviewClose').hidden = true;
+  }
   dialog.dataset.final = String(finalStage);
   dialog.showModal();
   $('aar').scrollTop = 0;
@@ -57,6 +61,7 @@ function closeStageReview(advance) {
   dialog.close();
   $('aarCard').append($('aar'));
   if (dialog.dataset.final === 'true') $('debrief').showModal();
+  else if (appState.course?.n === 4) startLevel(4);
   else if (advance || dialog.dataset.retry === 'true') newTarget();
 }
 $('reviewClose').addEventListener('click', () => closeStageReview(false));

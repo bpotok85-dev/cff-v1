@@ -1,5 +1,11 @@
 # Development handoff
 
+Stage 4.1 shows a static example outside the chat log during the opening only. Browser tests check its visibility and separation from live messages.
+
+Sizes rows now follow the active level. Module checks and browser tests passed at 1280 and 520 px across seven levels, including row visibility and 58/58 self-checks. No known issues with this change. Pending local review before publication.
+
+Stage 4.1 has two location inputs visible from the start and submitted together with Send. Stage 4.2 retains its original editor. Level 4 uses two standard missions. The guided workflow is unimplemented. Failures restart via review at mission end. Browser checks simulate outcomes at both widths to verify stage persistence, retry and completion. Full manual mission playthrough remains unverified.
+
 ## Baseline
 
 The original single-file release is preserved at backup-v1, commit 01154506e86f7016c13b49fffe40607e6f4ad4e6. Work on development. The existing GitHub Pages site uses main.

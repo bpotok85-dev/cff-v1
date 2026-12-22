@@ -16,23 +16,24 @@ function levelResult(ok, why) {
   const reasons = typeof why === 'string' ? [why] : why.reasons, noted = typeof why === 'string' ? [] : why.noted || [];
   appState.course.pending = false;
   const n = appState.course.n;
-  const s = staged(n) ? appState.course.prev.band + Number(ok) : ok ? (appState.prog.streak[n] || 0) + 1 : 0;
+  const stage = staged(n) ? stageOf(n) : null;
+  const s = staged(n) ? stage + Number(ok) : ok ? (appState.prog.streak[n] || 0) + 1 : 0;
   if (!staged(n)) {
     appState.prog.streak[n] = s;
     appState.prog.best[n] = Math.max(appState.prog.best[n] || 0, s);
   }
   let passedNow = false;
-  if (n === 3 && !$('aarCard').hidden) {
-    (appState.prog.adjustmentReview ||= []).push({ stage: appState.course.prev.band, summary: ok ? 'GO' : 'NO-GO', notes: ok ? [] : reasons });
+  if ((n === 3 || n === 4) && !$('aarCard').hidden) {
+    (appState.prog[n === 4 ? "polarReview" : "adjustmentReview"] ||= []).push({ stage: stage, summary: ok ? 'GO' : 'NO-GO', notes: ok ? [] : reasons });
   }
   const stageDone = staged(n) && ok;
-  const finalStage = stageDone && appState.course.prev.band === stageCounts[n] - 1;
+  const finalStage = stageDone && stage === stageCounts[n] - 1;
   if (stageDone) {
-    appState.prog[stageKey(n)] = finalStage ? 0 : appState.course.prev.band + 1;
+    appState.prog[stageKey(n)] = finalStage ? 0 : stage + 1;
     appState.prog.streak[n] = 0;
   }
   if ((staged(n) ? finalStage : s >= NEED) && !appState.prog.passed[n]) { appState.prog.passed[n] = { at: Date.now(), diff: level() }; passedNow = true; }
-  if (finalStage) showDebrief(n, n === 3 && !$('aarCard').hidden);
+  if (finalStage) showDebrief(n, n >= 3 && !$('aarCard').hidden);
   saveProg(); renderLevelBar(); renderLevelList();
   if (finalStage && n < 3) return;
   // Keep the verdict on screen in the after-action review, not only in the toast that times out.
@@ -44,20 +45,20 @@ function levelResult(ok, why) {
       : n >= 6 ? `Level ${n} counts a mission when the intent is met, the target's size and shape are within limits, and danger close is handled. Format and rounding slips are listed but don't fail it.`
       : `Level ${n} counts a mission only with effect on the target and no procedural errors.`;
     const list = a => `<ul>${a.map(r => `<li>${r}</li>`).join('')}</ul>`;
-    v.innerHTML = n === 3
-      ? (ok ? `<b>Stage 3.${appState.course.prev.band + 1} passed</b>` : `<b>Retry Stage 3.${appState.course.prev.band + 1}</b> ${list(reasons)}`)
+    v.innerHTML = staged(n)
+      ? (ok ? `<b>Stage ${n}.${stage + 1} passed</b>` : `<b>Retry Stage ${n}.${stage + 1}</b> ${list(reasons)}`)
       : (ok
       ? `<b>Counts toward Level ${n}</b> · ${appState.prog.passed[n] && !passedNow ? `level already passed, current run ${s}` : `${Math.min(s, NEED)} of ${NEED} in a row`}`
       : `<b>Doesn't count toward Level ${n}</b> · streak reset to 0. ${reasons.length > 1 ? 'Reasons:' : 'Reason:'}${list(reasons)}`)
       + (noted.length ? `<div class="dim">Noted, not counted against you at this level:</div>${list(noted.map(x => x + '.'))}` : '')
       + `<span class="dim">${rule}</span>`;
     aar.prepend(v);
-    if (n === 3) { openStageReview(ok, finalStage); return; }
+    if (staged(n)) { openStageReview(ok, finalStage); return; }
     v.scrollIntoView({ block: 'nearest' });
   }
   if (finalStage) return;
   if (passedNow) { notify(`Level ${n} passed`, n < LEVELS.length ? `Level ${n + 1}, ${LEVELS[n].name}, is unlocked. Open the level list to start it.` : 'Every level passed.'); showList(true); }
-  else if (stageDone) notify(`Stage ${n}.${appState.course.prev.band + 1} passed`, `Select Next target to start Stage ${n}.${stageOf(n) + 1}.`);
+  else if (stageDone) notify(`Stage ${n}.${stage + 1} passed`, `Select Next target to start Stage ${n}.${stageOf(n) + 1}.`);
   else if (staged(n)) notify(`Try Stage ${n}.${stageOf(n) + 1} again`, 'Your progress is saved.', 'warn');
   else if (ok) notify('Counts toward the streak', `${s} of ${NEED} in a row.${noted.length ? ` ${noted.length} minor slip${noted.length > 1 ? 's' : ''} noted in the review.` : ''}`);
   else notify(`Doesn't count · Level ${n} streak reset`, reasons.join(' ') + (n >= 3 && !$('aarCard').hidden ? ' Details in the after-action review.' : ''), 'warn', true);

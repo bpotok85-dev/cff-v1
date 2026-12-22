@@ -5,7 +5,7 @@ import { orientInfo, pickHeading } from './models.js';
 import { $, canvas, level, ui, view } from './state.js';
 import { buildTrench, pickRoadSpot } from '../levels/linear.js';
 import { JUNCTION, buildArea } from '../levels/area.js';
-import { LV_BANDS, STAGE_BANDS, stageOf, staged } from './stages.js';
+import { LV_BANDS, STAGE_BANDS, stageOf } from './stages.js';
 import { requestDraw } from '../components/canvas.js';
 import { syncViewButtons } from '../components/viewport.js';
 import { setTool, updatePlotReadouts } from '../components/plotting.js';
@@ -76,13 +76,15 @@ function visible(az, R, g, h) {
   for (let r = 60; r < R - 25; r *= 1.025) if (elOf(ground(az, r), r) > need) return false;
   return true;
 }
+const hasStageBands = () => [1, 2, 3].includes(appState.course?.n);
 function newTarget() {
   // A level target abandoned mid-attempt counts as a miss, so hard targets can't be skipped to protect a streak.
   if (appState.course && appState.course.pending) levelResult(false, 'Target skipped before it was finished.');
   clearFreeTimers();
   const on10 = appState.mode === 'adj';                       // adjustment: direction on a 10-mil line
+  const usesStageBands = hasStageBands();
   let lo, hi, band = null;
-  if (staged(appState.course?.n)) {
+  if (usesStageBands) {
     band = stageOf(appState.course.n);
     [lo, hi] = STAGE_BANDS[band];
   } else if (appState.course && LV_BANDS[appState.course.n]) {
@@ -92,23 +94,23 @@ function newTarget() {
   else [lo, hi] = ui.band.value.split('-').map(Number);
   const linearLv = !!(appState.course && appState.course.n === 6), areaLv = !!(appState.course && appState.course.n === 7);
   const areaShape = areaLv ? (Math.random() < 0.5 ? 'rect' : 'circle') : null, onRoad = linearLv && Math.random() < 0.5;
-  const broadside = staged(appState.course?.n) && band === 0;
+  const broadside = usesStageBands && band === 0;
   let type = linearLv ? 'inf' : pickType();
-  if (staged(appState.course?.n)) for (let k = 0; k < 20 && type === appState.course.prev.type; k++) type = pickType();
+  if (usesStageBands) for (let k = 0; k < 20 && type === appState.course.prev.type; k++) type = pickType();
   // Only the first stage allows infantry.
-  if (staged(appState.course?.n) && lo >= 1000 && type === 'inf') {
+  if (usesStageBands && lo >= 1000 && type === 'inf') {
     const vehicles = Object.keys(TYPES).filter(k => k !== 'inf' && k !== appState.course.prev.type);
     type = vehicles[Math.floor(Math.random() * vehicles.length)];
   }
   let t = null;
-  const grouped = linearLv || areaLv || (GROUP_TARGETS && !staged(appState.course?.n));
+  const grouped = linearLv || areaLv || (GROUP_TARGETS && !usesStageBands);
   for (let i = 0; i < 140; i++) {
     const R = lo + Math.random() * (hi - lo);
     let az = SECTOR + (Math.random() * 2 - 1) * 450; if (on10) az = Math.round(az / 10) * 10;
     const p = polarToXY(az, R);
     if (i < 139 && TOWNS.some(T => Math.hypot(p.x - T.x, p.y - T.y) < T.r + 120)) continue;
     const g = ground(az, R);
-    let psi = staged(appState.course?.n)
+    let psi = usesStageBands
       ? (broadside ? (Math.random() < 0.5 ? 0 : Math.PI) : Math.random() * 2 * Math.PI)
       : pickHeading(level());
     const cand = { type, R, az, g, psi, x: p.x, y: p.y, state: 'INTACT', impacts: [], men: type === 'inf' ? makeSquad() : null };
@@ -180,7 +182,7 @@ function renderReport() {
   if (hiddenTgt()) { ui.report.innerHTML = `<span class="dim">FROM 1ST PLT:</span> No contact. Scan your sector and stand by.`; return; }
   const T = TYPES[appState.target.type], basic = level() === 'basic', inf = appState.target.type === 'inf';
   const comp = appState.target.area ? (() => { const c = {}; appState.target.group.forEach(e => { c[e.type] = (c[e.type] || 0) + 1; }); return Object.entries(c).map(([k, v]) => `${v} × ${TYPES[k].name}`).join(', '); })() : '';
-  const what = staged(appState.course?.n) && appState.course.prev.band === 3
+  const what = hasStageBands() && appState.course.prev.band === 3
     ? 'Vehicle in the open'
     : appState.target.area
     ? (appState.target.area.shape === 'rect'

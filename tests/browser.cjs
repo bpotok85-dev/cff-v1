@@ -75,10 +75,16 @@ async function check(browser,width,route,expected) {
       if(!await page.locator('#levelsCard').isVisible()) await page.locator('#mLevels').click();
       await page.locator('#lvList [data-lv="'+n+'"]').click({timeout:15000});
     } else await page.locator('#hLadder [data-lv="'+n+'"]').click({timeout:15000});
-    assert.equal(await page.locator('#levelIntro').isVisible(),n<=3);
-    if(n<=3) await page.locator('#levelIntro button').click();
-    if(n<=3) await capture('Level '+n);
-    assert.equal(await page.locator('#levelBar').isVisible(),n>3);
+    assert.equal(await page.locator('#levelIntro').isVisible(),n<=4);
+    if(n<=4) await page.locator('#levelIntro button').click();
+    if (!baselinePage) {
+      for (const name of ['MG Position', 'Head And Shoulders']) {
+        const row = page.locator('#sizeAside tr').filter({hasText:name});
+        assert.equal(await row.evaluate(el => el.hidden), n <= 3);
+      }
+    }
+    if(n<=4) await capture('Level '+n);
+    assert.equal(await page.locator('#levelBar').isVisible(),n>4);
     assert.equal(await page.locator('#firstRound').isVisible(),n===3);
     assert.equal(await page.locator('#adjustmentInputs input:visible').count(),n===3?4:0);
     if (!compareOnly) {
@@ -94,6 +100,56 @@ async function check(browser,width,route,expected) {
   }
   if (!baselinePage) {
     assert.deepEqual(await homeIds(),[1,2,3,4,5]);
+    const polar = page.locator('#hLadder [data-lv="4"]');
+    assert.match(await polar.textContent(), /Stage 0\/2/i);
+    await polar.click();
+    for (const [stage, pass] of [[1,true],[2,false],[2,true]]) {
+      assert.match(await page.locator('#introStage').textContent(), new RegExp('Stage 4[.]'+stage));
+      await page.locator('#levelIntro button').click();
+      assert.equal(await page.locator('#polarExample .entry:visible').count(),stage===1 ? 1 : 0);
+      assert.equal(await page.locator('#polarExample strong').textContent(),'WARN-O Example Only');
+      assert.equal(await page.locator('#polarExample .fdc').count(),0);
+      assert.equal(await page.locator('#log #polarExample').count(),0);
+      assert.equal(await page.locator('#polarInputs input:visible').count(), stage===1 ? 2 : 0);
+      if (stage===1) {
+        await page.fill('#polarDistance','600');
+        await page.press('#polarDistance','Enter');
+        assert.equal(await page.locator('#polarDraftHint').isVisible(),true);
+      }
+      await page.evaluate(async () => {
+        const {appState} = await import('./js/session.js');
+        const {refreshChips} = await import('./components/transmission.js');
+        Object.assign(appState.mission,{phase:'call',stage:1,method:'POLAR'});
+        refreshChips(true);
+      });
+      assert.equal(await page.locator('#polarExample').isVisible(),false);
+      assert.equal(await page.locator('#polarInputs input:visible').count(), stage===1 ? 2 : 0);
+      if (stage===1) {
+        assert.equal(await page.inputValue('#polarDistance'),'600');
+        await page.click('#txSend');
+        assert.equal(await page.inputValue('#polarDistance'),'600');
+        await page.fill('#polarDirection','0010');
+        await page.click('#txSend');
+        assert.match(await page.innerText('#log'),/DIRECTION 0010, DISTANCE 600, OVER/);
+        assert.equal(await page.locator('#polarInputs').isVisible(),false);
+      }
+      // Exercise progression separately from mission scoring.
+      await page.evaluate(async ok => {
+        const {levelResult} = await import('./js/progression.js');
+        document.getElementById('aarCard').hidden = false;
+        levelResult(ok, ok ? '' : 'Test retry');
+      },pass);
+      const next = page.locator('#reviewContinue');
+      assert.equal(await next.innerText(), !pass ? 'Retry Stage' : stage===1 ? 'Continue To Stage 4.2' : 'View Level Debrief');
+      await next.click();
+      if (stage===1) {
+        await page.reload();
+        assert.match(await polar.textContent(), /Stage 1\/2/i);
+        await polar.click();
+      }
+    }
+    assert.equal(await page.locator('#debriefTitle').textContent(),'Level 4 passed');
+    assert.ok(await page.evaluate(()=>window.__cffTest().prog.passed[4]));
     await page.evaluate(()=>{
       const key='cff-trainer-levels-v1', saved=JSON.parse(localStorage.getItem(key));
       saved.all=false;
