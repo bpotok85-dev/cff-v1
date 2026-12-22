@@ -2,6 +2,16 @@
 
 ## Development
 
+- Stage 4.1 passes at mission completion with at least one of twelve rounds within 50 m in the latest volley.
+
+- Include the latest volley count, original call, volley center and mission plot in the Level 4 effects review.
+
+- Limit Stage 4.1 target locations to 750–1,500 m from the OP.
+
+- Show a centered effects review after each completed Level 4 volley.
+
+- Hide the below-observer altitude coach message in Stage 4.1 only.
+
 - Use Scorpion for every Level 4 mission and its examples.
 
 - Show only the observer message under “WARN-O Example Only” at the start of Stage 4.1.

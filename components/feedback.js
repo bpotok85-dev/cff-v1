@@ -1,3 +1,5 @@
+import { meetsStage41Standard } from '../levels/level-4.js';
+import { plotSVG } from './review.js';
 import { appState } from '../js/session.js';
 import { TYPES, otOffsets, xyToPolar } from '../js/core.js';
 import { $ } from '../js/state.js';
@@ -48,11 +50,57 @@ function sheafReport(m) {
   const fix = [lat ? `${lat > 0 ? 'RIGHT' : 'LEFT'} ${Math.abs(lat)}` : '', rg ? `${rg > 0 ? 'ADD' : 'DROP'} ${Math.abs(rg)}` : ''].filter(Boolean).join(', ');
   return { where, inside, n: v.length, fix, rngOff: Math.abs(q.rng) };
 }
+function showEffectsReview(m, target) {
+  const outcomes = {
+    INTACT: ['No Effect', target.group && target.anyEffect
+      ? 'Some vehicles were affected, but the group as a whole remains intact.'
+      : 'The simulation recorded no effect on the target.'],
+    SUPPRESSED: ['Suppressed', 'The target’s activity was temporarily reduced. It may resume once the effects wear off.'],
+    NEUTRALIZED: ['Neutralized', 'The target can no longer perform its role in this scenario. It was not classified as destroyed.'],
+    DESTROYED: ['Destroyed', 'The simulation recorded the target as permanently out of action.']
+  };
+  const [title, summary] = outcomes[target.state];
+  $('effectsContext').textContent = `Fire For Effect · Volley ${m.ffeVolleys} · ${TYPES[target.type].name}`;
+  $('effectsOutcome').textContent = title;
+  $('effectsSummary').textContent = summary;
+  const standard = $('effectsStandard');
+  standard.hidden = !!appState.prog.polarStage;
+  standard.textContent = meetsStage41Standard(m)
+    ? 'Stage 4.1 standard met. Finish the mission to advance.'
+    : 'Stage 4.1 standard not met. At least 1 of 12 rounds must land within 50 m.';
+  const {inside, n, where} = m.sheaf;
+  $('effectsCount').textContent = `${inside} of ${n}`;
+  $('effectsRadius').textContent = `Latest volley within ${appState.M81.ecr} m`;
+  $('effectsCenter').textContent = where;
+  $('effectsCall').textContent = 'Unavailable';
+  $('effectsPlot').replaceChildren();
+  if (m.called) {
+    const {lat, rng} = otOffsets(m.called, target, m.dir ?? target.az);
+    const lateral = Math.round(Math.abs(lat)), range = Math.round(Math.abs(rng));
+    const position = [
+      lateral && `${lateral} m ${lat > 0 ? 'right' : 'left'}`,
+      range && `${range} m ${rng > 0 ? 'over' : 'short'}`
+    ].filter(Boolean).join(', ');
+    $('effectsCall').textContent = position
+      ? `${Math.round(Math.hypot(lat, rng))} m off (${position})` : 'On target';
+    $('effectsPlot').innerHTML = plotSVG(m);
+  }
+  $('effectsDetails').replaceChildren(...(target.group || []).map((vehicle, i) => {
+    const item = document.createElement('li');
+    item.textContent = `Vehicle ${i + 1} · ${vehicle.state === 'INTACT' ? 'Intact' : outcomes[vehicle.state][0]}`;
+    return item;
+  }));
+  $('effectsReview').showModal();
+}
 function checkFFE() {
   const m = appState.mission;
   if (!m) return;
   const st = appState.target.state, S = sheafReport(m);
-  if (S) m.sheaf = S;
+  if (S) m.sheaf = { ...S, volley: m.ffeVolleys };
+  if (appState.course?.n === 4) {
+    if (S && !m.inFlight && m.phase === 'ffe') showEffectsReview(m, appState.target);
+    return;
+  }
   if (!notifyOn()) return;
   if (st === 'INTACT') {
     const what = appState.target.area ? `the ${({ road: 'assembly area', rows: 'attack position', coil: 'laager', junction: 'resupply point' })[appState.target.area.scn]} (${Math.round(100 * appState.target.area.cover)}% of vehicles suppressed; ${Math.round(100 * AREA_NEED)}% needed)` : appState.target.linear ? `the trench line (${Math.round(100 * appState.target.linear.cover)}% suppressed; ${Math.round(100 * LIN_COVER)}% needed)` : appState.target.type === 'inf' ? 'the squad' : appState.target.group ? 'the convoy (at least 2 of the 3 vehicles)' : `a ${TYPES[appState.target.type].name}`;

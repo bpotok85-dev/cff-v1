@@ -6,6 +6,21 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="./css/styles.css">
 <link rel="stylesheet" href="./css/responsive.css">
+<dialog id="effectsReview" aria-labelledby="effectsTitle" aria-describedby="effectsSummary">
+  <h2 id="effectsTitle">After Action Review</h2>
+  <p class="dim" id="effectsContext"></p>
+  <h3 id="effectsOutcome"></h3>
+  <p id="effectsSummary"></p>
+  <p id="effectsStandard" hidden></p>
+  <table class="mtable" aria-label="Results relative to the target"><tbody>
+    <tr><td id="effectsRadius"></td><td class="n" id="effectsCount"></td></tr>
+    <tr><td>Original call</td><td id="effectsCall"></td></tr>
+    <tr><td>Latest volley center</td><td id="effectsCenter"></td></tr>
+  </tbody></table>
+  <ul id="effectsDetails"></ul>
+  <div id="effectsPlot" aria-label="All mission rounds"></div>
+  <form method="dialog"><button class="primary" autofocus>Continue</button></form>
+</dialog>
 <dialog id="stageReview" aria-labelledby="stageReviewTitle">
   <h2 id="stageReviewTitle">After Action Review</h2>
   <footer>

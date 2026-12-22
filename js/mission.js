@@ -103,7 +103,11 @@ function checkVShift(m, vs) {
   const dh = trueVShift(), need = Math.abs(dh) >= 35, sent = m.vshift, near5 = v => Math.round(v / 5) * 5;
   m.vshiftTrue = dh;
   if (vs && +vs[2] % 5) addError('Express the vertical shift to the nearest 5 m');
-  if (need && !vs) { addError(`Vertical shift missing: the target is about ${near5(Math.abs(dh))} m ${dh < 0 ? 'below' : 'above'} you`); coach(`The target is 35 m or more ${dh < 0 ? 'below' : 'above'} your ${OP_ALT} m OP. Read its altitude off the map and send ${dh < 0 ? 'DOWN' : 'UP'} the difference, to the nearest 5 m.`); }
+  if (need && !vs) {
+    addError(`Vertical shift missing: the target is about ${near5(Math.abs(dh))} m ${dh < 0 ? 'below' : 'above'} you`);
+    const hideHint = appState.course?.n === 4 && !appState.prog.polarStage && dh < 0;
+    if (!hideHint) coach(`The target is 35 m or more ${dh < 0 ? 'below' : 'above'} your ${OP_ALT} m OP. Read its altitude off the map and send ${dh < 0 ? 'DOWN' : 'UP'} the difference, to the nearest 5 m.`);
+  }
   else if (vs && (Math.sign(sent) !== Math.sign(dh) || Math.abs(sent - dh) > 10)) addError(`Vertical shift ${vs[1]} ${vs[2]}: the target is about ${near5(Math.abs(dh))} m ${dh < 0 ? 'below' : 'above'} you`);
 }
 function readback(parts, over) {

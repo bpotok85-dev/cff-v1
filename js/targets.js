@@ -87,6 +87,8 @@ function newTarget() {
   if (usesStageBands) {
     band = stageOf(appState.course.n);
     [lo, hi] = STAGE_BANDS[band];
+  } else if (appState.course?.n === 4 && stageOf(4) === 0) {
+    [lo, hi] = [750, 1500];
   } else if (appState.course && LV_BANDS[appState.course.n]) {
     const B = LV_BANDS[appState.course.n], opts = B.map((_, i) => i).filter(i => i !== appState.course.prev.band);
     band = opts[Math.floor(Math.random() * opts.length)]; [lo, hi] = B[band];

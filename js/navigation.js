@@ -75,7 +75,7 @@ function startLevel(n) {
     $('introStage').textContent = `Stage ${n}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;
     for (const section of $('levelIntro').querySelectorAll('div')) section.hidden = section.id !== 'intro' + n;
     if (n === 4) $('polarIntro').textContent = stageOf(n) === 0
-      ? 'Complete a polar mission. Review your results before continuing to Stage 4.2.'
+      ? 'Finish the mission with at least 1 of 12 rounds within 50 m in the latest volley. Other feedback does not affect this stage.'
       : 'Complete a second polar mission to finish Level 4 and unlock Level 5.';
     $('levelIntro').showModal();
   }

@@ -108,10 +108,24 @@ async function check(browser,width,route,expected) {
     const polar = page.locator('#hLadder [data-lv="4"]');
     assert.match(await polar.textContent(), /Stage 0\/2/i);
     await polar.click();
-    for (const [stage, pass] of [[1,true],[2,false],[2,true]]) {
+    for (const [stage, pass] of [[1,false],[1,true],[2,false],[2,true]]) {
       assert.match(await page.locator('#introStage').textContent(), new RegExp('Stage 4[.]'+stage));
       await page.locator('#levelIntro button').click();
       assert.equal(await page.evaluate(async ()=>(await import('./js/session.js')).appState.agencyKey),'sc');
+      const range = await page.evaluate(async () => (await import('./js/session.js')).appState.target.R);
+      const [minRange, maxRange] = stage === 1 ? [750, 1500] : [500, 3500];
+      assert.ok(range >= minRange && range <= maxRange, 'Unexpected range in Stage 4.'+stage+': '+range);
+      const hintCheck = await page.evaluate(async () => {
+        const {appState} = await import('./js/session.js');
+        const {checkVShift, trueVShift} = await import('./js/mission.js');
+        const original = appState.target.g;
+        appState.target.g -= trueVShift() + 40;
+        checkVShift(appState.mission, null);
+        appState.target.g = original;
+        return appState.mission.errors.some(msg => msg.startsWith('Vertical shift missing'));
+      });
+      assert.equal(hintCheck,true);
+      assert.equal(await page.locator('#log .coach').filter({hasText:'Read its altitude'}).count(),stage===1 ? 0 : 1);
       assert.match(await page.textContent('#polarExample'),/SCORPION DE/);
       assert.equal(await page.locator('#polarExample .entry:visible').count(),stage===1 ? 1 : 0);
       assert.equal(await page.locator('#polarExample strong').textContent(),'WARN-O Example Only');
@@ -140,7 +154,33 @@ async function check(browser,width,route,expected) {
         assert.match(await page.innerText('#log'),/DIRECTION 0010, DISTANCE 600, OVER/);
         assert.equal(await page.locator('#polarInputs').isVisible(),false);
       }
-      // Exercise progression separately from mission scoring.
+      // Simulate a completed volley without running the live timer.
+      await page.evaluate(async pass => {
+        const {appState} = await import('./js/session.js');
+        const {checkFFE} = await import('./components/feedback.js');
+        const m = appState.mission;
+        Object.assign(m,{phase:'ffe',ffeVolleys:1,inFlight:0});
+        const {x,y} = appState.target;
+        m.dir = 0;
+        m.called = {x:x+30,y:y-40};
+        m.rounds = [pass ? 50 : 51, ...Array(11).fill(51)].map((offset,i)=>({kind:'ffe',volley:1,x,y:Math.round(y)+offset,n:i+1}));
+        appState.target = {...appState.target,y:Math.round(y)};
+        m.called.y = appState.target.y-40;
+        m.rounds.push({kind:'adj',x,y,n:13});
+        checkFFE();
+      },pass);
+      assert.ok(await page.locator('#effectsReview').isVisible());
+      assert.ok(await page.innerText('#effectsSummary'));
+      assert.match(await page.innerText('#effectsRadius'),/50 m/);
+      assert.equal(await page.innerText('#effectsCount'),pass ? '1 of 12' : '0 of 12');
+      assert.equal(await page.isVisible('#effectsStandard'),stage===1);
+      assert.equal(await page.innerText('#effectsCall'),'50 m off (30 m right, 40 m short)');
+      assert.ok(await page.locator('#effectsPlot svg').isVisible());
+      await page.click('#effectsReview button');
+      assert.equal(await page.locator('#effectsReview').isVisible(),false);
+      assert.equal(await page.evaluate(async ()=>(await import('./js/session.js')).appState.mission.phase),'ffe');
+      if (stage===1) await page.evaluate(async () => (await import('./js/completion.js')).finish(true));
+      else
       await page.evaluate(async ok => {
         const {levelResult} = await import('./js/progression.js');
         document.getElementById('aarCard').hidden = false;
@@ -149,7 +189,7 @@ async function check(browser,width,route,expected) {
       const next = page.locator('#reviewContinue');
       assert.equal(await next.innerText(), !pass ? 'Retry Stage' : stage===1 ? 'Continue To Stage 4.2' : 'View Level Debrief');
       await next.click();
-      if (stage===1) {
+      if (stage===1 && pass) {
         await page.reload();
         assert.match(await polar.textContent(), /Stage 1\/2/i);
         await polar.click();

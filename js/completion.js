@@ -1,6 +1,7 @@
 import { appState } from './session.js';
 import { $ } from './state.js';
 import { LIN_COVER } from '../levels/linear.js';
+import { meetsStage41Standard } from '../levels/level-4.js';
 import { LEVELS } from '../levels/index.js';
 import { levelResult, renderLevelBar } from './progression.js';
 import { renderStats, saveStats } from './stats.js';
@@ -52,6 +53,10 @@ function finish(fired) {
     if (appState.course.n === 3) {
       ok = fired && m.clean && !!m.adjDone;
       why = m.firstFault || 'The mission ended before the adjustment was finished.';
+    }
+    else if (appState.course.n === 4 && !appState.prog.polarStage) {
+      ok = fired && meetsStage41Standard(m);
+      why = { reasons: ok ? [] : ['Stage 4.1 requires at least 1 of 12 rounds within 50 m in the latest completed volley.'], noted: m.errors.slice() };
     }
     else {
       const want = LEVELS[appState.course.n - 1].method || null;

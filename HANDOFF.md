@@ -1,5 +1,7 @@
 # Development handoff
 
+Browser tests check Stage 4.1 distances of 750–1,500 m and Stage 4.2 distances of 500–3,500 m.
+
 Stage 4.1 shows a static example outside the chat log during the opening only. Browser tests check its visibility and separation from live messages.
 
 Sizes rows now follow the active level. Module checks and browser tests passed at 1280 and 520 px across seven levels, including row visibility and 58/58 self-checks. No known issues with this change. Pending local review before publication.
@@ -7,6 +9,14 @@ Sizes rows now follow the active level. Module checks and browser tests passed a
 Stage 4.1 has two location inputs visible from the start and submitted together with Send. Stage 4.2 retains its original editor. Level 4 uses two standard missions. The guided workflow is unimplemented. Failures restart via review at mission end. Browser checks simulate outcomes at both widths to verify stage persistence, retry and completion. Full manual mission playthrough remains unverified.
 
 Both Level 4 stages use Scorpion throughout. Check agency persistence on retry and the return to Red Cloud on Level 5 with tests/browser.cjs.
+
+The Stage 4.1 altitude hint change affects chat only. Browser checks compare the same elevation difference across both stages and verify grading is retained.
+
+Level 4 uses an effects dialog before the separate stage review. Browser tests simulate the completion callback and check dismissal in both stages. Live timing has not been tested.
+
+Level 4 effects review reuses the mission plot and latest volley count. Browser fixtures cover the 50 m boundary and original call offset.
+
+Stage 4.1 checks the latest volley independently of simulated effect and procedural feedback. Browser fixtures exercise mission completion at zero and one qualifying round.
 
 ## Baseline
 

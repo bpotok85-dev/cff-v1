@@ -154,4 +154,4 @@ function plotSVG(m) {
   <div class="formula">■ target · × your called point · ① adjusting rounds · • fire for effect</div>`;
 }
 
-export { renderAAR };
+export { plotSVG, renderAAR };

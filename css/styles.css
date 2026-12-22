@@ -238,14 +238,20 @@ details ul{margin:6px 0 0;padding-left:18px;font-family:var(--mono)}
 
 footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;font-family:var(--display);font-size:12.5px;color:var(--faint)}
 #debrief{width:min(560px,94vw);padding:0;background:var(--panel);color:var(--fg);border:1px solid var(--line-2);border-top:4px solid var(--go)}
-#debrief::backdrop,#levelIntro::backdrop,#stageReview::backdrop{background:#080a06bd}
+#effectsReview::backdrop,#debrief::backdrop,#levelIntro::backdrop,#stageReview::backdrop{background:#080a06bd}
 #stageReview{position:fixed;inset:0;margin:auto;width:min(620px,94vw);max-height:88dvh;padding:0;background:var(--panel);color:var(--fg);border:1px solid var(--line-2);border-top:3px solid var(--accent)}
 #stageReview[open]{display:flex;flex-direction:column}
 #stageReview h2{font:700 21px var(--display);margin:0;padding:14px 18px}
 #stageReview #aar{overflow:auto;overscroll-behavior:contain;padding:0 18px 14px}
 #stageReview #aarNext{display:none}
 #stageReview footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
-#levelIntro{width:min(480px,92vw);max-height:88dvh;padding:22px;background:var(--panel);color:var(--fg);border:1px solid var(--line-2);border-top:4px solid var(--accent);line-height:1.5}
+#effectsReview{position:fixed;inset:0;margin:auto;overflow:auto}
+#effectsReview button{width:100%;margin-top:14px}
+#effectsReview h2{margin:0;font:700 23px var(--display)}
+#effectsReview h3{color:var(--accent);margin-bottom:4px}
+#effectsReview p{margin:6px 0}
+#effectsReview ul:empty{display:none}
+#effectsReview,#levelIntro{width:min(480px,92vw);max-height:88dvh;padding:22px;background:var(--panel);color:var(--fg);border:1px solid var(--line-2);border-top:4px solid var(--accent);line-height:1.5}
 #levelIntro h2{margin:0;font:700 24px var(--display)}
 #levelIntro h3{margin:16px 0 4px;color:var(--accent);font-size:16px}
 #levelIntro p{margin:6px 0}
