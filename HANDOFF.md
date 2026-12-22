@@ -6,6 +6,8 @@ Sizes rows now follow the active level. Module checks and browser tests passed a
 
 Stage 4.1 has two location inputs visible from the start and submitted together with Send. Stage 4.2 retains its original editor. Level 4 uses two standard missions. The guided workflow is unimplemented. Failures restart via review at mission end. Browser checks simulate outcomes at both widths to verify stage persistence, retry and completion. Full manual mission playthrough remains unverified.
 
+Both Level 4 stages use Scorpion throughout. Check agency persistence on retry and the return to Red Cloud on Level 5 with tests/browser.cjs.
+
 ## Baseline
 
 The original single-file release is preserved at backup-v1, commit 01154506e86f7016c13b49fffe40607e6f4ad4e6. Work on development. The existing GitHub Pages site uses main.

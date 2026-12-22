@@ -2,6 +2,8 @@
 
 ## Development
 
+- Use Scorpion for every Level 4 mission and its examples.
+
 - Show only the observer message under “WARN-O Example Only” at the start of Stage 4.1.
 
 - Add separate fields visible from the start of Stage 4.1 that submit together with Send at the location step.

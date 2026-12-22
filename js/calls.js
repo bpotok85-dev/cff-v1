@@ -28,7 +28,7 @@ function handle(s) {
   if (m.await) { addError(`Did not acknowledge ${m.await}`); m.await = null; }
   if (m.phase !== 'call' && !/ OVER /.test(s) && m.phase !== 'mto') addError('Transmissions that need a reply end with OVER');
 
-  if (m.phase === 'call' && m.stage === 0 && !m.dev && !m.pre) { const k = agencyIn(s); if (k && k !== appState.agencyKey) setAgency(k); }
+  if (m.phase === 'call' && m.stage === 0 && !m.dev && !m.pre && appState.course?.n !== 4) { const k = agencyIn(s); if (k && k !== appState.agencyKey) setAgency(k); }
   switch (m.phase) {
     case 'call':
       if (m.stage > 0 && / (END OF MISSION|CANCEL) /.test(s)) {
@@ -139,7 +139,7 @@ function parseCall(s) {
       if (consumed.length) return readback(consumed, over);
       if (m.methodImplied && / DIRECTION \d+ /.test(rest)) {
         addError('Polar data sent on a grid mission (no method in the warning order means GRID)');
-        return sayAgain('GRID', 'Your warning order had no method, so RED CLOUD is running a GRID mission. Send the target grid, or end the mission and call again with POLAR.');
+        return sayAgain('GRID', `Your warning order had no method, so ${appState.FDC_CS} is running a GRID mission. Send the target grid, or end the mission and call again with POLAR.`);
       }
       return sayAgain('GRID', `Send the target grid: GRID ${GZD} ${SQ} #### ####, OVER (at least 6 digits, easting then northing).`);
     }

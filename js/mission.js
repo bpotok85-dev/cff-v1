@@ -55,12 +55,16 @@ function startMission() {
     tgtNo: null, tFirstShot: null, tEnd: null, await: null, inFlight: 0, nextImpact: null, ffeVolleys: 0,
     readbacks: 0, bda: null, ended: false };
   $('aarCard').hidden = true;
-  if (appState.course && (appState.course.n === 4 || appState.course.n === 5)) appState.agencyKey = 'rc';
+  if (appState.course?.n === 4) appState.agencyKey = 'sc';
+  if (appState.course?.n === 5) appState.agencyKey = 'rc';
   presetPosrep('rc'); presetPosrep('sc');            // no POSREP requirement in any mission
   setAgency(appState.agencyKey);
+  for (const label of document.querySelectorAll('[data-example-agency]')) {
+    label.textContent = appState.course?.n === 4 ? appState.FDC_CS : AGENCIES.rc.cs;
+  }
   renderReport();                                   // the spot report shows the POSREPs as they now stand
   sys(appState.free ? 'Free play: scan for contacts, identify, locate, call for fire.' : 'New target.');
-  if (appState.course && appState.course.n === 4) sys('POSREP is in with RED CLOUD. Send a polar mission, with the vertical shift if the target is 35 m or more below you.');
+  if (appState.course && appState.course.n === 4) sys('POSREP is in with SCORPION. Send a polar mission, with the vertical shift if the target is 35 m or more below you.');
   if (appState.course && appState.course.n === 5) sys('POSREP is in with RED CLOUD. Send a grid mission; give your OT direction with the MTO readback.');
   if (appState.course && appState.course.n === 7) {
     const A = appState.target.area, INT = { road: `suppress the assembly area along ${A.road} before it moves out`, rows: 'suppress the attack position before it crosses the line of departure', coil: 'suppress the laagered company before it can disperse', junction: 'suppress the resupply point and stop the refuel' };

@@ -94,6 +94,11 @@ async function check(browser,width,route,expected) {
       await binocular.click();
       assert.equal(await binocular.getAttribute('aria-pressed'),'true');
       await page.locator('#newTgt').click();
+      if (n===4 || n===5) {
+        const expected = n===4 ? 'SCORPION' : 'RED CLOUD';
+        assert.equal(await page.evaluate(async ()=>(await import('./js/session.js')).appState.FDC_CS),expected);
+        assert.deepEqual(await page.locator('[data-example-agency]').allTextContents(),[expected,expected]);
+      }
     }
     await page.locator('#mHome').click();
     assert.deepEqual(errors,[]);
@@ -106,6 +111,8 @@ async function check(browser,width,route,expected) {
     for (const [stage, pass] of [[1,true],[2,false],[2,true]]) {
       assert.match(await page.locator('#introStage').textContent(), new RegExp('Stage 4[.]'+stage));
       await page.locator('#levelIntro button').click();
+      assert.equal(await page.evaluate(async ()=>(await import('./js/session.js')).appState.agencyKey),'sc');
+      assert.match(await page.textContent('#polarExample'),/SCORPION DE/);
       assert.equal(await page.locator('#polarExample .entry:visible').count(),stage===1 ? 1 : 0);
       assert.equal(await page.locator('#polarExample strong').textContent(),'WARN-O Example Only');
       assert.equal(await page.locator('#polarExample .fdc').count(),0);
