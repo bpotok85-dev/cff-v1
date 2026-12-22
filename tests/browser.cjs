@@ -47,9 +47,11 @@ async function check(browser,width,route,expected) {
   assert.deepEqual(errors,[]);
   const summary=await page.locator('#tests summary').innerText({timeout:15000});
   assert.match(summary,/58\/58 passed/);
-  assert.equal(await page.locator('#hLadder button').count(),7);
+  const baselinePage = route === '/baseline/';
+  const homeIds = () => page.locator('#hLadder button').evaluateAll(items => items.map(b => Number(b.dataset.lv)));
+  assert.deepEqual(await homeIds(),baselinePage?[1,2,3,4,5,6,7]:[1,2,3,4,5]);
   assert.equal(await page.locator('#mFree').isVisible(),false);
-  await capture('home');
+  if (!baselinePage) assert.equal(await page.locator('#homeProgress').textContent(),'0 of 5 levels completed');
   await page.evaluate(() => {
     const saved=JSON.parse(localStorage.getItem('cff-trainer-levels-v1'));
     saved.rangeStage=1;
@@ -67,7 +69,12 @@ async function check(browser,width,route,expected) {
       let seed=75+n;
       Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
     },n);
-    await page.locator('#hLadder [data-lv="'+n+'"]').click({timeout:15000});
+    if(n>5){
+      await page.locator('#mLevels').click();
+      if(await page.locator('#levelIntro').isVisible()) await page.locator('#levelIntro button').click();
+      if(!await page.locator('#levelsCard').isVisible()) await page.locator('#mLevels').click();
+      await page.locator('#lvList [data-lv="'+n+'"]').click({timeout:15000});
+    } else await page.locator('#hLadder [data-lv="'+n+'"]').click({timeout:15000});
     assert.equal(await page.locator('#levelIntro').isVisible(),n<=3);
     if(n<=3) await page.locator('#levelIntro button').click();
     if(n<=3) await capture('Level '+n);
@@ -77,13 +84,29 @@ async function check(browser,width,route,expected) {
     if (!compareOnly) {
       await page.locator('#vMap').click();
       assert.equal(await page.locator('#pbA').isVisible(),n>=6);
-      await page.locator('#vBino').click();
+      const binocular = page.getByRole('button',{name:'Binocular',exact:true});
+      await binocular.click();
+      assert.equal(await binocular.getAttribute('aria-pressed'),'true');
       await page.locator('#newTgt').click();
     }
     await page.locator('#mHome').click();
     assert.deepEqual(errors,[]);
   }
-  console.log(route,width,summary,compareOnly?(expected?'four images matched':'four images captured'):'all seven levels opened and reset');
+  if (!baselinePage) {
+    assert.deepEqual(await homeIds(),[1,2,3,4,5]);
+    await page.evaluate(()=>{
+      const key='cff-trainer-levels-v1', saved=JSON.parse(localStorage.getItem(key));
+      saved.all=false;
+      for(let i=1;i<=7;i++) saved.passed[i]={diff:'basic',at:1};
+      localStorage.setItem(key,JSON.stringify(saved));
+    });
+    await page.reload();
+    assert.equal(await page.locator('#homeProgress').textContent(),'5 of 5 levels completed');
+    assert.equal(await page.evaluate(()=>window.__cffTest().prog.passed[7].at),1);
+    await page.locator('#hContinue').click();
+    assert.equal(await page.evaluate(()=>window.__cffTest().course.n),5);
+  }
+  console.log(route,width,summary,compareOnly?(expected?'three images matched':'three images captured'):'all seven levels opened and reset');
   await page.close();
   return snapshots;
 }

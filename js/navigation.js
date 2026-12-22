@@ -88,20 +88,24 @@ function enterFree() {
 }
 function clearFreeTimers() { if (appState.free) { appState.free.timers.forEach(clearTimeout); appState.free.timers = []; } }
 /* ---------- Home ---------- */
-function nextLevel() { let n = 1; while (n < LEVELS.length && appState.prog.passed[n] && unlocked(n + 1)) n++; return n; }
+// Keep the full registry and saved progress intact while Home focuses on Levels 1–5.
+const homeLevels = LEVELS.slice(0, 5);
+function nextLevel() {
+  return (homeLevels.find(L => !appState.prog.passed[L.n]) || homeLevels.at(-1)).n;
+}
 function renderHome() {
   const ol = $('hLadder'); ol.innerHTML = '';
-  for (const L of LEVELS) {
+  for (const L of homeLevels) {
     const open = unlocked(L.n), P = appState.prog.passed[L.n], li = document.createElement('li');
     const progress = staged(L.n) ? ` · Stage ${stageOf(L.n)}/${stageCounts[L.n]} complete` : '';
     const st = P ? '<span class="st ok">Complete</span>' : open ? `<span class="st">In progress${progress}</span>` : '<span class="st">Locked</span>';
     li.innerHTML = `<button type="button" data-lv="${L.n}" ${open ? '' : 'disabled'}><span class="num">${L.n}</span><span class="nm">${L.name}</span>${st}</button>`;
     ol.appendChild(li);
   }
-  const completed = LEVELS.filter(L => appState.prog.passed[L.n]).length;
-  $('homeProgress').textContent = `${completed} of ${LEVELS.length} levels completed`;
-  const n = nextLevel(), all = completed === LEVELS.length;
-  $('hContinue').textContent = all ? `All levels passed · replay Level ${LEVELS.length}` : `${appState.prog.passed[1] || appState.prog.best[1] ? 'Continue' : 'Start'}: Level ${n} · ${LEVELS[n - 1].name}`;
+  const completed = homeLevels.filter(L => appState.prog.passed[L.n]).length;
+  $('homeProgress').textContent = `${completed} of ${homeLevels.length} levels completed`;
+  const n = nextLevel(), all = completed === homeLevels.length;
+  $('hContinue').textContent = all ? `Replay Level ${n} · ${LEVELS[n - 1].name}` : `${appState.prog.passed[1] || appState.prog.best[1] ? 'Continue' : 'Start'}: Level ${n} · ${LEVELS[n - 1].name}`;
 }
 function showHome() {
   endActivity();

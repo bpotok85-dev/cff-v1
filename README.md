@@ -43,7 +43,7 @@ $env:NODE_PATH = (Resolve-Path ../cff-test-tools/node_modules).Path
 node tests/browser.cjs
 ```
 
-Run the command above first for the seven-level smoke test. Then set `$env:COMPARE_BACKUP = '1'` and run it again for visual comparison mode. This second mode needs the original Git history and compares the homepage and first three level screens against the original release. Clear the flag with `Remove-Item Env:COMPARE_BACKUP` to return to smoke mode. Intentional design changes may require updating the comparison baseline.
+Run the command above first for the seven-level smoke test. Then set `$env:COMPARE_BACKUP = '1'` and run it again for visual comparison mode. This second mode needs the original Git history and compares the first three level screens against the original release. Home intentionally differs from the backup, so the suite checks the level list, progress counter and replay behavior separately. Clear the flag with `Remove-Item Env:COMPARE_BACKUP` to return to smoke mode.
 
 The suite uses disposable profiles, a loopback server under /cff-v1/ and blocked external fonts. It tests startup, navigation, saved state, map controls and target resets at two widths. It does not play every mission to completion.
 

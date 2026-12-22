@@ -6,9 +6,15 @@ The original single-file release is preserved at backup-v1, commit 01154506e86f7
 
 ## Product state
 
+Home currently shows Levels 1–5 only. The homeLevels list in js/navigation.js controls the list, progress count and replay destination. The in-game list retains all seven levels. The full mission profile is deferred until requested. Keep graphics work separate.
+
 Levels 1 and 2 each have four stages. Level 3 has three stages and a manual start. Levels 4–7 use consecutive successes. Free Play remains hidden. Progress is browser-local. A local test server has its own storage.
 
+The homepage update passed module checks, all 58 built-in checks and browser checks at 1280 and 520 pixels. Both widths retained hidden-level saves, counted five visible levels and replayed Level 5. Six comparison images for Levels 1–3 matched the baseline.
+
 ## Continuing work
+
+The shared view button now reads Binocular. The browser smoke test verified its accessible name and selected state in all seven levels at both widths. The earlier visual comparison predates this intentional label change.
 
 Check git status and git log -1 before editing. Use the README file map to limit context. Update this file with completed work, test results, known gaps and outstanding decisions before handing off. Do not include private chat transcripts or credentials.
 
