@@ -67,6 +67,12 @@ function showEffectsReview(m, target) {
   const standard = $('effectsStandard');
   standard.hidden = !!appState.prog.polarStage;
   const advance = !standard.hidden && meetsStage41Standard(m);
+  if (!standard.hidden) {
+    $('effectsOutcome').textContent = advance ? 'Stage 4.1 Passed' : 'Stage 4.1 Standard Not Met';
+    $('effectsSummary').textContent = target.state === 'INTACT'
+      ? 'Target condition unchanged. This stage is scored on proximity.'
+      : 'Target status: ' + title + '. ' + summary;
+  }
   const dialog = $('effectsReview');
   dialog.querySelector('button').textContent = advance ? 'Continue To Stage 4.2' : 'Continue';
   dialog.addEventListener('close', () => {
@@ -76,8 +82,8 @@ function showEffectsReview(m, target) {
     }
   }, { once: true });
   standard.textContent = advance
-    ? 'Stage 4.1 passed. Close this review to start Stage 4.2.'
-    : 'Stage 4.1 standard not met. At least 1 of 12 rounds must land within 50 m.';
+    ? 'At least 1 of 12 rounds landed within 50 m. Continue to Stage 4.2.'
+    : 'At least 1 of 12 rounds must land within 50 m.';
   const {inside, n, where} = m.sheaf;
   $('effectsCount').textContent = `${inside} of ${n}`;
   $('effectsRadius').textContent = `Latest volley within ${appState.M81.ecr} m`;

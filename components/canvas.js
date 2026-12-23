@@ -380,6 +380,7 @@ function drawNearHitSmoke(c, s, X, Y, el, now) {
   }
 }
 function drawDamageSmoke(c, s, X, Y, el, now) {
+  if (appState.course?.n === 4 && !appState.prog.polarStage && !el.lastEcrHit) return;
   drawNearHitSmoke(c, s, X, Y, el, now);
   if (!appState.target || appState.target.type === 'inf' || !/NEUTRALIZED|DESTROYED/.test(el.state)) return;
   const heavy = el.state === 'DESTROYED';

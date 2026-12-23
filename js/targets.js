@@ -24,9 +24,15 @@ import { evalEffects } from './effects.js';
 const TYPE_WEIGHTS = [['t72', 0.25], ['bmp2', 0.2], ['btr80', 0.2], ['ural', 0.15], ['inf', 0.2]];
 function pickType() { let r = Math.random(); for (const [k, w] of TYPE_WEIGHTS) if ((r -= w) <= 0) return k; return 't72'; }
 function makeSquad() {
-  const n = 7 + Math.floor(Math.random() * 3), wedge = Math.random() < 0.5, out = [];
-  for (let i = 0; i < n; i++) { const f = (i / (n - 1)) * 2 - 1; out.push({ dx: f * 17 + (Math.random() - 0.5) * 3, dz: (wedge ? Math.abs(f) * 8 : 0) + (Math.random() - 0.5) * 3 }); }
-  return out;
+  const n = 7 + Math.floor(Math.random() * 3), circle = Math.random() < 0.5, out = [];
+  // Offset the ring and stagger the rows so figures don't line up in projection.
+  for (let i = 0; i < n; i++) {
+    const angle = (i + 0.23) * 2 * Math.PI / n;
+    const dx = circle ? 17 * Math.cos(angle) : 34 * i / (n - 1) - 17;
+    const dz = circle ? 17 * Math.sin(angle) : (i % 2 ? 9 : -9);
+    out.push({ dx: dx + Math.random() - 0.5, dz: dz + Math.random() - 0.5 });
+  }
+  return out.sort((a, b) => b.dz - a.dz);
 }
 // Enemy groups (missions and Level 2): a halted convoy of three vehicles in a herringbone, pulled off alternate
 // sides of the route and turned toward the threat, each in a hasty fighting position with a spoil berm in front; or an infantry squad dug into a

@@ -2,6 +2,8 @@
 
 ## Development
 
+- Randomize open squads between circles and staggered rows. Show Stage 4.1 results separately from target condition and reset vehicle smoke cues each volley.
+
 - Keep rocks and shrubs clear of roads, trails, the dry wash and gully.
 
 - Moved the Stage 2.1 butte viewpoint forward to clear the summit from the opening view.

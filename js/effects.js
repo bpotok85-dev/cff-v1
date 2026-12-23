@@ -98,6 +98,8 @@ function areaOffset(A, q, N, i, n) {
 }
 function fireFFE() {
   const m = appState.mission; m.phase = 'ffe'; m.ffeVolleys++;
+  // Only the current volley can activate the Stage 4.1 vehicle smoke cue.
+  if (appState.course?.n === 4 && !appState.prog.polarStage) appState.target.lastEcrHit = 0;
   const pts = [];
   const n = appState.M81.tubes;
   const gx = m.ap.x - appState.GUN.x, gy = m.ap.y - appState.GUN.y, gR = Math.hypot(gx, gy), u = [gx / gR, gy / gR], rt = [u[1], -u[0]];
