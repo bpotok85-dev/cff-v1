@@ -2,6 +2,8 @@
 
 ## Development
 
+- Keep rocks and shrubs clear of roads, trails, the dry wash and gully.
+
 - Moved the Stage 2.1 butte viewpoint forward to clear the summit from the opening view.
 
 - Added in-stage counters, three cumulative successes for 1.3, a 250 m tolerance for 2.1 and wider left panning.

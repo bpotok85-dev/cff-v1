@@ -100,9 +100,10 @@ const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[
 const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const hazeT = R => 1 - Math.exp(-R / 11000);
 
+const corridors = [...ROADS, { name: 'DRY WASH', cls: 'wash', w: 16, pts: WADI }, { name: 'GULLY', cls: 'wash', w: 9, pts: GULLY }];
 function roadSegments(ox = 0, oy = 0, dz = 0) {
   const out = [];
-  for (const rd of [...ROADS, { name: 'DRY WASH', cls: 'wash', w: 16, pts: WADI }, { name: 'GULLY', cls: 'wash', w: 9, pts: GULLY }]) for (let i = 0; i < rd.pts.length - 1; i++) {
+  for (const rd of corridors) for (let i = 0; i < rd.pts.length - 1; i++) {
     const [ax, ay] = rd.pts[i], [bx, by] = rd.pts[i + 1], L = Math.hypot(bx - ax, by - ay), n = Math.ceil(L / 25);
     const ux = (bx - ax) / L, uy = (by - ay) / L, px = -uy * rd.w / 2, py = ux * rd.w / 2;
     for (let k = 0; k < n; k++) {
@@ -138,10 +139,12 @@ const BUILDINGS = (() => {
 })();
 const ITEMS = (() => {
   const rnd = mulberry32(42), out = [];
+  const blocked = (x, y, width) => corridors.some(r =>
+    polyDist(x, y, r.pts) < r.w / 2 + (r.cls === "wash" ? width / 2 + 1 : 4));
   const add = (R, az) => {
     const t = milToRad(az), x = R * Math.sin(t), y = R * Math.cos(t);
     const rock = rnd() < 0.25, w = rock ? 0.9 + rnd() * 2.2 : 0.8 + rnd() * 1.2, h = rock ? w * (0.35 + rnd() * 0.3) : w * (0.55 + rnd() * 0.35), tone = rnd();
-    if (ROADS.some(r => polyDist(x, y, r.pts) < r.w / 2 + 4)) return;
+    if (blocked(x, y, w)) return;
     if (TOWNS.some(T => Math.hypot(x - T.x, y - T.y) < T.r + 20)) return;
     out.push({ R, az, w, h, rock, el: elOf(ground(az, R), R), x, y, tone });
   };
@@ -154,7 +157,9 @@ const ITEMS = (() => {
   for (const B of BOULDERS) for (let i = 0; i < B.n; i++) {               // boulder fields: clusters of true-size rocks
     const a = rnd() * 2 * Math.PI, d = Math.sqrt(rnd()) * B.r, x = B.x + d * Math.cos(a), y = B.y + d * Math.sin(a), q = xyToPolar(x, y);
     const w = 1.0 + rnd() * 1.8, h = w * (0.45 + rnd() * 0.3);
-    out.push({ R: q.R, az: q.az, w, h, rock: true, el: elOf(ground(q.az, q.R), q.R), x, y, tone: rnd() });
+    const tone = rnd(); // Keep the seeded sequence stable when skipping a boulder.
+    if (blocked(x, y, w)) continue;
+    out.push({ R: q.R, az: q.az, w, h, rock: true, el: elOf(ground(q.az, q.R), q.R), x, y, tone });
   }
   return out.sort((a, b) => b.R - a.R);
 })();

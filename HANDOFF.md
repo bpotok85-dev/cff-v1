@@ -1,5 +1,7 @@
 # Development handoff
 
+Shared scenery clearance now covers boulder clusters and dry channels. Module checks, tests/scenery-clearance.cjs, desktop/mobile browser and graphics regression passed. Next visually review the original crossing before publishing.
+
 Moved the 2.1 butte site to the northeast rim. Verified the valley is visible with matching before/after captures. Module checks and desktop/mobile browser runs passed. Next review the local preview before publishing.
 
 Stage 1.3 now stores rangeCorrect until three successes. Stages 1.1–1.3 and 2.1 have progress bars. Level 5 shows its streak count. Stage 2.1 accepts 250 m. Desktop/mobile browser runs passed, including a miss and reload after partial progress. Verified north and mast centering from all three locations in both views at 1920 px. Next review touch panning.
