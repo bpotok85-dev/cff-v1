@@ -83,9 +83,10 @@ function newTarget() {
   clearFreeTimers();
   const on10 = appState.mode === 'adj';                       // adjustment: direction on a 10-mil line
   const usesStageBands = hasStageBands();
+  const rangeStep = appState.course?.n === 1 ? stageOf(1) : null;
   let lo, hi, band = null;
   if (usesStageBands) {
-    band = stageOf(appState.course.n);
+    band = rangeStep == null ? stageOf(appState.course.n) : Math.max(0, rangeStep - 2);
     [lo, hi] = STAGE_BANDS[band];
   } else if (appState.course?.n === 4 && stageOf(4) === 0) {
     [lo, hi] = [750, 1500];
@@ -103,6 +104,19 @@ function newTarget() {
   if (usesStageBands && lo >= 1000 && type === 'inf') {
     const vehicles = Object.keys(TYPES).filter(k => k !== 'inf' && k !== appState.course.prev.type);
     type = vehicles[Math.floor(Math.random() * vehicles.length)];
+  }
+  let practice;
+  if (rangeStep === 0 || rangeStep === 1) {
+    const items = rangeStep === 0 ? Array.from(ui.dtype.options, o => o.value).filter(Boolean) : ['length','width','height'];
+    const done = appState.prog.practiceDone = (appState.prog.practiceDone || []).filter(x => items.includes(x));
+    if (done.length === items.length) done.length = 0;
+    const remaining = items.filter(x => !done.includes(x));
+    if (rangeStep === 0) {
+      const pool = remaining.length > 1 ? remaining.filter(x => x !== appState.course.prev.type) : remaining;
+      type = pool[Math.floor(Math.random()*pool.length)];
+    }
+    practice = {item: rangeStep === 0 ? type : remaining[0], total: items.length};
+    if (rangeStep === 1) practice.span = 3 + Math.floor(Math.random()*10)/2;
   }
   let t = null;
   const grouped = linearLv || areaLv || (GROUP_TARGETS && !usesStageBands);
@@ -145,10 +159,27 @@ function newTarget() {
       }, FREE_WINDOW * 1000));
     }, t.popAt - performance.now()));
   }
+  t.practice = practice;
+  const identify = rangeStep === 0, measure = rangeStep === 1;
+  $('drillCard').querySelector('h2').textContent = identify ? '1.1 · Target Identification' : measure ? '1.2 · Binocular Measurement' : 'Range Estimate';
+  for (const id of ['dtype','dim','mils','rng']) {
+    $(id).closest('.field').hidden = identify ? id !== 'dtype' : measure ? id !== 'mils' : false;
+  }
+  for (const row of $('estForm').querySelectorAll('.row2')) {
+    row.hidden = !row.querySelector('.field:not([hidden])');
+    row.style.gridTemplateColumns = practice ? '1fr' : '';
+  }
+  $('estForm').querySelector('.formula').hidden = !!practice;
+  $('practiceHint').hidden = !practice;
+  if (practice) $('practiceHint').textContent = (identify ? 'Select the model shown.' :
+    'Read the gold ' + practice.item + ' in Binocular view. Within 0.25 mil counts.') +
+    ' · ' + appState.prog.practiceDone.length + '/' + practice.total + ' complete';
+  $('estGo').disabled = false;
+  $('estGo').textContent = identify ? 'Check Answer' : measure ? 'Check Reading' : 'Check Estimate';
   appState.target = t; appState.bursts = [];
   appState.target.tracks = t.area ? [] : t.route ? makeTracks({ type: t.type, ...t.route, az: t.az }, 90) : makeTracks(t);
   evalEffects();
-  view.bino = false; view.map = false; canvas.classList.remove('map');
+  view.bino = measure; view.map = false; canvas.classList.remove('map');
   view.az = clamp(t.az + (Math.random() * 2 - 1) * 120, SECTOR - PAN_LIMIT, SECTOR + PAN_LIMIT);
   view.el = -50;
   appState.targetStart = performance.now();
@@ -184,7 +215,8 @@ function renderReport() {
   if (hiddenTgt()) { ui.report.innerHTML = `<span class="dim">FROM 1ST PLT:</span> No contact. Scan your sector and stand by.`; return; }
   const T = TYPES[appState.target.type], basic = level() === 'basic', inf = appState.target.type === 'inf';
   const comp = appState.target.area ? (() => { const c = {}; appState.target.group.forEach(e => { c[e.type] = (c[e.type] || 0) + 1; }); return Object.entries(c).map(([k, v]) => `${v} × ${TYPES[k].name}`).join(', '); })() : '';
-  const what = hasStageBands() && appState.course.prev.band === 3
+  if (appState.target.practice?.span) { ui.report.textContent = 'Reference shape · Measure the gold edge from the center mark.'; return; }
+  const what = appState.target.practice ? 'Identify the model in view' : hasStageBands() && appState.course.prev.band === 3
     ? 'Vehicle in the open'
     : appState.target.area
     ? (appState.target.area.shape === 'rect'

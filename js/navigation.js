@@ -71,6 +71,10 @@ function startLevel(n) {
   showList(false); renderLevelList();
   setMode(LEVELS[n - 1].mode);
   if (staged(n)) {
+    if (n === 1) $('rangeIntro').textContent = [
+      'Choose the model you see from Target type, then select Check Answer. Missed models return later.',
+      'Read the highlighted edge of each reference shape in Binocular view. Enter its span in mils and select Check Reading.'
+    ][stageOf(1)] || 'Select the target type and dimension. Enter your mil reading and estimated range, then select Check Estimate.';
     $('introTitle').textContent = `Level ${n} · ${LEVELS[n - 1].name}`;
     $('introStage').textContent = `Stage ${n}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;
     for (const section of $('levelIntro').querySelectorAll('div')) section.hidden = section.id !== 'intro' + n;

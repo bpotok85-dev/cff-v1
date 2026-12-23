@@ -433,9 +433,32 @@ function drawCompass(c, s, W) {
   c.restore();
 }
 
+// The reference edge starts at the reticle origin. Use its live CSS scale at every zoom.
+function drawReference(c, s, cx, cy, {item, span}) {
+  const vertical = item === 'height', size = span * s;
+  const thickness = item === 'width' ? 4*s : 2*s;
+  c.save();
+  c.fillStyle = '#d5c7a6';
+  c.fillRect(0, 0, appState.cssW, appState.cssH);
+  c.fillStyle = '#394137';
+  if (vertical) c.fillRect(cx, cy-size, thickness, size);
+  else c.fillRect(cx, cy, size, thickness);
+  c.fillStyle = '#ffd45a';
+  const stripe = Math.min(thickness, Math.max(3, s*0.45));
+  if (vertical) c.fillRect(cx, cy-size, stripe, size);
+  else c.fillRect(cx, cy, size, stripe);
+  c.restore();
+}
+
 function draw() {
   if (!appState.target || $("main").hidden) return;              // nothing to draw while the home page is up
   const W = appState.cssW, H = appState.cssH, s = scale(), cx = W / 2, cy = H / 2, now = performance.now();
+  if (view.bino && appState.target.practice?.span) {
+    setCanvasScale(ctx);
+    drawReference(ctx, s, cx, cy, appState.target.practice);
+    drawReticle(ctx, s, cx, cy);
+    return;
+  }
   if (view.map) { setCanvasScale(ctx); const t0 = performance.now(); drawMap(ctx, W, H); PERF.map++; PERF.mapMs += performance.now() - t0; return; }
   const key = [view.az.toFixed(3), view.el.toFixed(3), view.bino, view.zoom, W, H, appState.dpr, appState.target && appState.target.az, appState.target && appState.target.psi, appState.target && appState.target.sig, appState.target && appState.target.type, appState.target && appState.target.x].join('|');
   if (key !== appState.staticKey) {

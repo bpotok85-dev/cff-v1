@@ -94,7 +94,7 @@ function renderLevelList() {
   }
 }
 $('lvList').addEventListener('click', e => { const b = e.target.closest('button[data-lv]'); if (b && !b.disabled) startLevel(+b.dataset.lv); });
-$('lvReset').addEventListener('click', () => { appState.prog = { v: 2, rangeStage: 0, passed: {}, best: {}, streak: {}, all: appState.prog.all }; saveProg(); startLevel(1); });
+$('lvReset').addEventListener('click', () => { appState.prog = { v: 2, rangeVersion: 2, rangeStage: 0, passed: {}, best: {}, streak: {}, all: appState.prog.all }; saveProg(); startLevel(1); });
 function showList(on) { $('levelsCard').hidden = !on || appState.top !== 'levels'; if (on) renderLevelList(); }
 
 export { levelResult, renderLevelBar, renderLevelList, showList, unlocked };

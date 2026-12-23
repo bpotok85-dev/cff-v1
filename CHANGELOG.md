@@ -2,6 +2,8 @@
 
 ## Development
 
+- Added identification and binocular reference checks before the four existing range stages. Progress and previous unlocks carry forward.
+
 Added Desert Studio vegetation, rock and building textures, Joshua Flats sky colors and Mojave ground shading. Original scenery remains available when images fail to load.
 
 - Advance from a passed Stage 4.1 effects review on dismissal. Add full-window map, fit, fill and zoom controls. Keep the extended plotting panel for Levels 6 and 7 and free play.

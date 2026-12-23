@@ -1,5 +1,7 @@
 # Development handoff
 
+Level 1 now starts with five model identifications and three reference edges. Previous in-progress estimates resume two stage numbers later. The saved rangeVersion distinguishes these from new saves. Browser coverage includes retries, reload, pixel spans at both scales and legacy progress. A mobile compass label clipped 13 pixels before isolating the chart. Run the browser and module checks after changes. Next review the 0.25 mil tolerance on real phones. The chart checks the reticle independently of model geometry.
+
 Local Desert Studio integration on development uses 16 PNGs in assets/desert. Serve the whole checkout over HTTP. Compare against 0c129e7. The Studio panorama engine is excluded because its projection differs from the trainer.
 
 Stage 4.1 review dismissal now saves the pass and starts 4.2. Desktop and mobile checks cover button and Escape dismissal, reload, map expansion and panel visibility. Review tests simulate the completed volley.

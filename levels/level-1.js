@@ -3,6 +3,6 @@ export const level1 = {
   name: "Range estimation",
   mode: "drill",
   rule: "Meet the accuracy standard once per stage. Misses keep you on the same stage.",
-  stages: 4,
+  stages: 6,
   progressKey: "rangeStage"
 };

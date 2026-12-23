@@ -33,10 +33,10 @@
   <p id="introStage"></p>
   <div id="intro1" hidden>
     <h3>What To Do</h3>
-    <p>Select the target type and the dimension you measured. Enter your mil reading and estimated range, then select <b>Check Estimate</b>.</p>
-    <p>In the last stage, you’ll identify the vehicle without a name in the report.</p>
+    <p id="rangeIntro">Select the target type and the dimension you measured. Enter your mil reading and estimated range, then select <b>Check Estimate</b>.</p>
+    <p>Identify all five models, check three reference measurements, then complete four range estimates.</p>
     <h3>How To Pass</h3>
-    <p>Earn one <b>GO</b> for range accuracy in each of the four stages. A miss keeps you on the current stage. Your completed stages stay saved.</p>
+    <p>Get each item right once. A miss keeps you on the current stage. Your completed stages stay saved.</p>
   </div>
   <div id="intro2" hidden>
     <h3>What To Do</h3>
@@ -97,7 +97,7 @@
           <h3>Levels</h3>
           <span id="homeProgress"></span>
         </div>
-        <p>Levels 1 and 2 have four stages each. Level 3 has three and Level 4 has two. Pass each stage once. Level 5 requires 3 successes in a row.</p>
+        <p>Level 1 has six stages and Level 2 has four. Level 3 has three and Level 4 has two. Pass each stage once. Level 5 requires 3 successes in a row.</p>
         <ol class="hladder" id="hLadder"></ol>
         <button type="button" class="primary" id="hContinue">Start Level 1</button>
       </div>
@@ -277,6 +277,7 @@
 
       <div class="card" id="drillCard" hidden>
         <h2>Range Estimate</h2>
+        <p id="practiceHint" hidden></p>
         <div id="estForm" class="estform">
           <div class="row2">
             <div class="field">

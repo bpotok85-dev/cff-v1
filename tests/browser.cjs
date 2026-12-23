@@ -52,13 +52,68 @@ async function check(browser,width,route,expected) {
   assert.deepEqual(await homeIds(),baselinePage?[1,2,3,4,5,6,7]:[1,2,3,4,5]);
   assert.equal(await page.locator('#mFree').isVisible(),false);
   if (!baselinePage) assert.equal(await page.locator('#homeProgress').textContent(),'0 of 5 levels completed');
+  if (!original) {
+    const enter = async () => {
+      await page.click('#hLadder [data-lv="1"]');
+      await page.click('#levelIntro button');
+    };
+    await enter();
+    assert.equal(await page.locator('#estForm :is(input,select):visible').count(),1);
+    const model = () => page.evaluate(()=>window.__cffTest().target.type);
+    const first = await model();
+    await page.selectOption('#dtype',first==='inf'?'ural':'inf');
+    await page.click('#estGo');
+    await page.click('#nextBtn');
+    const seen = new Set();
+    for(let i=0;i<5;i++){
+      const key = await model();
+      assert.ok(!seen.has(key));
+      seen.add(key);
+      await page.selectOption('#dtype',key);
+      await page.click('#estGo');
+      if(i===0){await page.reload();await enter();}
+      else await page.click('#nextBtn');
+    }
+    for(const item of ['length','length','width','height']){
+      const p = await page.evaluate(()=>window.__cffTest().target.practice);
+      assert.equal(p.item,item);
+      assert.equal(await page.locator('#estForm :is(input,select):visible').count(),1);
+      for (const zoom of ['zFull','zTrue']) {
+        await page.click('#'+zoom);
+        const {pixels,scale,tick} = await page.evaluate(async ({vertical,zoom})=>{
+          await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          const c=document.querySelector('#scene'), w=c.width,h=c.height;
+          const data=c.getContext('2d').getImageData(0,0,w,h).data;
+          const gold=[];
+          for(let i=0;i<data.length;i+=4) if(data[i]===255 && data[i+1]===212 && data[i+2]===90)
+            gold.push(vertical?Math.floor(i/4/w):i/4%w);
+          const scale = zoom==='zTrue'?16:Math.min(c.clientWidth,c.clientHeight)*0.94/124.4;
+          // The five-mil mark extends farther than its neighbors.
+          const x = Math.round(w/2+(vertical?-14:80)), y=Math.round(h/2+(vertical?-80:-14));
+          return {pixels:(Math.max(...gold)-Math.min(...gold)+1)/(vertical?h/c.clientHeight:w/c.clientWidth),
+            scale,tick:data[(y*w+x)*4]};
+        },{vertical:item==='height',zoom});
+        if (zoom==='zTrue') assert.ok(tick<80,'five-mil tick at 80px');
+        assert.ok(Math.abs(pixels-p.span*scale)<=2, 'reference edge '+pixels+' vs '+p.span*scale);
+      }
+      const miss = item==='length' && !seen.has('miss');
+      seen.add('miss');
+      await page.fill('#mils',String(miss?99:p.span));
+      await page.click('#estGo');
+      await page.click('#nextBtn');
+    }
+    assert.equal(await page.evaluate(()=>window.__cffTest().prog.rangeStage),2);
+    assert.equal(await page.locator('#estForm :is(input,select):visible').count(),4);
+    await page.click('#mHome');
+    console.log('Level 1 identification, persistence, reference pixels and progression passed',width);
+  }
   await page.evaluate(() => {
     const saved=JSON.parse(localStorage.getItem('cff-trainer-levels-v1'));
-    saved.rangeStage=1;
+    saved.rangeStage=1; delete saved.rangeVersion;
     localStorage.setItem('cff-trainer-levels-v1',JSON.stringify(saved));
   });
   await page.reload();
-  assert.equal(await page.evaluate(()=>window.__cffTest().prog.rangeStage),1);
+  assert.equal(await page.evaluate(()=>window.__cffTest().prog.rangeStage),baselinePage?1:3);
   await page.locator('.home-settings summary').click();
   await page.locator('#devAll').check();
   await page.reload();
