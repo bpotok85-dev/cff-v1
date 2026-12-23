@@ -1,5 +1,7 @@
 # Development handoff
 
+Graphics integrated locally from the December 22 archive on top of 02defe0. The local backup branch is backup/pre-graphics-02defe0. See GRAPHICS_HANDOFF.md for checks and timings. Review the local preview before publishing.
+
 Browser tests check Stage 4.1 distances of 750–1,500 m and Stage 4.2 distances of 500–3,500 m.
 
 Stage 4.1 shows a static example outside the chat log during the opening only. Browser tests check its visibility and separation from live messages.

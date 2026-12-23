@@ -1,85 +1,61 @@
 import { appState } from '../js/session.js';
 import { ALT_BASE, FOV_MILS, GM, GZD, H_OBS, OBS_CS, SQ, apparentWidth, clamp, elOf, fmtAz, milToRad, radToMil, xyToGrid, xyToPolar } from '../js/core.js';
-import { BANDS, BUILDINGS, GRAVEL, HAZE, ITEMS, LANDMARKS, POLES, POWER, RIDGES, ROADSEGS, SAND_LIT, SAND_SHADE, SKY_HZ, SKY_TOP, albedo, ground, groundXY, hazeT, mix, mulberry32, rgb, ridgeH, vegAt } from '../js/terrain.js';
+import { BUILDINGS, HAZE, ITEMS, LANDMARKS, POLES, ROADSEGS, ground, groundXY, hazeT, mix, mulberry32, rgb } from '../js/terrain.js';
 import { LIGHT, LIGHT_W, MODELS } from '../js/models.js';
 import { $, PX_PER_MIL_BINO, canvas, ctx, level, scale, sctx, staticCv, ui, view } from '../js/state.js';
 import { hiddenTgt, tgtEls } from '../js/targets.js';
+import { projW } from './graphics/geometry.js';
+import { behindGround, clipToGround, drawGround, inView } from './graphics/ground.js';
+import { contactShadow } from './graphics/shadows.js';
+import { drawBuilding, drawLandmark, drawPole, drawRoads, drawTracks } from './graphics/structures.js';
+import { drawItem } from './graphics/vegetation.js';
 import { drawMap } from './map.js';
 import { setCanvasScale } from './viewport.js';
 
 /* ================= Drawing ================= */
 function drawStatic(c, s, W, H) {
-  const cx = W / 2, cy = H / 2, azL = view.az - cx / s, azR = view.az + cx / s, step = 7 / s;
-  const azs = []; for (let a = azL - step; a <= azR + step; a += step) azs.push(a);
+  const cx = W / 2, cy = H / 2, azL = view.az - cx / s, azR = view.az + cx / s;
   const X = a => cx + (a - view.az) * s, Y = e => cy - (e - view.el) * s;
-  const yH = Y(0), sky = c.createLinearGradient(0, yH - 900, 0, yH);
-  sky.addColorStop(0, rgb(SKY_TOP)); sky.addColorStop(1, rgb(SKY_HZ));
-  c.fillStyle = sky; c.fillRect(0, 0, W, H);
-  for (const r of RIDGES) {
-    const f = 1 - Math.exp(-r.R / 14000);
-    c.beginPath(); c.moveTo(X(azs[0]), H);
-    let minY = H;
-    for (const a of azs) { const y = Y(elOf(ridgeH(r, a), r.R)); minY = Math.min(minY, y); c.lineTo(X(a), y); }
-    c.lineTo(X(azs[azs.length - 1]), H); c.closePath();
-    const gr = c.createLinearGradient(0, minY, 0, Y(elOf(r.base, r.R)));
-    gr.addColorStop(0, rgb(mix(mix(r.col, [235, 225, 205], 0.25), HAZE, f)));
-    gr.addColorStop(1, rgb(mix(mix(r.col, [70, 66, 60], 0.25), HAZE, f)));
-    c.fillStyle = gr; c.fill();
+  drawGround(c, s, W, H);
+  // Marks lying on the ground go down first, then everything standing on it from far to near. Nearer ground hides
+  // the parts of an object that are below its crest line.
+  const list = [], tgt = appState.target, roads = ROADSEGS.filter(sg => sg.az > azL - 30 && sg.az < azR + 30), box = new Map();
+  const bounds = sg => { let b = box.get(sg); if (!b) { const a = sg.c.map(p => p[0]), e = sg.c.map(p => p[1]); b = [Math.min(...a), Math.max(...a), Math.min(...e), Math.max(...e)]; b.push(inView(s, b[0], b[1], sg.R - 13, b[2], b[3])); box.set(sg, b); } return b; };
+  drawRoads(c, roads, X, Y, sg => bounds(sg)[4], (sg, paint) => { const b = bounds(sg); clipToGround(c, s, b[0], b[1], sg.R - 13, X, Y, paint); });
+  if (tgt && tgt.tracks && !hiddenTgt()) for (const sg of tgt.tracks) if (sg.az > azL - 10 && sg.az < azR + 10) {
+    const b = bounds(sg); behindGround(c, s, b[0], b[1], sg.R, b[2], b[3], X, Y, () => drawTracks(c, sg, X, Y));
   }
-  const list = BANDS.map(R => ({ R, k: 0 }));
-  for (const it of ITEMS) if (it.az > azL - 4 && it.az < azR + 4) list.push({ R: it.R, k: 1, it });
-  if (appState.target) for (const el of tgtEls()) list.push({ R: el.R, k: 2, el });
-  for (const sg of ROADSEGS) if (sg.az > azL - 30 && sg.az < azR + 30) list.push({ R: sg.R, k: 3, sg });
-  if (appState.target && appState.target.tracks && !hiddenTgt()) for (const sg of appState.target.tracks) if (sg.az > azL - 10 && sg.az < azR + 10) list.push({ R: sg.R, k: 3, sg });
+  for (const it of ITEMS) if (it.az > azL - 4 && it.az < azR + 4 && !nearTarget(it, tgt)) list.push({ R: it.R, k: 1, it });
+  if (tgt && !hiddenTgt()) for (const el of tgtEls()) list.push({ R: el.R, k: 2, el });
   for (let i = 0; i < POLES.length; i++) { const P = POLES[i]; if (P.az > azL - 15 && P.az < azR + 15) list.push({ R: P.R, k: 6, P, next: POLES[i + 1] }); }
   for (const b of BUILDINGS) if (b.az > azL - 10 && b.az < azR + 10) list.push({ R: b.R, k: 4, b });
   for (const L of LANDMARKS) if (L.h) { const q = xyToPolar(L.x, L.y); if (q.az > azL - 10 && q.az < azR + 10) list.push({ R: q.R, k: 5, L, q }); }
   list.sort((a, b) => b.R - a.R);
-  const x0 = X(azs[0]), x1 = X(azs[azs.length - 1]);
   for (const d of list) {
-    if (d.k === 0) {
-      const R = d.R, pts = []; let minY = Infinity;
-      for (const a of azs) { const y = Y(elOf(ground(a, R), R)); pts.push(y); if (y < minY) minY = y; }
-      if (minY > H) continue;
-      c.beginPath(); c.moveTo(x0, H);
-      for (let i = 0; i < azs.length; i++) c.lineTo(X(azs[i]), pts[i]);
-      c.lineTo(x1, H); c.closePath();
-      const gr = c.createLinearGradient(x0, 0, x1, 0), ht = hazeT(R);
-      for (let i = 0; i < azs.length; i++) {
-        const a = azs[i], g1 = ground(a, R), g2 = ground(a, R * 1.035);
-        const b = clamp(0.6 + (g2 - g1) / (0.035 * R) * 8, 0.2, 1);
-        let col = mix(SAND_SHADE, SAND_LIT, 0.38 + 0.55 * b);
-        col = mix(col, GRAVEL, Math.max(0, albedo(a, R) - 0.45) * 1.6);
-        { const tt = milToRad(a), vg = vegAt(R * Math.sin(tt), R * Math.cos(tt)); if (vg) col = mix(col, [118, 116, 78], vg * 0.55); }
-        gr.addColorStop((X(a) - x0) / (x1 - x0), rgb(mix(col, HAZE, ht)));
-      }
-      c.fillStyle = gr; c.fill();
-    } else if (d.k === 1) {
-      const it = d.it;
-      if (appState.target && (Math.hypot(it.x - appState.target.x, it.y - appState.target.y) < (appState.target.trench ? 28 : 18) || (appState.target.linear && appState.target.trench.pts.some(([x, y]) => Math.hypot(it.x - x, it.y - y) < 12)) || (appState.target.group && appState.target.group.some(e => Math.hypot(it.x - e.x, it.y - e.y) < 14)))) continue;
-      const pm = s * radToMil(1 / it.R), w = it.w * pm, h = it.h * pm;
-      if (w < 0.45) continue;
-      const base = it.rock ? mix([118, 106, 92], [150, 138, 120], it.tone) : mix([78, 84, 52], [104, 104, 66], it.tone);
-      if (w >= 1.6) {                                                   // shadow at the base, sun to the left
-        c.fillStyle = rgb(mix([70, 56, 40], HAZE, hazeT(it.R)), 0.35);
-        c.beginPath(); c.ellipse(X(it.az) + w * 0.18, Y(it.el), w * 0.62, Math.max(h * 0.16, 0.5), 0, 0, Math.PI * 2); c.fill();
-      }
-      c.fillStyle = rgb(mix(base, HAZE, hazeT(it.R)), w < 1.2 ? 0.6 : 1);
-      c.beginPath(); c.ellipse(X(it.az), Y(it.el) - h / 2, Math.max(w / 2, 0.4), Math.max(h / 2, 0.4), 0, 0, Math.PI * 2); c.fill();
+    const R = d.R, mil = radToMil(1 / R);                          // mil: angle covered by one meter at this range
+    if (d.k === 1) {
+      const it = d.it, w = it.w * mil;
+      if (w * s < 0.45) continue;
+      behindGround(c, s, it.az - w, it.az + w, R, it.el - 0.1 * it.h * mil, it.el + it.h * mil, X, Y, () => drawItem(c, it, X, Y, s));
     } else if (d.k === 2) {
-      if (!hiddenTgt()) drawElement(c, s, X, Y, d.el, false);
-    } else if (d.k === 3) {
-      const sg = d.sg, col = sg.cls === 'msr' ? [86, 82, 76] : sg.cls === 'road' ? [220, 205, 172] : sg.cls === 'wash' ? [228, 214, 182] : sg.cls === 'tracks' ? [98, 80, 60] : [198, 178, 142];
-      c.fillStyle = rgb(mix(col, HAZE, hazeT(sg.R)), sg.cls === 'trail' ? 0.7 : sg.cls === 'wash' ? 0.62 : sg.cls === 'tracks' ? 0.72 * (1 - 0.7 * sg.fade) : 1);
-      c.beginPath(); sg.c.forEach(([a, e], i) => { const x = X(a), y = Y(e); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.fill();
+      const half = tgt.trench ? 200 : 25, e = elOf(d.el.g, R);
+      behindGround(c, s, d.el.az - half * mil, d.el.az + half * mil, R, e - 3 * mil, e + 12 * mil, X, Y, () => drawElement(c, s, X, Y, d.el, false));
     } else if (d.k === 4) {
-      drawBuilding(c, d.b, X, Y);
+      const b = d.b, half = (b.w + b.d) / 2 + 4, e = elOf(b.g, R);
+      behindGround(c, s, b.az - half * mil, b.az + half * mil, R, e - 1.5 * mil, e + (b.h + 2) * mil, X, Y, () => drawBuilding(c, b, X, Y, s));
     } else if (d.k === 5) {
-      drawLandmark(c, d.L, d.q, X, Y, s);
-    } else if (d.k === 6) {
-      drawPole(c, d.P, d.next, X, Y, s);
+      const e = elOf(groundXY(d.L.x, d.L.y), R);
+      behindGround(c, s, d.q.az - 16 * mil, d.q.az + 16 * mil, R, e, e + (d.L.h + 2) * mil, X, Y, () => drawLandmark(c, d.L, d.q, X, Y, s));
+    } else {
+      const a = d.next ? d.next.az : d.P.az, e = elOf(d.P.g, R);
+      behindGround(c, s, Math.min(a, d.P.az) - 2 * mil, Math.max(a, d.P.az) + 2 * mil, R, e, e + 60 * mil, X, Y, () => drawPole(c, d.P, d.next, X, Y, s));
     }
   }
+}
+// Shrubs and rocks are cleared from around the target so they never cover it.
+function nearTarget(it, t) {
+  if (!t) return false;
+  return Math.hypot(it.x - t.x, it.y - t.y) < (t.trench ? 28 : 18) || (t.linear && t.trench.pts.some(([x, y]) => Math.hypot(it.x - x, it.y - y) < 12)) || (t.group && t.group.some(e => Math.hypot(it.x - e.x, it.y - e.y) < 14));
 }
 
 // Road wheels (model metres: x forward, y up, z left). T-72 6 per side, BMP-2 6 per side.
@@ -103,7 +79,9 @@ function drawElement(c, s, X, Y, el, bodyOnly) {
   if ((el.type || t.type) === 'inf') {
     if (t.trench) return drawTrench(c, s, X, Y, t);
     const col = rgb(mix([82, 78, 58], HAZE, ht)), prone = t.state !== 'INTACT';
-    t.men.forEach((m, i) => { if (t.state === 'NEUTRALIZED' && i % 2) return; drawMan(c, px + m.dx * pm, py - m.dz * pm * 0.08, pm, prone, col); });
+    t.men.forEach((m, i) => { if (t.state === 'NEUTRALIZED' && i % 2) return;
+      if (!bodyOnly && pm > 1.5) contactShadow(c, px + (m.dx + (prone ? 0.1 : 0.12)) * pm, py - m.dz * pm * 0.08, (prone ? 1.1 : 0.42) * pm, 0.1 * pm, ht, 0.55);
+      drawMan(c, px + m.dx * pm, py - m.dz * pm * 0.08, pm, prone, col); });
     return;
   }
   const type = el.type || t.type, del = milToRad(-elOf(el.g, el.R)), hw = apparentWidth(type, el.psi) / 2;
@@ -112,8 +90,7 @@ function drawElement(c, s, X, Y, el, bodyOnly) {
   if (!bodyOnly) {
     c.fillStyle = rgb(mix([150, 128, 98], HAZE, ht), B ? 0.35 : 0.55);                 // churned dust at the base
     c.beginPath(); c.ellipse(px, py + 0.1 * pm, (hw + 1.4) * pm, Math.max(0.55 * pm, 0.6), 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = rgb(mix([40, 33, 24], HAZE, ht), 0.62);                             // cast shadow, sun to the left
-    c.beginPath(); c.ellipse(px + 0.9 * pm, py, (hw + 0.7) * pm, Math.max(0.42 * pm, 0.5), 0, 0, Math.PI * 2); c.fill();
+    contactShadow(c, px + 0.9 * pm, py, (hw + 0.7) * pm, 0.42 * pm, ht, 0.85);          // cast shadow, sun to the left
   }
   if (B) {                                                                            // hull down: sits about 0.4 m into a scraped pit
     c.save(); c.beginPath(); c.rect(px - 1e4, py - 1e4, 2e4, 1e4 + 0.12 * pm); c.clip();
@@ -234,67 +211,21 @@ function drawVehicle(c, faces, px, py, pm, psi, del, ht, flat) {
     const pts = f.pts.map(([x, y, z]) => { const u = x * cp - z * sp, d = x * sp + z * cp; dsum += d * cd - y * sd; return [px + u * pm, py - (y * cd + d * sd) * pm]; });
     const lit = 0.5 + 0.5 * Math.max(0, nu * LIGHT[0] + ny * LIGHT[1] + nd * LIGHT[2]);
     const base = flat ? flat.map(v => v * (0.72 + 0.4 * lit)) : f.col.map(v => v * (0.46 + 0.62 * lit));
-    drawn.push({ pts, depth: dsum / pts.length, col: mix(base, HAZE, ht) });
+    drawn.push({ pts, depth: dsum / pts.length, base, col: mix(base, HAZE, ht) });
   }
   drawn.sort((a, b) => b.depth - a.depth);
   for (const f of drawn) {
     c.beginPath(); f.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
-    c.fillStyle = rgb(f.col); c.fill();
-    if (pm > 4) { c.strokeStyle = rgb(f.col); c.lineWidth = 0.6; c.stroke(); }
-  }
-}
-function projW(x, y, z, X, Y) { const q = xyToPolar(x, y); return [X(q.az), Y(elOf(z, q.R))]; }
-function drawBuilding(c, b, X, Y) {
-  const cr = Math.cos(b.rot), sr = Math.sin(b.rot), hw = b.w / 2, hd = b.d / 2, ht = hazeT(b.R);
-  const loc = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([u, v]) => [b.x + u * cr - v * sr, b.y + u * sr + v * cr]);
-  const z0 = b.g - 0.5, z1 = b.g + b.h, base = mix([158, 140, 112], [204, 188, 158], b.tone);
-  { const q = loc.map(([x, y]) => projW(x + 3, y - 2, b.g, X, Y));                  // shadow on the ground
-    c.beginPath(); q.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
-    c.fillStyle = rgb(mix([52, 44, 34], HAZE, ht), 0.55); c.fill(); }
-  for (let i = 0; i < 4; i++) {
-    const a = loc[i], e = loc[(i + 1) % 4], mx = (a[0] + e[0]) / 2, my = (a[1] + e[1]) / 2;
-    let nx = e[1] - a[1], ny = -(e[0] - a[0]); const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl;
-    if ((mx - b.x) * nx + (my - b.y) * ny < 0) { nx = -nx; ny = -ny; }
-    if (-mx * nx - my * ny <= 0) continue;
-    const lit = 0.6 + 0.4 * Math.max(0, nx * LIGHT_W[0] + ny * LIGHT_W[1]);
-    const P = [projW(a[0], a[1], z0, X, Y), projW(e[0], e[1], z0, X, Y), projW(e[0], e[1], z1, X, Y), projW(a[0], a[1], z1, X, Y)];
-    c.beginPath(); P.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
-    c.fillStyle = rgb(mix(base.map(v => v * lit), HAZE, ht)); c.fill();
-  }
-  const Rf = loc.map(([x, y]) => projW(x, y, z1, X, Y));
-  c.beginPath(); Rf.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
-  c.fillStyle = rgb(mix(base.map(v => Math.min(255, v * 1.04)), HAZE, ht)); c.fill();
-}
-function drawPole(c, P, next, X, Y, s) {
-  const pm = s * radToMil(1 / P.R), ht = hazeT(P.R), x = X(P.az), y0 = Y(elOf(P.g, P.R)), yt = Y(elOf(P.g + POWER.h, P.R));
-  const col = rgb(mix([74, 62, 48], HAZE, ht * 0.85));
-  c.strokeStyle = col; c.lineWidth = Math.max(0.7, 0.3 * pm);
-  c.beginPath(); c.moveTo(x, y0); c.lineTo(x, yt); c.stroke();
-  if (pm > 1.2) { c.beginPath(); c.moveTo(x - 1.1 * pm, yt + 0.4 * pm); c.lineTo(x + 1.1 * pm, yt + 0.4 * pm); c.stroke(); }   // cross-arm
-  if (next) {                                                        // wire to the next pole, with sag
-    const xn = X(next.az), yn = Y(elOf(next.g + POWER.h, next.R)), sag = Math.max(1, 0.6 * pm);
-    c.strokeStyle = rgb(mix([60, 56, 50], HAZE, ht * 0.85), 0.6); c.lineWidth = 0.6;
-    c.beginPath(); c.moveTo(x, yt); c.quadraticCurveTo((x + xn) / 2, (yt + yn) / 2 + sag * 2, xn, yn); c.stroke();
-  }
-}
-function drawLandmark(c, L, q, X, Y, s) {
-  const g = groundXY(L.x, L.y), pm = s * radToMil(1 / q.R), x = X(q.az), y0 = Y(elOf(g, q.R)), ht = hazeT(q.R);
-  if (L.id === 'mast') {
-    const top = Y(elOf(g + L.h, q.R)), n = 9, w = Math.max(1, 0.8 * pm);
-    for (let i = 0; i < n; i++) {
-      c.strokeStyle = rgb(mix(i % 2 ? [236, 236, 230] : [196, 52, 40], HAZE, ht * 0.7)); c.lineWidth = w;
-      c.beginPath(); c.moveTo(x, y0 + (top - y0) * i / n); c.lineTo(x, y0 + (top - y0) * (i + 1) / n); c.stroke();
+    if (flat || pm < 3) c.fillStyle = rgb(f.col);
+    else {                                                  // sky light on top, dust and shade toward the ground
+      const g = c.createLinearGradient(0, py, 0, py - 2.4 * pm);
+      g.addColorStop(0, rgb(mix(mix(f.base.map(v => v * 0.9), [150, 128, 98], 0.07), HAZE, ht))); g.addColorStop(0.45, rgb(f.col)); g.addColorStop(1, rgb(mix(f.base.map(v => Math.min(255, v * 1.07)), HAZE, ht)));
+      c.fillStyle = g;
     }
-    c.strokeStyle = rgb(mix([110, 110, 105], HAZE, ht), 0.5); c.lineWidth = 0.6;
-    c.beginPath(); c.moveTo(x - 14 * pm, y0); c.lineTo(x, top + (y0 - top) * 0.25); c.moveTo(x + 14 * pm, y0); c.lineTo(x, top + (y0 - top) * 0.25); c.stroke();
-  } else if (L.id === 'tower') {
-    const yTop = Y(elOf(g + 22, q.R)), yTank = Y(elOf(g + 25, q.R)), col = rgb(mix([170, 174, 174], HAZE, ht * 0.8));
-    c.strokeStyle = col; c.lineWidth = Math.max(0.8, 0.5 * pm);
-    c.beginPath(); c.moveTo(x - 3.5 * pm, y0); c.lineTo(x - 2 * pm, yTop); c.moveTo(x + 3.5 * pm, y0); c.lineTo(x + 2 * pm, yTop); c.moveTo(x, y0); c.lineTo(x, yTop); c.stroke();
-    c.fillStyle = col; c.beginPath(); c.ellipse(x, yTank, Math.max(4.5 * pm, 1.5), Math.max(3.2 * pm, 1.2), 0, 0, Math.PI * 2); c.fill();
+    c.fill();
+    if (pm > 4) { c.strokeStyle = flat ? rgb(f.col) : c.fillStyle; c.lineWidth = 0.6; c.stroke(); }
   }
 }
-
 function burstScreen(b, s, W, H) {
   const pm = s * radToMil(1 / b.R);
   return { x: W / 2 + (b.az - view.az) * s, y: H / 2 - (b.el - view.el) * s, pm };

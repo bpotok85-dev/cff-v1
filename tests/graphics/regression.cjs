@@ -1,0 +1,62 @@
+// Graphics regression checks: node tests/graphics/regression.cjs [root]
+const assert = require('node:assert/strict'), path = require('node:path');
+const { serve, launch, open, stage, SCENES } = require('./lib.cjs');
+const pick = n => SCENES.find(s => s.name === n), root = process.argv[2] || '.';
+const wait = page => page.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));
+// Fraction of pixels that differ between two views held in the page, skipping the HUD, compass and reticle.
+const setup = page => page.evaluate(() => {
+  const cv = document.getElementById('scene'), x = cv.getContext('2d');
+  window.__take = () => x.getImageData(0, 0, cv.width, cv.height);
+  window.__diff = (a, b, dx, dy, tol) => {
+    let n = 0, bad = 0; const w = a.width, h = a.height, k = w / cv.clientWidth;
+    for (let r = 70 * k | 0; r < h - 60 * k; r++) for (let q = 20 * k | 0; q < w - 40 * k; q++) {
+      if (Math.abs(q - w / 2) < 60 * k || Math.abs(r - h / 2) < 50 * k) continue;
+      const i = (r * w + q) * 4, j = ((r + dy) * w + q + dx) * 4; n++;
+      if (Math.abs(a.data[i] - b.data[j]) > tol || Math.abs(a.data[i + 1] - b.data[j + 1]) > tol || Math.abs(a.data[i + 2] - b.data[j + 2]) > tol) bad++;
+    }
+    return bad / n;
+  };
+});
+(async () => {
+  const browser = await launch(), srv = await serve(path.resolve(root)), pass = m => console.log('ok  ', m);
+  try {
+    for (const [width, height, dpr] of [[1920, 1080, 1], [1366, 768, 1], [1280, 800, 2], [1280, 800, 1.25], [390, 844, 3]]) {
+      const t = await open(browser, srv.url, { width, height, dpr, freeze: true }), tag = `${width}x${height} @${dpr}`; await setup(t.page);
+      for (const n of ['eye-center', 'bino-sage-flat', 'full-road']) await stage(t.page, pick(n));
+      if (dpr !== 1.25 && dpr !== 3) {                                       // panning by whole pixels must slide the picture and change nothing else
+        for (const [n, mil, px] of [['bino-wash', 1, 16], ['eye-butte', 7, 16]]) {
+          await stage(t.page, pick(n)); await t.page.evaluate(() => { window.__a = window.__take(); });
+          const sc = pick(n); await stage(t.page, { ...sc, az: sc.az + mil });
+          const f = await t.page.evaluate(d => window.__diff(window.__take(), window.__a, d, 0, 24), px * dpr);
+          assert.ok(f < 0.004, `${tag} ${n}: ${(f * 100).toFixed(2)}% of pixels moved against the ground`);
+        }
+      }
+      assert.deepEqual(t.errors, []); await t.close(); pass(`${tag}: draws without errors${dpr === 1.25 || dpr === 3 ? '' : ', texture stays fixed to the ground while panning'}`);
+    }
+    const t = await open(browser, srv.url, { freeze: true }); await setup(t.page);
+    // going away, resizing and coming back gives the same picture
+    await stage(t.page, pick('bino-boulders')); await t.page.evaluate(() => { window.__a = window.__take(); });
+    for (const n of ['eye-mast', 'full-butte', 'bino-ruins']) await stage(t.page, pick(n));
+    for (const w of [900, 520, 1100, 1280]) { await t.page.setViewportSize({ width: w, height: 800 }); await wait(t.page); await wait(t.page); }
+    await stage(t.page, pick('bino-boulders'));
+    const f = await t.page.evaluate(() => window.__diff(window.__take(), window.__a, 0, 0, 6)); assert.ok(f < 0.0005, `redraw differs in ${(f * 100).toFixed(3)}% of pixels`);
+    pass('same picture after scene changes and resizing');
+    // drawing never draws from Math.random
+    const used = await t.page.evaluate(async () => {
+      const r = Math.random; let n = 0; Math.random = () => { n++; return r(); };
+      for (let i = 0; i < 12; i++) { window.__cffScene.look(900 + i * 110, -30, i % 2 ? 'bino' : 'eye'); await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))); }
+      Math.random = r; return n; });
+    assert.equal(used, 0); pass('gameplay random sequence untouched');
+    // caches stay inside their limits and memory settles
+    const mem = [];
+    for (let round = 0; round < 4; round++) {
+      await t.page.evaluate(async round => { for (let i = 0; i < 90; i++) { window.__cffScene.look(720 + (i * 197 + round * 31) % 1760, -110 + (i * 53) % 160, ['eye', 'bino', 'bino'][i % 3], i % 3 === 2 ? 'full' : 'true'); await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))); } }, round);
+      mem.push(await t.page.evaluate(() => { gc(); gc(); return performance.memory.usedJSHeapSize / 1e6; }));
+    }
+    const size = await t.page.evaluate(async () => ({ ...(await import('./components/graphics/ground.js')).groundCacheSize(), stamps: (await import('./components/graphics/vegetation.js')).stampCacheSize() }));
+    assert.ok(size.tiles <= size.tilesMax && size.columns <= size.columnsMax && size.stamps <= 420, JSON.stringify(size));
+    assert.ok(mem[3] - mem[1] < 3, 'heap grew: ' + mem.map(v => v.toFixed(1)).join(' '));
+    pass(`caches bounded ${JSON.stringify(size)}, heap after each 90 scene changes: ${mem.map(v => v.toFixed(1)).join(', ')} MB`);
+    assert.deepEqual(t.errors, []);
+  } finally { await browser.close(); srv.close(); }
+})().catch(e => { console.error('FAIL', e.message); process.exit(1); });

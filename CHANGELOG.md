@@ -2,6 +2,8 @@
 
 ## Development
 
+- Integrate the recovered terrain, sky, vegetation, buildings, shadows and rendering caches. Add reproducible scene, visibility, performance and regression checks.
+
 - Stage 4.1 passes at mission completion with at least one of twelve rounds within 50 m in the latest volley.
 
 - Include the latest volley count, original call, volley center and mission plot in the Level 4 effects review.
