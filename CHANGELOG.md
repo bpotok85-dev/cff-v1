@@ -2,6 +2,8 @@
 
 ## Development
 
+- Fixed floating stones in both desert rock piles and added individual contact shadows.
+
 - Added identification and binocular reference checks before the four existing range stages. Progress and previous unlocks carry forward.
 
 Added Desert Studio vegetation, rock and building textures, Joshua Flats sky colors and Mojave ground shading. Original scenery remains available when images fail to load.

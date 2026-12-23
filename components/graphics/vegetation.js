@@ -13,14 +13,50 @@ const L = 0.6, RT = 0.9, UP = 1.04, DN = 0.3;                                // 
 const stamps = lru(420);
 const at = (px, up) => [px * (L + RT), up * (UP + DN)];
 
+// The two overhead pile cutouts leave stones suspended in profile. Compose
+// those slots from side views instead. Each row shares a ground line.
+const piles = {
+  2: [[0,.04,.86,1], [3,-.21,.49,.45], [1,.26,.39,.36], [5,-.02,.26,.23]],
+  4: [[3,-.12,.69,.74], [0,.23,.46,.56], [5,-.36,.28,.28], [1,.02,.34,.32]]
+};
+function drawStone(c, image, x, width, height, haze) {
+  c.save();
+  c.translate(x,0);
+  c.scale(width,height);
+  const shade = c.createRadialGradient(0,0,0,0,0,0.56);
+  shade.addColorStop(0,'rgba(46,32,20,0.72)');
+  shade.addColorStop(1,'rgba(46,32,20,0)');
+  c.save();
+  c.scale(1,0.19);
+  c.fillStyle = shade;
+  c.fillRect(-.56,-.56,1.12,1.12);
+  c.restore();
+  // Sink the rounded underside into the ground and clip the buried portion.
+  c.beginPath();
+  c.rect(-.5,-1,1,1);
+  c.clip();
+  drawCutout(c,image,0,.14,1,1.14,haze);
+  c.restore();
+}
+
 function stamp(rock, shape, tone, haze, size, ratio) {
-  const art = desertImage(rock ? 'rock' : 'plant', shape);
+  const art = rock && piles[shape] ? piles[shape].every(([id]) => desertImage('rock',id))
+    : desertImage(rock ? 'rock' : 'plant', shape);
   const key = (art ? 10000 : 0) + ((((rock ? 1 : 0) * SHAPES + shape) * TONES + tone) * HAZES + haze) * 4 + size;
   let cv = stamps.get(key); if (cv) return cv;
   const px = SIZES[size], up = px * ratio, ht = haze / HAZES * 0.42, r = mulberry32(shape * 977 + (rock ? 5000 : 0) + 3), t = (tone + 0.5) / TONES;
   const [w, h] = at(px, up); cv = document.createElement('canvas'); cv.width = Math.ceil(w); cv.height = Math.ceil(h);
   const c = cv.getContext('2d'); c.setTransform(cv.width / (L + RT), 0, 0, -cv.height / (UP + DN), cv.width * L / (L + RT), cv.height * UP / (UP + DN));
   const col = (base, k, a = 1) => rgb(mix(base.map(v => v * k), HAZE, ht), a);
+  if (rock && art) {
+    c.scale(1,-1);
+    if (piles[shape]) {
+      for (const [id,x,width,height] of piles[shape]) {
+        drawStone(c,desertImage('rock',id),x,width,height,ht);
+      }
+    } else drawStone(c,art,0,1,1,ht);
+    return stamps.set(key,cv);
+  }
   // shadow: a soft pool under the object, stretched away from the sun
   for (const [x, rx, ry, a] of [[0.18, 0.64, 0.17, 0.5], [0.04, 0.5, 0.08, 0.45]]) {
     c.save(); c.translate(x, 0); c.scale(rx, ry);
