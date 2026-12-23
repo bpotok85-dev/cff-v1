@@ -10,7 +10,7 @@ import { behindGround, clipToGround, drawGround, inView } from './graphics/groun
 import { contactShadow } from './graphics/shadows.js';
 import { drawBuilding, drawLandmark, drawPole, drawRoads, drawTracks } from './graphics/structures.js';
 import { drawItem } from './graphics/vegetation.js';
-import { drawField, fieldReady } from './graphics/field.js';
+import { drawField, fieldReady, squadModels } from './graphics/field.js';
 import { loadDesert } from './graphics/desert.js';
 import { drawMap } from './map.js';
 import { setCanvasScale } from './viewport.js';
@@ -89,7 +89,7 @@ function drawElement(c, s, X, Y, el, bodyOnly) {
     t.men.forEach((m, i) => { if (t.state === 'NEUTRALIZED' && i % 2) return;
       if (!bodyOnly && pm > 1.5) contactShadow(c, px + (m.dx + (prone ? 0.1 : 0.12)) * pm, py - m.dz * pm * 0.08, (prone ? 1.1 : 0.42) * pm, 0.1 * pm, ht, 0.55);
       const x=px+m.dx*pm, y=py-m.dz*pm*0.08;
-      if (prone || !drawField(c,i%3?'inf':'walker',x,y,pm,(i%5-2)*0.73,0,ht))
+      if (prone || !drawField(c,squadModels[i%squadModels.length],x,y,pm,(i%5-2)*0.73,0,ht))
         drawMan(c,x,y,pm,prone,col);
     });
     return;
@@ -393,7 +393,7 @@ function drawDamageSmoke(c, s, X, Y, el, now) {
   }
 }
 
-function drawReticle(c, s, cx, cy) {
+function drawReticle(c, s, cx, cy, reference=false) {
   const fine = true;   // M22-style scale with 1-mil ticks across the center
   c.save();
   c.strokeStyle = 'rgba(14,11,7,0.92)'; c.fillStyle = 'rgba(14,11,7,0.92)'; c.lineWidth = 1;
@@ -411,7 +411,7 @@ function drawReticle(c, s, cx, cy) {
   c.textAlign = 'right'; c.textBaseline = 'middle';
   for (let m = -20; m <= 20; m++) {
     if (m === 0) continue;
-    const major = m % 10 === 0, mid = m % 5 === 0, fn = fine && Math.abs(m) <= 10;
+    const major = m % 10 === 0, mid = m % 5 === 0, fn = reference || (fine && Math.abs(m) <= 10);
     if (!(major || mid || fn)) continue;
     const len = major ? 1.8 : mid ? 1.1 : 0.5, y = cy - m * s;
     line(cx - len * s, y, cx, y);
@@ -466,8 +466,12 @@ function draw() {
   const W = appState.cssW, H = appState.cssH, s = scale(), cx = W / 2, cy = H / 2, now = performance.now();
   if (view.bino && appState.target.practice?.span) {
     setCanvasScale(ctx);
-    drawReference(ctx, s, cx, cy, appState.target.practice);
-    drawReticle(ctx, s, cx, cy);
+    // Leave room for the entire scale without rescaling the reference.
+    const vertical = appState.target.practice.item === 'height';
+    const originX = vertical ? cx : Math.min(cx, W-10*s-12);
+    const originY = vertical ? Math.max(cy, 20*s+14) : cy;
+    drawReference(ctx, s, originX, originY, appState.target.practice);
+    drawReticle(ctx, s, originX, originY, true);
     return;
   }
   if (view.map) { setCanvasScale(ctx); const t0 = performance.now(); drawMap(ctx, W, H); PERF.map++; PERF.mapMs += performance.now() - t0; return; }

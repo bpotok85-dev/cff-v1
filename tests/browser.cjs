@@ -72,11 +72,15 @@ async function check(browser,width,route,expected) {
       await page.selectOption('#dtype',key);
       await page.click('#estGo');
       if(i===0){await page.reload();await enter();}
-      else await page.click('#nextBtn');
+      else {
+        await page.waitForSelector('#modelCorrect:visible',{timeout:2000});
+        await page.waitForSelector('#modelCorrect',{state:'hidden',timeout:4000});
+      }
     }
     for(const item of ['length','length','width','height']){
       const p = await page.evaluate(()=>window.__cffTest().target.practice);
       assert.equal(p.item,item);
+      assert.ok(item==='height' ? p.span>=10 && p.span<=20 : p.span>=1 && p.span<=10);
       assert.equal(await page.locator('#estForm :is(input,select):visible').count(),1);
       for (const zoom of ['zFull','zTrue']) {
         await page.click('#'+zoom);
@@ -89,7 +93,7 @@ async function check(browser,width,route,expected) {
             gold.push(vertical?Math.floor(i/4/w):i/4%w);
           const scale = zoom==='zTrue'?16:Math.min(c.clientWidth,c.clientHeight)*0.94/124.4;
           // The five-mil mark extends farther than its neighbors.
-          const x = Math.round(w/2+(vertical?-14:80)), y=Math.round(h/2+(vertical?-80:-14));
+          const x = Math.round(w/2+(vertical?-14:80)), y=Math.round(vertical?Math.max(h/2,334)-80:h/2-14);
           return {pixels:(Math.max(...gold)-Math.min(...gold)+1)/(vertical?h/c.clientHeight:w/c.clientWidth),
             scale,tick:data[(y*w+x)*4]};
         },{vertical:item==='height',zoom});
@@ -104,6 +108,30 @@ async function check(browser,width,route,expected) {
     }
     assert.equal(await page.evaluate(()=>window.__cffTest().prog.rangeStage),2);
     assert.equal(await page.locator('#estForm :is(input,select):visible').count(),4);
+    assert.match(await page.innerText('#rangeProgress'),/0\/3/);
+    const passEstimate = async count => {
+      await page.selectOption('#dtype',await model());
+      await page.selectOption('#dim','height');
+      await page.fill('#mils','3');
+      await page.fill('#rng',String(await page.evaluate(()=>Math.round(window.__cffTest().target.R))));
+      await page.click('#estGo');
+      assert.ok((await page.innerText('#rangeProgress')).includes(count+'/3'));
+      await page.click('#nextBtn');
+    };
+    await passEstimate(1);
+    await page.selectOption('#dtype',await model());
+    await page.selectOption('#dim','height');
+    await page.fill('#mils','3');
+    await page.fill('#rng',String(await page.evaluate(()=>Math.round(window.__cffTest().target.R*0.88))));
+    await page.click('#estGo');
+    assert.match(await page.innerText('#result'),/FAIL[\s\S]*within 7%[\s\S]*short[\s\S]*outside the limit/);
+    await page.reload();
+    await enter();
+    assert.match(await page.innerText('#rangeProgress'),/1\/3/);
+    await passEstimate(2);
+    await passEstimate(3);
+    assert.equal(await page.evaluate(()=>window.__cffTest().prog.rangeStage),3);
+    assert.equal(await page.isVisible('#rangeProgress'),false);
     await page.click('#mHome');
     console.log('Level 1 identification, persistence, reference pixels and progression passed',width);
   }
@@ -174,6 +202,7 @@ async function check(browser,width,route,expected) {
           await page.click('#checkPosition',{timeout:3500});
         };
         await mark(700);
+        assert.match(await page.innerText('#positionDetail'),/250 m/);
         assert.equal(await page.innerText('#positionTitle'),'Location 2.1A Failed');
         await page.click('#positionNext');
         assert.equal(await page.isVisible('#terrainBar'),true);
@@ -217,10 +246,10 @@ async function check(browser,width,route,expected) {
           });
           assert.ok(sweep.connected);
           sweep.edges.forEach(([center,edge],index)=>{
-            assert.ok(index%2 ? center>2500 : center<700);
+            assert.ok(index%2 ? center>2500 : center<=210);
             assert.ok(Math.abs(edge-sweep.limits[index%2])<1);
           });
-          await mark(40);
+          await mark(200);
           if(i===2) break;
           assert.match(await page.innerText('#positionTitle'),/Passed/);
           await page.click('#positionNext');

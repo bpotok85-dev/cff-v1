@@ -15,7 +15,8 @@ function setCanvasScale(c) {
 function resize() {
   const width = canvas.getBoundingClientRect().width;
   if (!width) return; // hidden on the home page
-  const height = vp.classList.contains('mapExpanded') ? vp.clientHeight : Math.round(Math.max(300, Math.min(width * 0.6, window.innerHeight * 0.72)));
+  const minHeight = appState.target?.practice?.item === 'height' ? 360 : 300;
+  const height = vp.classList.contains('mapExpanded') ? vp.clientHeight : Math.round(Math.max(minHeight, Math.min(width * 0.6, window.innerHeight * 0.72)));
   const ratio = window.devicePixelRatio || 1;
   if (width === appState.cssW && height === appState.cssH && ratio === appState.dpr && canvas.style.height) return;
   appState.cssW = width; appState.cssH = height; appState.dpr = ratio;

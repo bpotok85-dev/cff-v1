@@ -71,7 +71,7 @@ function renderLevelBar() {
   if (appState.course) {
     const L = LEVELS[appState.course.n - 1], s = appState.prog.streak[appState.course.n] || 0;
     el.hidden = false;
-    el.innerHTML = `<b>Level ${L.n} · ${L.name}</b>${pips(Math.min(s, NEED))}${appState.prog.passed[L.n] ? '<span class="ok">Passed</span>' : ''}<span class="rule">${L.rule}</span><button type="button" data-act="list">All Levels</button>`;
+    el.innerHTML = `<b>Level ${L.n} · ${L.name}</b>${pips(Math.min(s, NEED))}<span>${Math.min(s, NEED)}/${NEED} in a row</span>${appState.prog.passed[L.n] ? '<span class="ok">Passed</span>' : ''}<span class="rule">${L.rule}</span><button type="button" data-act="list">All Levels</button>`;
   } else if (appState.free) {
     const f = appState.free.score, avg = f.shotN ? Math.round(f.shotSum / f.shotN) : null;
     el.hidden = false;

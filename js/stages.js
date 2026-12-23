@@ -10,6 +10,15 @@ const stageOf = n => appState.prog[stageKey(n)] || 0;
 const STAGE_BANDS = [[500, 1000], [1000, 2000], [2000, 3000], [2000, 3000]];
 const LV_BANDS = { 7: [[1500, 2300], [2300, 3100]], 6: [[1200, 2200], [2200, 3200]] };
 
+export function showParts(el, label, count, total) {
+  el.hidden = false;
+  const bar = document.createElement('progress');
+  bar.max = total;
+  bar.value = count;
+  bar.setAttribute('aria-label',label);
+  el.replaceChildren(label + ' · ' + count + '/' + total + ' Complete',bar);
+}
+
 export function developerRow(level) {
   const {n,name,stages} = level;
   const buttons = Array.from({length:stages || 1}, (_,i) => {

@@ -7,7 +7,7 @@ const TYPES = {
   bmp2:  { name: 'BMP-2', role: 'Tracked IFV', L: 6.7, W: 3.15, H: 2.45, kind: 'light', vague: 'tracked armored vehicle', ids: / (BMP|BMPS|IFV|IFVS|APC|APCS|PC) / },
   btr80: { name: 'BTR-80', role: 'Wheeled APC, 8×8', L: 7.65, W: 2.9, H: 2.4, kind: 'light', vague: 'wheeled armored vehicle', ids: / (BTR|BTRS|APC|APCS|PC|WHEELED) / },
   ural:  { name: 'Ural-4320', role: 'Cargo truck, 6×6', L: 7.4, W: 2.5, H: 2.9, kind: 'soft', vague: 'wheeled vehicle', ids: / (TRUCK|TRUCKS|URAL|CARGO) / },
-  inf:   { name: 'Infantryman', role: 'Standing; squad 7–9, 30–40 m wide', L: null, W: null, H: 1.8, kind: 'inf', vague: 'dismounted personnel', ids: / (INFANTRY|SQUAD|TROOPS|PERSONNEL|DISMOUNTS|PAX|SOLDIERS|MEN) / },
+  inf:   { name: 'Infantry Squad', role: '7–9 people · Standing height shown', L: null, W: null, H: 1.8, kind: 'inf', vague: 'dismounted personnel', ids: / (INFANTRY|SQUAD|TROOPS|PERSONNEL|DISMOUNTS|PAX|SOLDIERS|MEN) / },
 };
 const OBS_CS = 'APACHE FIST', OBS_NORM = 'APACHE FIST';
 // Firing agencies. Positions are world meters from the OP (x east, y north).

@@ -5,9 +5,9 @@ import { orientInfo, pickHeading } from './models.js';
 import { $, canvas, level, mapView, ui, view } from './state.js';
 import { buildTrench, pickRoadSpot } from '../levels/linear.js';
 import { JUNCTION, buildArea } from '../levels/area.js';
-import { LV_BANDS, STAGE_BANDS, stageOf } from './stages.js';
+import { showParts, LV_BANDS, STAGE_BANDS, stageOf } from './stages.js';
 import { requestDraw } from '../components/canvas.js';
-import { syncViewButtons } from '../components/viewport.js';
+import { resize, syncViewButtons } from '../components/viewport.js';
 import { setTool, updatePlotReadouts } from '../components/plotting.js';
 import { syncOverlay } from '../components/reference.js';
 import { clearFreeTimers } from './navigation.js';
@@ -79,6 +79,7 @@ function visible(az, R, g, h) {
 }
 const hasStageBands = () => [1, 2, 3].includes(appState.course?.n);
 function newTarget() {
+  $('modelCorrect').hidden = true;
   // A level target abandoned mid-attempt counts as a miss, so hard targets can't be skipped to protect a streak.
   if (appState.course && appState.course.pending) levelResult(false, 'Target skipped before it was finished.');
   clearFreeTimers();
@@ -91,7 +92,7 @@ function newTarget() {
     Object.assign(mapView,{layout:'fit', fitted:false});
     appState.opPlot = null;
     const count = appState.prog.locationsDone?.length || 0;
-    $('terrainProgress').textContent = 'Stage 2.1' + 'ABC'[count] + ' · ' + count + '/3 Locations Complete';
+    showParts($('terrainProgress'),'Stage 2.1' + 'ABC'[count] + ' · Locations',count,3);
     saveProg();
   }
   if (!terrain && appState.course?.previousMap) {
@@ -139,7 +140,10 @@ function newTarget() {
       type = pool[Math.floor(Math.random()*pool.length)];
     }
     practice = {item: rangeStep === 0 ? type : remaining[0], total: items.length};
-    if (rangeStep === 1) practice.span = 3 + Math.floor(Math.random()*10)/2;
+    if (rangeStep === 1) {
+      const vertical = practice.item === 'height';
+      practice.span = vertical ? 10 + Math.floor(Math.random()*21)/2 : 1 + Math.floor(Math.random()*19)/2;
+    }
   }
   let t = null;
   const grouped = linearLv || areaLv || (GROUP_TARGETS && !usesStageBands);
@@ -195,13 +199,17 @@ function newTarget() {
     row.style.gridTemplateColumns = practice ? '1fr' : '';
   }
   $('estForm').querySelector('.formula').hidden = !!practice;
+  $('rangeProgress').hidden = !practice && rangeStep !== 2;
+  if (rangeStep === 2) showParts($('rangeProgress'),'Stage 1.3 · Correct Estimates',appState.prog.rangeCorrect || 0,3);
+  if (practice) showParts($('rangeProgress'), identify ? 'Models' : 'Measurements',appState.prog.practiceDone.length,practice.total);
   $('practiceHint').hidden = !practice;
   if (practice) $('practiceHint').textContent = (identify ? 'Select the model shown.' :
-    'Read the gold ' + practice.item + ' in Binocular view. Within 0.25 mil counts.') +
-    ' · ' + appState.prog.practiceDone.length + '/' + practice.total + ' complete';
+    'Read the gold ' + practice.item + ' in Binocular view. Within 0.25 mil counts.');
   $('estGo').disabled = false;
   $('estGo').textContent = identify ? 'Check Answer' : measure ? 'Check Reading' : 'Check Estimate';
+  const wasHeight = appState.target?.practice?.item === 'height';
   appState.target = t; appState.bursts = [];
+  if (wasHeight || practice?.item === 'height') resize();
   appState.target.tracks = t.area ? [] : t.route ? makeTracks({ type: t.type, ...t.route, az: t.az }, 90) : makeTracks(t);
   evalEffects();
   view.bino = measure; view.map = false; canvas.classList.remove('map');
@@ -241,7 +249,7 @@ function renderReport() {
   if (hiddenTgt()) { ui.report.innerHTML = `<span class="dim">FROM 1ST PLT:</span> No contact. Scan your sector and stand by.`; return; }
   const T = TYPES[appState.target.type], basic = level() === 'basic', inf = appState.target.type === 'inf';
   const comp = appState.target.area ? (() => { const c = {}; appState.target.group.forEach(e => { c[e.type] = (c[e.type] || 0) + 1; }); return Object.entries(c).map(([k, v]) => `${v} × ${TYPES[k].name}`).join(', '); })() : '';
-  if (appState.target.practice?.span) { ui.report.textContent = 'Reference shape · Measure the gold edge from the center mark.'; return; }
+  if (appState.target.practice?.span) { ui.report.textContent = 'Reference shape · Measure the gold edge from the crosshair.'; return; }
   const what = appState.target.practice ? 'Identify the model in view' : hasStageBands() && appState.course.prev.band === 3
     ? 'Vehicle in the open'
     : appState.target.area

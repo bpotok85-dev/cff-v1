@@ -2,6 +2,12 @@
 
 ## Development
 
+- Moved the Stage 2.1 butte viewpoint forward to clear the summit from the opening view.
+
+- Added in-stage counters, three cumulative successes for 1.3, a 250 m tolerance for 2.1 and wider left panning.
+
+- Updated Infantry Squad artwork and labels. Correct identifications advance automatically. Expanded the reference ranges and clarified Stage 1.3 misses.
+
 - Added Field Collection v2 vehicle and upright infantry artwork, including reference thumbnails and fallback graphics.
 
 - Expanded Stage 2.1 horizontal panning according to viewpoint and visible field width.

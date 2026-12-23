@@ -51,6 +51,9 @@ body:has(.mapExpanded){overflow:hidden}
 .sizecard{display:none}                        /* reference cards live in the battleboard, never over the optic */
 
 /* Notice strip below the optic (never covers the view) */
+.partProgress{color:var(--accent);font:600 14px var(--display);margin:6px 0 10px}
+.partProgress progress{display:block;width:100%;height:7px;margin-top:6px;accent-color:var(--accent)}
+#modelCorrect{position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:4;padding:9px 16px;background:var(--panel);color:var(--go);border:1px solid var(--go);border-radius:4px;font-weight:700;text-align:center;pointer-events:none}
 .toast{display:flex;gap:10px;align-items:baseline;padding:7px 10px;font-size:13.5px;line-height:1.4;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--go);color:var(--fg)}
 .toast b{color:var(--go);font-family:var(--display);font-weight:700;letter-spacing:.04em;white-space:nowrap}
 .toast.warn{border-left-color:var(--marg)} .toast.warn b{color:var(--marg)}

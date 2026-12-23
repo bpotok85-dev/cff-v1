@@ -4,9 +4,10 @@ import { BUILDINGS, ITEMS, LANDMARKS, POLES, ROADSEGS, BUTTE, KNOLL, groundXY, r
 
 // Only the terrain exercise has a movable camera. The map always stays in world coordinates.
 export const sites = [
-  {x:0, y:0, az:1100, el:-35, sweep:[-120,3320]},
-  {x:KNOLL.x+45, y:KNOLL.y-35, az:2110, el:-30, sweep:[-320,5700]},
-  {x:BUTTE.x+180, y:BUTTE.y+85, az:925, el:-60, sweep:[-2350,3220]}
+  {x:0, y:0, az:1100, el:-35, sweep:[-500,3320]},
+  {x:KNOLL.x+45, y:KNOLL.y-35, az:2110, el:-30, sweep:[-680,5700]},
+  // Stand just inside the northeast rim so the summit does not obscure the valley.
+  {x:BUTTE.x+181, y:BUTTE.y+136, az:925, el:-60, sweep:[-2350,3220]}
 ].map((p,id) => ({...p, id, dz:id ? H_OBS - (groundXY(p.x,p.y)+2) : 0}));
 
 export const camera = () => appState.target?.terrainOnly ? sites[appState.target.site] : sites[0];

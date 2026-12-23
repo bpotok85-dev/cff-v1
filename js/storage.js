@@ -12,6 +12,7 @@ appState.prog = { locationVersion: 2, rangeVersion: 2, rangeStage: 0, passed: {}
       rangeVersion: 2,
       rangeStage: p.rangeVersion === 2 ? ([1,2,3,4,5].includes(p.rangeStage) ? p.rangeStage : 0)
         : ([1,2,3].includes(p.rangeStage) ? p.rangeStage + 2 : 0),
+      rangeCorrect: [1,2].includes(p.rangeCorrect) && p.rangeVersion === 2 && p.rangeStage === 2 ? p.rangeCorrect : 0,
       practiceDone: Array.isArray(p.practiceDone) ? [...new Set(p.practiceDone.filter(x => typeof x === 'string'))] : [],
       locationsDone: Array.isArray(p.locationsDone) ? [...new Set(p.locationsDone.filter(id => [0,1,2].includes(id)))].slice(0,2) : [],
       currentSite: p.currentSite,

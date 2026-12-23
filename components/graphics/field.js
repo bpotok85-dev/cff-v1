@@ -3,7 +3,10 @@ import { lru } from './cache.js';
 
 // Field Collection v2 light exports share four packed buffers across all materials.
 // Keep the same ground origin, metres and orthographic projection as drawVehicle.
-const names = {t72:'basalt',bmp2:'shale',btr80:'dolomite',ural:'drumlin',inf:'section-lead',walker:'courier'};
+const people = {inf:'section-lead',walker:'courier',driver:'crew-driver',radio:'signaller',
+  scout:'pathfinder',stores:'storekeeper-field',rest:'off-duty'};
+export const squadModels = Object.keys(people);
+const names = {t72:'basalt',bmp2:'shale',btr80:'dolomite',ural:'drumlin',...people};
 const models = new Map(), pictures = lru(48);
 const classic = new URLSearchParams(location.search).get('art') === 'classic';
 
@@ -80,7 +83,7 @@ function render({p,n,colors,indices},psi,del,haze,scale) {
 export function drawField(ctx,type,x,y,pm,psi,del,haze) {
   const model=models.get(type);
   if (!model) return false;
-  const key=[type,psi,del,haze].join('|'), scale=type==='inf'||type==='walker'?96:40;
+  const key=[type,psi,del,haze].join('|'), scale=Object.hasOwn(people,type)?96:40;
   const pic=pictures.get(key) || pictures.set(key,render(model,psi,del,haze,scale));
   const ratio=pm/scale;
   ctx.save();

@@ -1,5 +1,11 @@
 # Development handoff
 
+Moved the 2.1 butte site to the northeast rim. Verified the valley is visible with matching before/after captures. Module checks and desktop/mobile browser runs passed. Next review the local preview before publishing.
+
+Stage 1.3 now stores rangeCorrect until three successes. Stages 1.1–1.3 and 2.1 have progress bars. Level 5 shows its streak count. Stage 2.1 accepts 250 m. Desktop/mobile browser runs passed, including a miss and reload after partial progress. Verified north and mast centering from all three locations in both views at 1920 px. Next review touch panning.
+
+Level 1 uses seven individual poses, automatic correct-answer transitions in 1.1, half-mil reference spans in 1.2 and explicit FAIL feedback in 1.3. Desktop and mobile browser tests passed. Checked the 20-mil reference at 390 px wide (320 visible pixels at true scale). Next review the additional model downloads on a phone.
+
 Local Field Collection v2 trial uses the supplied six light GLBs (18.4 MB) and a bounded pose cache in components/graphics/field.js. Use ?art=classic for the original rendering. Original prone and trench poses remain. Module checks, 1280 and 520 browser tests, five graphics viewport checks and a 360-scene run passed. Review initial download cost on a real phone before publishing.
 
 Stage 2.1 uses site-specific horizontal sweeps with viewport margins and continuous bearings across north. Browser checks passed at 1280 and 520 for both optics and restored 2.2 limits. Reviewed six endpoints visually. Next review on a touch device.

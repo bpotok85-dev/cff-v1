@@ -1,5 +1,6 @@
 import { appState } from '../js/session.js';
 import { GM, GZD, MIL, SQ, fmtAz, gridToXY, magOf, xyToGrid, xyToPolar } from '../js/core.js';
+import { showParts } from '../js/stages.js';
 import { camera, sites } from '../js/terrain-views.js';
 import { saveProg } from '../js/storage.js';
 import { setView } from '../components/viewport.js';
@@ -16,22 +17,23 @@ $('checkPosition').addEventListener('click', () => {
   const site = camera(), done = appState.prog.locationsDone ||= [];
   const part = '2.1' + 'ABC'[done.length];
   const error = Math.hypot(appState.opPlot.x-site.x, appState.opPlot.y-site.y);
-  const ok = error <= 100;
+  const ok = error <= 250;
   if (ok) done.push(site.id);
+  showParts($('terrainProgress'),'Stage '+part+' · Locations',done.length,sites.length);
   const complete = done.length === sites.length;
   const summary = part + ' · ' + Math.round(error) + ' m off';
-  (appState.prog.locationReview ||= []).push({stage:0, summary, notes:ok ? [] : ['Outside the 100 m limit.']});
+  (appState.prog.locationReview ||= []).push({stage:0, summary, notes:ok ? [] : ['Outside the 250 m limit.']});
   const dialog = $('positionResult');
   dialog.dataset.passed = String(ok);
   $('positionTitle').textContent = complete ? 'Stage 2.1 Passed' : 'Location ' + part + (ok ? ' Passed' : ' Failed');
   $('positionTitle').className = ok ? 'ok' : 'bad';
   $('positionDetail').textContent = ok
     ? done.length + '/3 Locations Complete. ' + (complete ? 'Stage 2.2 starts at the original position.' : 'Find the next location.')
-    : 'Your marker was outside the 100 m limit. Move it on the map and check again.';
+    : 'Your marker was outside the 250 m limit. Move it on the map and check again.';
   $('positionNext').textContent = complete ? 'Continue To Stage 2.2' : ok ? 'Next Location' : 'Try Again';
   dialog.showModal();
   if (!ok) {
-    $('positionFeedback').textContent = 'Outside 100 m. Move your marker and retry.';
+    $('positionFeedback').textContent = 'Outside 250 m. Move your marker and retry.';
     $('checkPosition').disabled = true;
     saveProg();
     return;
