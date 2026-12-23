@@ -44,6 +44,10 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
 canvas{display:block;width:100%;cursor:grab}
 canvas.dragging{cursor:grabbing}
 canvas.map{cursor:crosshair}
+.viewport.mapExpanded{position:fixed;inset:0;z-index:1000;border:0}
+body:has(.mapExpanded){overflow:hidden}
+#mapDisplay{position:absolute;right:10px;bottom:54px;display:flex;gap:4px;background:var(--bg);padding:3px}
+#mapDisplay button{padding:5px 9px;min-width:30px}
 .sizecard{display:none}                        /* reference cards live in the battleboard, never over the optic */
 
 /* Notice strip below the optic (never covers the view) */

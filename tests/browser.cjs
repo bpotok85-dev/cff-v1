@@ -90,6 +90,25 @@ async function check(browser,width,route,expected) {
     if (!compareOnly) {
       await page.locator('#vMap').click();
       assert.equal(await page.locator('#pbA').isVisible(),n>=6);
+      assert.equal(await page.isVisible('#mapTools'),n>=6);
+      if (n===4) {
+        await page.click('#mapExpand');
+        const box = await page.locator('#scene').boundingBox();
+        assert.equal(box.width,width);
+        assert.equal(box.height,900);
+        const scale = () => page.evaluate(async () => (await import('./js/state.js')).mapView.mpp);
+        const filled = await scale();
+        await page.click('#mapFit');
+        assert.ok(await scale() > filled);
+        await page.click('#mapFill');
+        assert.equal(await scale(),filled);
+        await page.click('#mapIn');
+        assert.ok(await scale() < filled);
+        await page.click('#mapFill');
+        await page.keyboard.press('Escape');
+        assert.ok((await page.locator('#scene').boundingBox()).height < 900);
+        assert.equal(await page.getAttribute('#mapExpand','aria-pressed'),'false');
+      }
       const binocular = page.getByRole('button',{name:'Binocular',exact:true});
       await binocular.click();
       assert.equal(await binocular.getAttribute('aria-pressed'),'true');
@@ -176,6 +195,17 @@ async function check(browser,width,route,expected) {
       assert.equal(await page.isVisible('#effectsStandard'),stage===1);
       assert.equal(await page.innerText('#effectsCall'),'50 m off (30 m right, 40 m short)');
       assert.ok(await page.locator('#effectsPlot svg').isVisible());
+      if (stage===1 && pass) {
+        assert.equal(await page.innerText('#effectsReview button'),'Continue To Stage 4.2');
+        if (width===520) await page.keyboard.press('Escape');
+        else await page.click('#effectsReview button');
+        await page.waitForSelector('#levelIntro[open]',{timeout:4000});
+        assert.match(await page.innerText('#introStage'),/Stage 4\.2/);
+        await page.reload();
+        assert.match(await polar.textContent(), /Stage 1\/2/i);
+        await polar.click();
+        continue;
+      }
       await page.click('#effectsReview button');
       assert.equal(await page.locator('#effectsReview').isVisible(),false);
       assert.equal(await page.evaluate(async ()=>(await import('./js/session.js')).appState.mission.phase),'ffe');
@@ -189,11 +219,7 @@ async function check(browser,width,route,expected) {
       const next = page.locator('#reviewContinue');
       assert.equal(await next.innerText(), !pass ? 'Retry Stage' : stage===1 ? 'Continue To Stage 4.2' : 'View Level Debrief');
       await next.click();
-      if (stage===1 && pass) {
-        await page.reload();
-        assert.match(await polar.textContent(), /Stage 1\/2/i);
-        await polar.click();
-      }
+
     }
     assert.equal(await page.locator('#debriefTitle').textContent(),'Level 4 passed');
     assert.ok(await page.evaluate(()=>window.__cffTest().prog.passed[4]));

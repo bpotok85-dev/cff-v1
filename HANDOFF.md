@@ -1,5 +1,7 @@
 # Development handoff
 
+Stage 4.1 review dismissal now saves the pass and starts 4.2. Desktop and mobile checks cover button and Escape dismissal, reload, map expansion and panel visibility. Review tests simulate the completed volley.
+
 Graphics integrated locally from the December 22 archive on top of 02defe0. The local backup branch is backup/pre-graphics-02defe0. See GRAPHICS_HANDOFF.md for checks and timings. Review the local preview before publishing.
 
 Browser tests check Stage 4.1 distances of 750–1,500 m and Stage 4.2 distances of 500–3,500 m.

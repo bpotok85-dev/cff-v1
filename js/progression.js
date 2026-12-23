@@ -35,6 +35,7 @@ function levelResult(ok, why) {
   if ((staged(n) ? finalStage : s >= NEED) && !appState.prog.passed[n]) { appState.prog.passed[n] = { at: Date.now(), diff: level() }; passedNow = true; }
   if (finalStage) showDebrief(n, n >= 3 && !$('aarCard').hidden);
   saveProg(); renderLevelBar(); renderLevelList();
+  if (stageDone && n === 4 && stage === 0 && appState.mission?.effectsReviewed) return startLevel(4);
   if (finalStage && n < 3) return;
   // Keep the verdict on screen in the after-action review, not only in the toast that times out.
   const aar = $('aar');

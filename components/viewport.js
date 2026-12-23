@@ -14,13 +14,15 @@ function setCanvasScale(c) {
 function resize() {
   const width = canvas.getBoundingClientRect().width;
   if (!width) return; // hidden on the home page
-  const height = Math.round(Math.max(300, Math.min(width * 0.6, window.innerHeight * 0.72)));
+  const height = vp.classList.contains('mapExpanded') ? vp.clientHeight : Math.round(Math.max(300, Math.min(width * 0.6, window.innerHeight * 0.72)));
   const ratio = window.devicePixelRatio || 1;
   if (width === appState.cssW && height === appState.cssH && ratio === appState.dpr && canvas.style.height) return;
   appState.cssW = width; appState.cssH = height; appState.dpr = ratio;
   canvas.style.height = appState.cssH + 'px';
   canvas.width = Math.round(appState.cssW * appState.dpr);
   canvas.height = Math.round(appState.cssH * appState.dpr);
+  if (mapView.layout !== 'manual') mapView.fitted = false;
+  if (view.map && !mapView.fitted) fitMap(mapView.layout !== 'fit');
   appState.staticKey = ''; requestDraw();
 }
 // Resize on the next frame using the latest layout, including height and density changes.
@@ -48,7 +50,7 @@ canvas.addEventListener('pointermove', e => {
   if (view.map && e.pointerType === 'mouse') { appState.mapHover = screenToWorld(e); requestDraw(); }
   if (!drag) return;
   if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 4) drag.moved = true;
-  if (view.map) { if (drag.moved) { mapView.cx -= (e.clientX - drag.x) * mapView.mpp; mapView.cy += (e.clientY - drag.y) * mapView.mpp; clampMap(); requestDraw(); } }
+  if (view.map) { if (drag.moved) { mapView.layout = 'manual'; mapView.cx -= (e.clientX - drag.x) * mapView.mpp; mapView.cy += (e.clientY - drag.y) * mapView.mpp; clampMap(); requestDraw(); } }
   else { const s = scale(); pan(-(e.clientX - drag.x) / s, (e.clientY - drag.y) / s); }
   drag.x = e.clientX; drag.y = e.clientY;
 });
@@ -81,14 +83,38 @@ canvas.addEventListener('dblclick', e => {
 });
 function setView(kind) {
   view.bino = kind === 'bino'; view.map = kind === 'map';
-  if (view.map && !mapView.fitted) fitMap();
+  if (view.map && !mapView.fitted) fitMap(mapView.layout !== 'fit');
   if (!view.map) appState.mapHover = null;
   canvas.classList.toggle('map', view.map);
-  $('mapTools').hidden = !view.map; $('plotBar').hidden = !view.map; syncOverlay();
+  const simple = appState.course?.n <= 5;
+  $('clearPoint').hidden = !simple;
+  $('mapTools').hidden = !view.map || simple; $('plotBar').hidden = !view.map; syncOverlay();
   syncViewButtons(); requestDraw();
 }
 const setBino = on => setView(on ? 'bino' : 'eye');
+function expandMap(on) {
+  vp.classList.toggle('mapExpanded', on);
+  $('mapExpand').setAttribute('aria-pressed', String(on));
+  $('mapExpand').textContent = on ? 'Exit Full Window' : 'Full Window';
+  resize();
+}
+$('mapExpand').addEventListener('click', () => expandMap(!vp.classList.contains('mapExpanded')));
+$('mapFit').addEventListener('click', () => { fitMap(false); requestDraw(); });
+$('mapFill').addEventListener('click', () => { fitMap(true); requestDraw(); });
+$('mapIn').addEventListener('click', () => zoomMap(0.8));
+$('mapOut').addEventListener('click', () => zoomMap(1.25));
+$('clearPoint').addEventListener('click', () => {
+  appState.tgtPlot = null;
+  $('pbMsg').hidden = true;
+  updatePlotReadouts();
+  requestDraw();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && vp.classList.contains('mapExpanded') && !document.querySelector('dialog[open]')) expandMap(false);
+});
 function syncViewButtons() {
+  $('mapDisplay').hidden = !view.map;
+  if (!view.map && vp.classList.contains('mapExpanded')) expandMap(false);
   ui.vEye.setAttribute('aria-pressed', String(!view.bino && !view.map));
   ui.vBino.setAttribute('aria-pressed', String(view.bino));
   ui.vMap.setAttribute('aria-pressed', String(view.map));

@@ -1,4 +1,5 @@
 import { meetsStage41Standard } from '../levels/level-4.js';
+import { finish } from '../js/completion.js';
 import { plotSVG } from './review.js';
 import { appState } from '../js/session.js';
 import { TYPES, otOffsets, xyToPolar } from '../js/core.js';
@@ -65,8 +66,17 @@ function showEffectsReview(m, target) {
   $('effectsSummary').textContent = summary;
   const standard = $('effectsStandard');
   standard.hidden = !!appState.prog.polarStage;
-  standard.textContent = meetsStage41Standard(m)
-    ? 'Stage 4.1 standard met. Finish the mission to advance.'
+  const advance = !standard.hidden && meetsStage41Standard(m);
+  const dialog = $('effectsReview');
+  dialog.querySelector('button').textContent = advance ? 'Continue To Stage 4.2' : 'Continue';
+  dialog.addEventListener('close', () => {
+    if (advance && appState.mission === m && appState.course?.pending && m.phase === 'ffe') {
+      m.effectsReviewed = true;
+      finish(true);
+    }
+  }, { once: true });
+  standard.textContent = advance
+    ? 'Stage 4.1 passed. Close this review to start Stage 4.2.'
     : 'Stage 4.1 standard not met. At least 1 of 12 rounds must land within 50 m.';
   const {inside, n, where} = m.sheaf;
   $('effectsCount').textContent = `${inside} of ${n}`;

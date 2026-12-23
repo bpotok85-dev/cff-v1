@@ -65,14 +65,25 @@ function buildMap() {
   }
   return cv;
 }
-function fitMap() { mapView.mpp = Math.max(8600 / appState.cssW, 7200 / appState.cssH); mapView.cx = 2100; mapView.cy = 0; mapView.fitted = true; }
+function fitMap(fill = true) {
+  const widthScale = (MAP.X1 - MAP.X0) / appState.cssW;
+  const heightScale = (MAP.Y1 - MAP.Y0) / Math.max(1, appState.cssH - MARGIN_H);
+  mapView.mpp = fill ? Math.min(widthScale, heightScale) : Math.max(widthScale, heightScale);
+  const center = (MAP.X0 + MAP.X1) / 2;
+  // Leave the origin visible when a portrait window crops the sides.
+  mapView.cx = fill ? Math.min(center, appState.cssW * mapView.mpp * 0.35) : center;
+  mapView.cy = -MARGIN_H * mapView.mpp / 2;
+  mapView.fitted = true;
+  mapView.layout = fill ? 'fill' : 'fit';
+}
 function clampMap() { mapView.cx = clamp(mapView.cx, MAP.X0, MAP.X1); mapView.cy = clamp(mapView.cy, MAP.Y0, MAP.Y1); }
 function screenToWorld(e) {
   const r = canvas.getBoundingClientRect();
   return { x: mapView.cx + (e.clientX - r.left - appState.cssW / 2) * mapView.mpp, y: mapView.cy - (e.clientY - r.top - appState.cssH / 2) * mapView.mpp };
 }
 function zoomMap(f, about) {
-  const a = about || { x: mapView.cx, y: mapView.cy }, nm = clamp(mapView.mpp * f, 1.2, 25), r = nm / mapView.mpp;
+  mapView.layout = 'manual';
+  const a = about || { x: mapView.cx, y: mapView.cy }, nm = clamp(mapView.mpp * f, 1.2, Math.max(25, (MAP.X1 - MAP.X0) / appState.cssW, (MAP.Y1 - MAP.Y0) / Math.max(1, appState.cssH - MARGIN_H))), r = nm / mapView.mpp;
   mapView.cx = a.x + (mapView.cx - a.x) * r; mapView.cy = a.y + (mapView.cy - a.y) * r; mapView.mpp = nm;
   clampMap(); requestDraw();
 }

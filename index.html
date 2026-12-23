@@ -131,7 +131,15 @@
           <button type="button" id="pbB" title="Mark point B at this direction and distance">B</button>
           <button type="button" id="pbC" title="Mark point C (rectangle corner) at this direction and distance">C</button>
           <button type="button" id="pbD" title="Mark point D (rectangle corner) at this direction and distance">D</button>
+          <button type="button" id="clearPoint">Clear Target</button>
           <span class="msg" id="pbMsg" hidden></span>
+        </div>
+        <div id="mapDisplay" hidden role="group" aria-label="Map display">
+          <button type="button" id="mapOut" aria-label="Zoom out">−</button>
+          <button type="button" id="mapIn" aria-label="Zoom in">+</button>
+          <button type="button" id="mapFit">Fit Map</button>
+          <button type="button" id="mapFill">Fill</button>
+          <button type="button" id="mapExpand" aria-pressed="false">Full Window</button>
         </div>
       </div>
       <div class="toast" id="toast" role="status" aria-live="polite" hidden><b id="toastHead"></b><span id="toastText"></span><button type="button" id="toastClose" aria-label="Dismiss">✕</button></div>
