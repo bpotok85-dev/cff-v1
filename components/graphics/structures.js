@@ -59,7 +59,7 @@ const WALLS = [[[172, 151, 119], [206, 188, 155]], [[196, 184, 160], [220, 210, 
 function drawBuilding(c, b, X, Y, s) {
   const cr = Math.cos(b.rot), sr = Math.sin(b.rot), hw = b.w / 2, hd = b.d / 2, ht = hazeT(b.R), pm = s * radToMil(1 / b.R) * c.getTransform().a;
   const loc = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([u, v]) => [b.x + u * cr - v * sr, b.y + u * sr + v * cr]);
-  const id = Math.round(b.x * 10) * 31 + Math.round(b.y * 10), pick = WALLS[Math.min(3, hash(id, 1, 9) * 5 | 0)], ruin = b.h < 2.85;
+  const id = Math.round((b.worldX ?? b.x) * 10) * 31 + Math.round((b.worldY ?? b.y) * 10), pick = WALLS[Math.min(3, hash(id, 1, 9) * 5 | 0)], ruin = b.h < 2.85;
   const z0 = b.g - 0.5, z1 = b.g + b.h, base = mix(pick[0], pick[1], b.tone), tint = (k, d = 0) => rgb(mix(mix(base.map(v => v * k), [184, 158, 120], d), HAZE, ht));
   // shadow: a wide soft edge, then the core, on the side away from the sun
   for (const [k, a] of [[1.25, 0.2], [1, 0.42]]) fillPoly(c, loc.map(([x, y]) => projW(b.x + (x - b.x) * k + 3, b.y + (y - b.y) * k - 2, b.g, X, Y)), rgb(mix([62, 51, 38], HAZE, ht), a));
@@ -130,7 +130,7 @@ function drawPole(c, P, next, X, Y, s) {
   }
 }
 function drawLandmark(c, L, q, X, Y, s) {
-  const g = groundXY(L.x, L.y), pm = s * radToMil(1 / q.R), x = X(q.az), y0 = Y(elOf(g, q.R)), ht = hazeT(q.R);
+  const g = L.g ?? groundXY(L.x, L.y), pm = s * radToMil(1 / q.R), x = X(q.az), y0 = Y(elOf(g, q.R)), ht = hazeT(q.R);
   if (L.id === 'mast') {
     const top = Y(elOf(g + L.h, q.R)), n = 9, w = Math.max(1, 0.8 * pm), at = k => y0 + (top - y0) * k, lattice = w > 2.4;
     strokeLines(c, [[x - 14 * pm, y0, x, at(0.75)], [x + 14 * pm, y0, x, at(0.75)], [x - 9 * pm, y0, x, at(0.4)], [x + 9 * pm, y0, x, at(0.4)]], rgb(mix([110, 110, 105], HAZE, ht), 0.5), 0.6);   // guy wires

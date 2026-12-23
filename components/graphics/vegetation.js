@@ -118,7 +118,7 @@ function drawItem(c, it, X, Y, s) {
   c.drawImage(cv, x - L * w, y - UP * h, (L + RT) * w, (UP + DN) * h);
 }
 function pictureOf(it, dev) {                                                // dev: width in device pixels
-  const ht = hazeT(it.R), size = dev <= 14 ? 0 : dev <= 40 ? 1 : dev <= 130 ? 2 : 3, shape = Math.floor(it.x * 7.31 + it.y * 3.17) % SHAPES;
+  const ht = hazeT(it.R), size = dev <= 14 ? 0 : dev <= 40 ? 1 : dev <= 130 ? 2 : 3, shape = Math.floor((it.worldX ?? it.x) * 7.31 + (it.worldY ?? it.y) * 3.17) % SHAPES;
   return stamp(it.rock, (shape + SHAPES) % SHAPES, Math.min(TONES - 1, it.tone * TONES | 0), Math.min(HAZES - 1, Math.round(ht / 0.42 * HAZES)), size, it.rock ? 0.5 : 0.72);
 }
 // Draw the pictures the binocular view will need while the home page is showing.

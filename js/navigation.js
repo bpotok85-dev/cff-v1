@@ -1,13 +1,13 @@
 import { appState } from './session.js';
 import { posrepPend, posreps, xyToGrid } from './core.js';
-import { $, TRUE_OP, ui, view } from './state.js';
+import { $, TRUE_OP, mapView, ui, view } from './state.js';
 import { newTarget } from './targets.js';
-import { stageCounts, stageOf, staged } from './stages.js';
+import { developerRow, stageKey, stageCounts, stageOf, staged } from './stages.js';
 import { setZoom } from '../components/viewport.js';
 import { corrCardHTML, syncOverlay } from '../components/reference.js';
 import { syncInputMode } from '../components/settings.js';
 import { LEVELS } from '../levels/index.js';
-import { saveProg } from './storage.js';
+import { resetDeveloperRun, setDeveloperMode } from './storage.js';
 import { renderLevelList, showList, unlocked } from './progression.js';
 import { selectTab } from '../components/tabs.js';
 import { stopMission } from './mission.js';
@@ -19,6 +19,7 @@ function setMode(m) {
   appState.mode = m;
   const showPointButtons = appState.course?.n === 6 || appState.course?.n === 7;
   for (const id of ['pbA', 'pbB', 'pbC', 'pbD']) $(id).hidden = !showPointButtons;
+  $('main').classList.remove('pickerOnly');
   $('home').hidden = true; $('main').hidden = false; $('mHome').setAttribute('aria-pressed', 'false');
   $('mLevels').setAttribute('aria-pressed', String(appState.top === 'levels'));
   $('mFree').setAttribute('aria-pressed', String(appState.top === 'free'));
@@ -58,9 +59,24 @@ function presetPosrep(k) { posreps[k] = { x: 0, y: 0, grid: xyToGrid(0, 0).repla
 // Leaving the current activity (home, another level, free play): switching is not a skip, free-play timers stop,
 // and the mission and all its timers end. Every navigation goes through here before the next activity starts.
 function endActivity() {
+  if (appState.course?.previousMap) {
+    Object.assign(mapView,appState.course.previousMap);
+    appState.opPlot = TRUE_OP();
+    appState.target = null;
+  }
   if (appState.course?.n === 3 && appState.course.previousZoom) setZoom(appState.course.previousZoom);
   if (appState.course) appState.course.pending = false;
   clearFreeTimers(); stopMission();
+}
+export function selectLevel(e) {
+  const b = e.target.closest('button[data-lv],button[data-jump]');
+  if (!b || b.disabled) return;
+  const n = Number(b.dataset.lv || b.dataset.jump);
+  if (appState.prog.all) {
+    resetDeveloperRun();
+    if (staged(n)) appState.prog[stageKey(n)] = Number(b.dataset.stage || 0);
+  }
+  startLevel(n);
 }
 function startLevel(n) {
   if (!unlocked(n)) return;
@@ -71,12 +87,13 @@ function startLevel(n) {
   showList(false); renderLevelList();
   setMode(LEVELS[n - 1].mode);
   if (staged(n)) {
+    $('terrainIntro').hidden = n !== 2 || stageOf(2) !== 0;
     if (n === 1) $('rangeIntro').textContent = [
       'Choose the model you see from Target type, then select Check Answer. Missed models return later.',
       'Read the highlighted edge of each reference shape in Binocular view. Enter its span in mils and select Check Reading.'
     ][stageOf(1)] || 'Select the target type and dimension. Enter your mil reading and estimated range, then select Check Estimate.';
     $('introTitle').textContent = `Level ${n} · ${LEVELS[n - 1].name}`;
-    $('introStage').textContent = `Stage ${n}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;
+    $('introStage').textContent = appState.prog.all ? 'Stage ' + n + '.' + (stageOf(n)+1) + ' · Developer Mode' : `Stage ${n}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;
     for (const section of $('levelIntro').querySelectorAll('div')) section.hidden = section.id !== 'intro' + n;
     if (n === 4) $('polarIntro').textContent = stageOf(n) === 0
       ? 'Finish the mission with at least 1 of 12 rounds within 50 m in the latest volley. Other feedback does not affect this stage.'
@@ -86,6 +103,7 @@ function startLevel(n) {
 }
 function enterLevels() {
   if (appState.course) { showList(true); return; }
+  if (appState.prog.all) { $('main').classList.add('pickerOnly'); appState.top = 'levels'; $('home').hidden = true; $('main').hidden = false; $('mHome').setAttribute('aria-pressed','false'); $('mLevels').setAttribute('aria-pressed','true'); showList(true); return; }
   startLevel(nextLevel()); showList(!$('levelIntro').open);
 }
 const newScore = () => ({ engaged: 0, sup: 0, neut: 0, des: 0, missed: 0, rounds: 0, shotSum: 0, shotN: 0, errors: 0 });
@@ -105,10 +123,21 @@ function renderHome() {
   const ol = $('hLadder'); ol.innerHTML = '';
   for (const L of homeLevels) {
     const open = unlocked(L.n), P = appState.prog.passed[L.n], li = document.createElement('li');
+    if (appState.prog.all) {
+      li.className = 'devRow';
+      li.innerHTML = developerRow(L);
+      ol.appendChild(li);
+      continue;
+    }
     const progress = staged(L.n) ? ` · Stage ${stageOf(L.n)}/${stageCounts[L.n]} complete` : '';
     const st = P ? '<span class="st ok">Complete</span>' : open ? `<span class="st">In progress${progress}</span>` : '<span class="st">Locked</span>';
     li.innerHTML = `<button type="button" data-lv="${L.n}" ${open ? '' : 'disabled'}><span class="num">${L.n}</span><span class="nm">${L.name}</span>${st}</button>`;
     ol.appendChild(li);
+  }
+  $('hContinue').hidden = $('homeRules').hidden = appState.prog.all;
+  if (appState.prog.all) {
+    $('homeProgress').textContent = 'Developer Mode · Select A Stage';
+    return;
   }
   const completed = homeLevels.filter(L => appState.prog.passed[L.n]).length;
   $('homeProgress').textContent = `${completed} of ${homeLevels.length} levels completed`;
@@ -117,18 +146,19 @@ function renderHome() {
 }
 function showHome() {
   endActivity();
+  $('main').classList.remove('pickerOnly');
   appState.top = 'home'; appState.course = null; appState.free = null;
   $('main').hidden = true; $('home').hidden = false; $('levelsCard').hidden = true;
   ['mLevels', 'mFree'].forEach(id => $(id).setAttribute('aria-pressed', 'false')); $('mHome').setAttribute('aria-pressed', 'true');
   $('stepLabel').textContent = '';
   renderHome(); window.scrollTo(0, 0);
 }
-$('hLadder').addEventListener('click', e => { const b = e.target.closest('button[data-lv]'); if (b && !b.disabled) startLevel(+b.dataset.lv); });
+$('hLadder').addEventListener('click', selectLevel);
 $('hContinue').addEventListener('click', () => startLevel(nextLevel()));
 $('hFree').addEventListener('click', enterFree);
 $('mHome').addEventListener('click', showHome);
 // Developer toggle: every level open, and the self-checks tab shown in the battleboard. Progress is kept as it is.
 $('devAll').checked = !!appState.prog.all;
-$('devAll').addEventListener('change', () => { appState.prog.all = $('devAll').checked; saveProg(); renderHome(); renderLevelList(); });
+$('devAll').addEventListener('change', () => { setDeveloperMode($('devAll').checked); renderHome(); renderLevelList(); });
 
 export { clearFreeTimers, enterFree, enterLevels, newScore, presetPosrep, radioMode, showHome, startLevel };

@@ -2,6 +2,7 @@ import { appState } from '../js/session.js';
 import { TYPES } from '../js/core.js';
 import { MODELS, MODEL_BOUNDS } from '../js/models.js';
 import { $, ui } from '../js/state.js';
+import { drawField, fieldReady } from './graphics/field.js';
 import { drawMan, drawVehicle } from './canvas.js';
 
 /* ---------- Known-size card ---------- */
@@ -16,6 +17,7 @@ function drawThumbs() {
   document.querySelectorAll('canvas[data-thumb]').forEach(cv => {
     const k = cv.dataset.thumb, c = cv.getContext('2d'), W = cv.width, H = cv.height;
     c.clearRect(0, 0, W, H);
+    if (drawField(c,k,W/2,H-4,k==='inf'?21:12,0,0.03,0)) return;
     if (k === 'inf') { const pm = (H - 6) / 1.8; for (let i = 0; i < 3; i++) drawMan(c, W * 0.3 + i * W * 0.2, H - 3, pm, false, '#cdc6ac'); return; }
     const b = MODEL_BOUNDS[k], pm = Math.min((W - 8) / (b.x1 - b.x0), (H - 6) / b.y1);
     drawVehicle(c, MODELS[k], 4 - b.x0 * pm, H - 3, pm, 0, 0.06, 0, [205, 198, 172]);
@@ -64,5 +66,6 @@ $('sizeOverlay').innerHTML = '<button type="button" class="szclose" id="szClose"
 $('szClose').addEventListener('click', () => { ui.sizeTog.checked = false; ui.sizeTog.dispatchEvent(new Event('change')); });
 $('sizeAside').innerHTML = sizeCardHTML();
 drawThumbs();
+fieldReady.then(drawThumbs);
 
 export { corrCardHTML, syncOverlay };

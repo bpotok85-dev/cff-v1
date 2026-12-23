@@ -1,9 +1,9 @@
 import { appState } from './session.js';
 import { $, level } from './state.js';
-import { stageCounts, stageKey, stageOf, staged } from './stages.js';
-import { newScore, startLevel } from './navigation.js';
+import { developerRow, stageCounts, stageKey, stageOf, staged } from './stages.js';
+import { selectLevel, newScore, startLevel } from './navigation.js';
 import { LEVELS } from '../levels/index.js';
-import { NEED, saveProg } from './storage.js';
+import { resetProgress, NEED, saveProg } from './storage.js';
 import { openStageReview, showDebrief } from '../components/popups.js';
 import { notify } from '../components/feedback.js';
 
@@ -84,17 +84,25 @@ $('levelBar').addEventListener('click', e => {
   if (b.dataset.act === 'freeReset') { appState.free.score = newScore(); renderLevelBar(); }
 });
 function renderLevelList() {
+  $('levelsCard').querySelector('.hint').hidden = appState.prog.all;
+  $('lvReset').hidden = appState.prog.all;
   const ol = $('lvList'); ol.innerHTML = '';
   for (const L of LEVELS) {
     const li = document.createElement('li'), open = unlocked(L.n), P = appState.prog.passed[L.n];
     li.className = (open ? '' : 'locked') + (appState.course && appState.course.n === L.n ? ' cur' : '');
+    if (appState.prog.all) {
+      li.classList.add('devRow');
+      li.innerHTML = developerRow(L);
+      ol.appendChild(li);
+      continue;
+    }
     const st = P ? `<span class="st ok">Passed · ${DIFF[P.diff] || P.diff}</span>` : open && staged(L.n) ? `<span class="st">${stageOf(L.n)} of ${stageCounts[L.n]} stages completed</span>` : open ? `<span class="st">Best streak ${appState.prog.best[L.n] || 0} of ${NEED}</span>` : `<span class="st">Locked · pass Level ${L.n - 1}</span>`;
     li.innerHTML = `<span class="num">${L.n}</span><span class="nm">${L.name}${staged(L.n) && !P ? ` · Stage ${L.n}.${stageOf(L.n) + 1}` : ''}${st}</span><button type="button" data-lv="${L.n}" ${open ? '' : 'disabled'}>${appState.course && appState.course.n === L.n ? 'Restart' : 'Start'}</button><span class="rl">${L.rule}</span>`;
     ol.appendChild(li);
   }
 }
-$('lvList').addEventListener('click', e => { const b = e.target.closest('button[data-lv]'); if (b && !b.disabled) startLevel(+b.dataset.lv); });
-$('lvReset').addEventListener('click', () => { appState.prog = { v: 2, rangeVersion: 2, rangeStage: 0, passed: {}, best: {}, streak: {}, all: appState.prog.all }; saveProg(); startLevel(1); });
+$('lvList').addEventListener('click', selectLevel);
+$('lvReset').addEventListener('click', () => { resetProgress(); startLevel(1); });
 function showList(on) { $('levelsCard').hidden = !on || appState.top !== 'levels'; if (on) renderLevelList(); }
 
 export { levelResult, renderLevelBar, renderLevelList, showList, unlocked };

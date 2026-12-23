@@ -176,7 +176,7 @@ function drawMap(c, W, H) {
     c.fillStyle = col; c.beginPath(); c.arc(x, y + 1, 2, 0, Math.PI * 2); c.fill();
     label(txt, x, y + 17, '600 11px "IBM Plex Sans Condensed", sans-serif', col, 'center');
   };
-  if ((appState.mode === 'drill' || appState.mode === 'loc' || done) && (!appState.opPlot || Math.hypot(appState.opPlot.x, appState.opPlot.y) > 20)) opSym(SX(0), SY(0), '#1d3f73', done ? `${OBS_CS} OP (true)` : `${OBS_CS} OP`);
+  if (!appState.target?.terrainOnly && (appState.mode === 'drill' || appState.mode === 'loc' || done) && (!appState.opPlot || Math.hypot(appState.opPlot.x, appState.opPlot.y) > 20)) opSym(SX(0), SY(0), '#1d3f73', done ? `${OBS_CS} OP (true)` : `${OBS_CS} OP`);
   if (done && appState.posrep) opSym(SX(appState.posrep.x), SY(appState.posrep.y), '#5a5850', 'REPORTED');
   // ground truth after the mission
   if (done) {
@@ -208,7 +208,7 @@ function drawMap(c, W, H) {
     for (let i = 1; i < 10; i++) { const L = i === 5 ? 9 : 5, x = SX(e0 + i * 10), y = SY(n0 + i * 10); c.moveTo(x, SY(n0)); c.lineTo(x, SY(n0) - L); c.moveTo(SX(e0), y); c.lineTo(SX(e0) + L, y); }
     c.stroke();
   };
-  if (appState.opPlot) { roamer(appState.opPlot); opSym(SX(appState.opPlot.x), SY(appState.opPlot.y), '#6a2a86', Math.hypot(appState.opPlot.x, appState.opPlot.y) <= 20 ? `MY OP · ${OBS_CS}` : 'MY OP'); }
+  if (appState.opPlot) { roamer(appState.opPlot); opSym(SX(appState.opPlot.x), SY(appState.opPlot.y), '#6a2a86', appState.target?.terrainOnly ? 'MY MARK' : Math.hypot(appState.opPlot.x, appState.opPlot.y) <= 20 ? `MY OP · ${OBS_CS}` : 'MY OP'); }
   if (appState.tgtPlot) {
     roamer(appState.tgtPlot);
     const X = SX(appState.tgtPlot.x), Y = SY(appState.tgtPlot.y);

@@ -1,6 +1,7 @@
 import { appState } from '../js/session.js';
 import { ALT_BASE, FOV_MILS, GM, GZD, H_OBS, OBS_CS, SQ, apparentWidth, clamp, elOf, fmtAz, milToRad, radToMil, xyToGrid, xyToPolar } from '../js/core.js';
-import { BUILDINGS, HAZE, ITEMS, LANDMARKS, POLES, ROADSEGS, ground, groundXY, hazeT, mix, mulberry32, rgb } from '../js/terrain.js';
+import { camera, nearestBearing, scenery } from '../js/terrain-views.js';
+import { HAZE, ground, groundXY, hazeT, mix, mulberry32, rgb } from '../js/terrain.js';
 import { LIGHT, LIGHT_W, MODELS } from '../js/models.js';
 import { $, PX_PER_MIL_BINO, canvas, ctx, level, scale, sctx, staticCv, ui, view } from '../js/state.js';
 import { hiddenTgt, tgtEls } from '../js/targets.js';
@@ -9,6 +10,7 @@ import { behindGround, clipToGround, drawGround, inView } from './graphics/groun
 import { contactShadow } from './graphics/shadows.js';
 import { drawBuilding, drawLandmark, drawPole, drawRoads, drawTracks } from './graphics/structures.js';
 import { drawItem } from './graphics/vegetation.js';
+import { drawField, fieldReady } from './graphics/field.js';
 import { loadDesert } from './graphics/desert.js';
 import { drawMap } from './map.js';
 import { setCanvasScale } from './viewport.js';
@@ -16,7 +18,11 @@ import { setCanvasScale } from './viewport.js';
 /* ================= Drawing ================= */
 function drawStatic(c, s, W, H) {
   const cx = W / 2, cy = H / 2, azL = view.az - cx / s, azR = view.az + cx / s;
-  const X = a => cx + (a - view.az) * s, Y = e => cy - (e - view.el) * s;
+  const X = appState.target?.terrainOnly
+    ? a => cx + (nearestBearing(a,view.az)-view.az)*s
+    : a => cx + (a-view.az)*s;
+  const Y = e => cy - (e - view.el) * s;
+  const {BUILDINGS, ITEMS, LANDMARKS, POLES, ROADSEGS} = scenery(camera());
   drawGround(c, s, W, H);
   // Marks lying on the ground go down first, then everything standing on it from far to near. Nearer ground hides
   // the parts of an object that are below its crest line.
@@ -26,11 +32,11 @@ function drawStatic(c, s, W, H) {
   if (tgt && tgt.tracks && !hiddenTgt()) for (const sg of tgt.tracks) if (sg.az > azL - 10 && sg.az < azR + 10) {
     const b = bounds(sg); behindGround(c, s, b[0], b[1], sg.R, b[2], b[3], X, Y, () => drawTracks(c, sg, X, Y));
   }
-  for (const it of ITEMS) if (it.az > azL - 4 && it.az < azR + 4 && !nearTarget(it, tgt)) list.push({ R: it.R, k: 1, it });
+  for (const it of ITEMS) if (it.az > azL - 4 && it.az < azR + 4 && (tgt?.terrainOnly || !nearTarget(it, tgt))) list.push({ R: it.R, k: 1, it });
   if (tgt && !hiddenTgt()) for (const el of tgtEls()) list.push({ R: el.R, k: 2, el });
   for (let i = 0; i < POLES.length; i++) { const P = POLES[i]; if (P.az > azL - 15 && P.az < azR + 15) list.push({ R: P.R, k: 6, P, next: POLES[i + 1] }); }
   for (const b of BUILDINGS) if (b.az > azL - 10 && b.az < azR + 10) list.push({ R: b.R, k: 4, b });
-  for (const L of LANDMARKS) if (L.h) { const q = xyToPolar(L.x, L.y); if (q.az > azL - 10 && q.az < azR + 10) list.push({ R: q.R, k: 5, L, q }); }
+  for (const L of LANDMARKS) if (L.h) { const q = L.az == null ? xyToPolar(L.x,L.y) : L; if (q.az > azL - 10 && q.az < azR + 10) list.push({ R: q.R, k: 5, L, q }); }
   list.sort((a, b) => b.R - a.R);
   for (const d of list) {
     const R = d.R, mil = radToMil(1 / R);                          // mil: angle covered by one meter at this range
@@ -45,7 +51,7 @@ function drawStatic(c, s, W, H) {
       const b = d.b, half = (b.w + b.d) / 2 + 4, e = elOf(b.g, R);
       behindGround(c, s, b.az - half * mil, b.az + half * mil, R, e - 1.5 * mil, e + (b.h + 2) * mil, X, Y, () => drawBuilding(c, b, X, Y, s));
     } else if (d.k === 5) {
-      const e = elOf(groundXY(d.L.x, d.L.y), R);
+      const e = elOf(d.L.g ?? groundXY(d.L.x, d.L.y), R);
       behindGround(c, s, d.q.az - 16 * mil, d.q.az + 16 * mil, R, e, e + (d.L.h + 2) * mil, X, Y, () => drawLandmark(c, d.L, d.q, X, Y, s));
     } else {
       const a = d.next ? d.next.az : d.P.az, e = elOf(d.P.g, R);
@@ -82,7 +88,10 @@ function drawElement(c, s, X, Y, el, bodyOnly) {
     const col = rgb(mix([82, 78, 58], HAZE, ht)), prone = t.state !== 'INTACT';
     t.men.forEach((m, i) => { if (t.state === 'NEUTRALIZED' && i % 2) return;
       if (!bodyOnly && pm > 1.5) contactShadow(c, px + (m.dx + (prone ? 0.1 : 0.12)) * pm, py - m.dz * pm * 0.08, (prone ? 1.1 : 0.42) * pm, 0.1 * pm, ht, 0.55);
-      drawMan(c, px + m.dx * pm, py - m.dz * pm * 0.08, pm, prone, col); });
+      const x=px+m.dx*pm, y=py-m.dz*pm*0.08;
+      if (prone || !drawField(c,i%3?'inf':'walker',x,y,pm,(i%5-2)*0.73,0,ht))
+        drawMan(c,x,y,pm,prone,col);
+    });
     return;
   }
   const type = el.type || t.type, del = milToRad(-elOf(el.g, el.R)), hw = apparentWidth(type, el.psi) / 2;
@@ -95,10 +104,12 @@ function drawElement(c, s, X, Y, el, bodyOnly) {
   }
   if (B) {                                                                            // hull down: sits about 0.4 m into a scraped pit
     c.save(); c.beginPath(); c.rect(px - 1e4, py - 1e4, 2e4, 1e4 + 0.12 * pm); c.clip();
-    drawVehicle(c, MODELS[type], px, py + 0.4 * pm, pm, el.psi, del, ht, null);
-    drawRoadWheels(c, type, px, py + 0.4 * pm, pm, el.psi, del, ht);
+    if (!drawField(c,type,px,py+0.4*pm,pm,el.psi,del,ht)) {
+      drawVehicle(c, MODELS[type], px, py + 0.4 * pm, pm, el.psi, del, ht, null);
+      drawRoadWheels(c, type, px, py + 0.4 * pm, pm, el.psi, del, ht);
+    }
     c.restore();
-  } else {
+  } else if (!drawField(c,type,px,py,pm,el.psi,del,ht)) {
     drawVehicle(c, MODELS[type], px, py, pm, el.psi, del, ht, null);
     drawRoadWheels(c, type, px, py, pm, el.psi, del, ht);
   }
@@ -460,7 +471,7 @@ function draw() {
     return;
   }
   if (view.map) { setCanvasScale(ctx); const t0 = performance.now(); drawMap(ctx, W, H); PERF.map++; PERF.mapMs += performance.now() - t0; return; }
-  const key = [view.az.toFixed(3), view.el.toFixed(3), view.bino, view.zoom, W, H, appState.dpr, appState.target && appState.target.az, appState.target && appState.target.psi, appState.target && appState.target.sig, appState.target && appState.target.type, appState.target && appState.target.x].join('|');
+  const key = [camera().id, view.az.toFixed(3), view.el.toFixed(3), view.bino, view.zoom, W, H, appState.dpr, appState.target && appState.target.az, appState.target && appState.target.psi, appState.target && appState.target.sig, appState.target && appState.target.type, appState.target && appState.target.x].join('|');
   if (key !== appState.staticKey) {
     staticCv.width = canvas.width; staticCv.height = canvas.height;
     setCanvasScale(sctx);
@@ -494,7 +505,7 @@ function draw() {
   if (ui.compass.checked) drawCompass(ctx, s, W);
 }
 function drawHud(c, W, H) {
-  const txt = `${OBS_CS} OP · ${GZD} ${SQ} ${xyToGrid(0, 0)} · ALT ${ALT_BASE + H_OBS} m`;
+  const txt = appState.target.terrainOnly ? "POSITION UNKNOWN" : `${OBS_CS} OP · ${GZD} ${SQ} ${xyToGrid(0, 0)} · ALT ${ALT_BASE + H_OBS} m`;
   c.font = '600 11px "IBM Plex Mono", monospace';
   const tw = c.measureText(txt).width + 14, x = W - tw - 8, y = H - (W < 620 && !view.bino ? 48 : 26);
   c.fillStyle = 'rgba(12,14,9,0.8)'; c.fillRect(x, y, tw, 18);
@@ -514,6 +525,7 @@ const PERF = { draw: 0, drawMs: 0, stat: 0, statMs: 0, map: 0, mapMs: 0 };
 function tick() { appState.frame = 0; const t = performance.now(); draw(); PERF.draw++; PERF.drawMs += performance.now() - t; if (needsAnim()) appState.frame = requestAnimationFrame(tick); }
 const requestDraw = () => { if (!appState.frame) appState.frame = requestAnimationFrame(tick); };
 
+fieldReady.then(() => { appState.staticKey = ''; requestDraw(); });
 loadDesert(() => { appState.staticKey = ''; requestDraw(); });
 
 export { PERF, TRACK_WHEELS, burstOcclusion, drawMan, drawVehicle, requestDraw };

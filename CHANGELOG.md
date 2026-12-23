@@ -2,6 +2,20 @@
 
 ## Development
 
+- Added Field Collection v2 vehicle and upright infantry artwork, including reference thumbnails and fallback graphics.
+
+- Expanded Stage 2.1 horizontal panning according to viewpoint and visible field width.
+
+- Stage 2.1 now visits three positions once each in random order, saves successful placements and restores the original position for 2.2.
+
+- Stage 2.1 displays a pass or fail dialog after Check My Location.
+
+- Added homepage loading feedback and a retry button for failed scripts. Start appears once the levels are ready.
+
+- Developer mode now offers direct stage selection on Home and Levels. Practice leaves normal level progress intact.
+
+- Added Terrain Association before the four Level 2 target exercises. Earlier progress and reviews move to the corresponding stage.
+
 - Fixed floating stones in both desert rock piles and added individual contact shadows.
 
 - Added identification and binocular reference checks before the four existing range stages. Progress and previous unlocks carry forward.

@@ -10,4 +10,15 @@ const stageOf = n => appState.prog[stageKey(n)] || 0;
 const STAGE_BANDS = [[500, 1000], [1000, 2000], [2000, 3000], [2000, 3000]];
 const LV_BANDS = { 7: [[1500, 2300], [2300, 3100]], 6: [[1200, 2200], [2200, 3200]] };
 
+export function developerRow(level) {
+  const {n,name,stages} = level;
+  const buttons = Array.from({length:stages || 1}, (_,i) => {
+    const label = stages ? n + '.' + (i+1) : 'Start';
+    return '<button type="button" ' + (i ? 'data-jump' : 'data-lv') + '="' + n +
+      '" data-stage="' + i + '" aria-label="' + name + (stages ? ' Stage ' + label : '') + '">' + label + '</button>';
+  });
+  return '<span class="num">' + n + '</span><span class="nm">' + name +
+    '</span><span class="stageChoices">' + buttons.join('') + '</span>';
+}
+
 export { LV_BANDS, STAGE_BANDS, stageCounts, stageKey, stageOf, staged };

@@ -1,4 +1,5 @@
 import { appState } from '../js/session.js';
+import { camera } from '../js/terrain-views.js';
 import { PAN_LIMIT, SECTOR, clamp } from '../js/core.js';
 import { $, canvas, mapView, scale, ui, view } from '../js/state.js';
 import { requestDraw } from './canvas.js';
@@ -18,6 +19,7 @@ function resize() {
   const ratio = window.devicePixelRatio || 1;
   if (width === appState.cssW && height === appState.cssH && ratio === appState.dpr && canvas.style.height) return;
   appState.cssW = width; appState.cssH = height; appState.dpr = ratio;
+  if (appState.target?.terrainOnly) view.az = limitAzimuth(view.az);
   canvas.style.height = appState.cssH + 'px';
   canvas.width = Math.round(appState.cssW * appState.dpr);
   canvas.height = Math.round(appState.cssH * appState.dpr);
@@ -39,8 +41,14 @@ function watchDensity() {
   query.addEventListener('change', () => { watchDensity(); queueResize(); }, { once: true });
 }
 watchDensity();
+function limitAzimuth(az) {
+  if (!appState.target?.terrainOnly) return clamp(az, SECTOR-PAN_LIMIT, SECTOR+PAN_LIMIT);
+  const [left,right] = camera().sweep;
+  const half = Math.min((right-left)/2, appState.cssW/(2*scale()));
+  return clamp(az,left+half,right-half);
+}
 function pan(dAz, dEl) {
-  view.az = clamp(view.az + dAz, SECTOR - PAN_LIMIT, SECTOR + PAN_LIMIT);
+  view.az = limitAzimuth(view.az + dAz);
   view.el = clamp(view.el + dEl, -420, 220);
   requestDraw();
 }
@@ -58,7 +66,11 @@ const endDrag = () => { drag = null; canvas.classList.remove('dragging'); };
 canvas.addEventListener('pointerup', e => {
   if (view.map && drag && !drag.moved) {
     const p = screenToWorld(e);
-    if (appState.mapTool === 'op') { appState.opPlot = p; setTool('tgt'); $('opCheckMsg').textContent = ''; }
+    if (appState.target?.terrainOnly) {
+      appState.opPlot = p;
+      $('checkPosition').disabled = false;
+      $('positionFeedback').textContent = '';
+    } else if (appState.mapTool === 'op') { appState.opPlot = p; setTool('tgt'); $('opCheckMsg').textContent = ''; }
     else if (appState.mapTool === 'ends') { appState.ends[appState.endNext] = p; appState.endNext = (appState.endNext + 1) % 4; }
     else appState.tgtPlot = p;
     updatePlotReadouts();
@@ -88,7 +100,9 @@ function setView(kind) {
   canvas.classList.toggle('map', view.map);
   const simple = appState.course?.n <= 5;
   $('clearPoint').hidden = !simple;
-  $('mapTools').hidden = !view.map || simple; $('plotBar').hidden = !view.map; syncOverlay();
+  $('mapTools').hidden = !view.map || simple; $('plotBar').hidden = !view.map || !!appState.target?.terrainOnly;
+  $('terrainBar').hidden = !view.map || !appState.target?.terrainOnly;
+  $('terrainMap').hidden = view.map; syncOverlay();
   syncViewButtons(); requestDraw();
 }
 const setBino = on => setView(on ? 'bino' : 'eye');
@@ -113,6 +127,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && vp.classList.contains('mapExpanded') && !document.querySelector('dialog[open]')) expandMap(false);
 });
 function syncViewButtons() {
+  if (appState.target?.terrainOnly && !view.map) view.az = limitAzimuth(view.az);
   $('mapDisplay').hidden = !view.map;
   if (!view.map && vp.classList.contains('mapExpanded')) expandMap(false);
   ui.vEye.setAttribute('aria-pressed', String(!view.bino && !view.map));

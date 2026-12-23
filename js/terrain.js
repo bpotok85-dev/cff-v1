@@ -80,7 +80,7 @@ function ground(az, R) {
   if (R > 4200) { const k = (R - 4200) / 1000; g += k * k * 14; }
   return g;
 }
-function albedo(az, R) { const t = milToRad(az); return fbm2(R * Math.sin(t) / 420, R * Math.cos(t) / 420, 31, 2); }
+function albedo(az, R, ox=0, oy=0) { const t = milToRad(az); return fbm2((ox+R * Math.sin(t)) / 420, (oy+R * Math.cos(t)) / 420, 31, 2); }
 const groundXY = (x, y) => { const p = xyToPolar(x, y); return p.R < 1 ? H_OBS : ground(p.az, p.R); };
 const altAt = (x, y) => Math.round((ALT_BASE + groundXY(x, y)) / 5) * 5;
 const RIDGES = [
@@ -100,7 +100,7 @@ const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[
 const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const hazeT = R => 1 - Math.exp(-R / 11000);
 
-const ROADSEGS = (() => {
+function roadSegments(ox = 0, oy = 0, dz = 0) {
   const out = [];
   for (const rd of [...ROADS, { name: 'DRY WASH', cls: 'wash', w: 16, pts: WADI }, { name: 'GULLY', cls: 'wash', w: 9, pts: GULLY }]) for (let i = 0; i < rd.pts.length - 1; i++) {
     const [ax, ay] = rd.pts[i], [bx, by] = rd.pts[i + 1], L = Math.hypot(bx - ax, by - ay), n = Math.ceil(L / 25);
@@ -108,13 +108,14 @@ const ROADSEGS = (() => {
     for (let k = 0; k < n; k++) {
       const x0 = ax + (bx - ax) * k / n, y0 = ay + (by - ay) * k / n, x1 = ax + (bx - ax) * (k + 1) / n, y1 = ay + (by - ay) * (k + 1) / n;
       const c = [[x0 + px, y0 + py], [x1 + px, y1 + py], [x1 - px, y1 - py], [x0 - px, y0 - py]]
-        .map(([x, y]) => { const q = xyToPolar(x, y); return [q.az, elOf(groundXY(x, y) + 0.05, q.R)]; });
-      const mid = xyToPolar((x0 + x1) / 2, (y0 + y1) / 2);
+        .map(([x, y]) => { const q = xyToPolar(x-ox, y-oy); return [q.az, elOf(groundXY(x, y) + 0.05 + dz, q.R)]; });
+      const mid = xyToPolar((x0 + x1) / 2 - ox, (y0 + y1) / 2 - oy);
       out.push({ R: mid.R, az: mid.az, cls: rd.cls, c });
     }
   }
   return out;
-})();
+}
+const ROADSEGS = roadSegments();
 const BUILDINGS = (() => {
   const out = [];
   for (const T of TOWNS) {
@@ -168,4 +169,4 @@ const POLES = (() => {
   return out;
 })();
 
-export { BANDS, BOULDERS, BUILDINGS, BUTTE, GRAVEL, GULLY, HAZE, HILL, ITEMS, KNOLL, LANDMARKS, POLES, POWER, RIDGES, ROADS, ROADSEGS, SAND_LIT, SAND_SHADE, SKY_HZ, SKY_TOP, TOWNS, WADI, albedo, altAt, ground, groundXY, hazeT, mix, mulberry32, rgb, ridgeH, vegAt };
+export { roadSegments, BANDS, BOULDERS, BUILDINGS, BUTTE, GRAVEL, GULLY, HAZE, HILL, ITEMS, KNOLL, LANDMARKS, POLES, POWER, RIDGES, ROADS, ROADSEGS, SAND_LIT, SAND_SHADE, SKY_HZ, SKY_TOP, TOWNS, WADI, albedo, altAt, ground, groundXY, hazeT, mix, mulberry32, rgb, ridgeH, vegAt };

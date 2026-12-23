@@ -3,7 +3,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="./css/styles.css">
 <link rel="stylesheet" href="./css/responsive.css">
 <dialog id="effectsReview" aria-labelledby="effectsTitle" aria-describedby="effectsSummary">
@@ -28,6 +28,11 @@
     <button type="button" class="primary" id="reviewContinue">Next Stage</button>
   </footer>
 </dialog>
+<dialog id="positionResult" aria-labelledby="positionTitle" aria-describedby="positionDetail">
+  <h2 id="positionTitle"></h2>
+  <p id="positionDetail"></p>
+  <form method="dialog"><button class="primary" id="positionNext" autofocus>Try Again</button></form>
+</dialog>
 <dialog id="levelIntro" aria-labelledby="introTitle">
   <h2 id="introTitle"></h2>
   <p id="introStage"></p>
@@ -40,9 +45,10 @@
   </div>
   <div id="intro2" hidden>
     <h3>What To Do</h3>
-    <p>Open the map with <b>M</b> and plot the target. Enter its 8-digit grid in the Target Location panel and select <b>Check Grid</b>.</p>
+    <p id="terrainIntro">Compare the landscape with the map. Mark your own position and select <b>Check My Location</b>. Identify three locations within 100 m each. Misses keep you at the same location.</p>
+    <p>For stages 2.2–2.5, open the map with <b>M</b> and plot the target. Enter its 8-digit grid in the Target Location panel and select <b>Check Grid</b>.</p>
     <h3>How To Pass</h3>
-    <p>Earn one <b>GO</b> in each of the four stages. You pass if your grid meets the accuracy standard or both the direction and distance checks pass.</p>
+    <p>Earn one <b>GO</b> in each of the four target stages. You pass if your grid meets the accuracy standard or both the direction and distance checks pass.</p>
     <p>If you miss, retry the current stage. Your completed stages stay saved.</p>
   </div>
   <div id="intro3" hidden>
@@ -97,9 +103,13 @@
           <h3>Levels</h3>
           <span id="homeProgress"></span>
         </div>
-        <p>Level 1 has six stages and Level 2 has four. Level 3 has three and Level 4 has two. Pass each stage once. Level 5 requires 3 successes in a row.</p>
+        <p id="homeRules">Level 1 has six stages and Level 2 has five. Level 3 has three and Level 4 has two. Pass each stage once. Level 5 requires 3 successes in a row.</p>
         <ol class="hladder" id="hLadder"></ol>
-        <button type="button" class="primary" id="hContinue">Start Level 1</button>
+        <div id="startupStatus" role="status">
+          <p>Loading levels…</p>
+          <button type="button" hidden>Reload App Files</button>
+        </div>
+        <button type="button" class="primary" id="hContinue" hidden>Start Level 1</button>
       </div>
       <div class="hcard" hidden>
         <h3>Free Play</h3>
@@ -110,7 +120,7 @@
     </div>
     <details class="home-settings">
       <summary>Settings</summary>
-      <label class="devtog" for="devAll"><input type="checkbox" id="devAll"> Developer: unlock every level and show the self-checks</label>
+      <label class="devtog" for="devAll"><input type="checkbox" id="devAll"> Developer mode · Choose any stage and show self-checks. Practice does not change saved progress.</label>
     </details>
   </section>
 
@@ -122,6 +132,10 @@
         <canvas id="scene" aria-label="Desert terrain viewed from the observation post. Drag to pan."></canvas>
         <div class="sizecard" id="sizeOverlay"></div>
         <div class="sizecard right corr" id="corrOverlay"></div>
+        <div class="plotbar" id="terrainBar" hidden>
+          <button type="button" class="primary" id="checkPosition" disabled>Check My Location</button>
+          <span id="positionFeedback" role="status"></span>
+        </div>
         <div class="plotbar" id="plotBar" role="group" aria-label="Plot a point by direction and distance" hidden>
           <span class="eyebrow">Plot point</span>
           <input type="text" inputmode="numeric" id="pbDir" placeholder="Grid dir (mils)" aria-label="Grid direction in mils" autocomplete="off" spellcheck="false">
@@ -217,6 +231,13 @@
         <p class="hint">Pass each level to unlock the next. Progress is saved on this device.</p>
       </div>
 
+      <div class="card" id="terrainCard" hidden>
+        <h2>Terrain Association</h2>
+        <p class="eyebrow" id="terrainProgress"></p>
+        <p>Compare the hills, roads and buildings in Eye or Binocular view with the map. Tap the map to place your marker. Tap again to move it.</p>
+        <p>Choose <b>Check My Location</b> on the map. Get within 100 m at each of the three locations.</p>
+        <button type="button" id="terrainMap" class="primary">Open Map</button>
+      </div>
       <div class="card" id="locCard" hidden>
         <h2>Target Location</h2>
         <p class="hint">Read the direction (compass is magnetic) and estimate range. Convert to grid, plot from your OP on the map (M), then report the target's 8-digit grid.</p>
@@ -409,4 +430,33 @@ TANK SUPPRESSED, OVER
   </footer>
 </div>
 
+<script>
+  // Keep recovery independent of the module graph so it still runs if an import fails.
+  (() => {
+    const status = document.getElementById('startupStatus');
+    const levels = document.getElementById('hLadder');
+    const retry = status.querySelector('button');
+    function checkStartup() {
+      if (levels.childElementCount) { status.hidden = true; return; }
+      status.querySelector('p').textContent = 'Levels haven’t loaded. Reload the app files to try again. Saved progress will be kept.';
+      retry.hidden = false;
+    }
+    const observer = new MutationObserver(() => {
+      if (levels.childElementCount) { status.hidden = true; observer.disconnect(); }
+    });
+    observer.observe(levels, {childList:true});
+    window.addEventListener('DOMContentLoaded', checkStartup, {once:true});
+    setTimeout(checkStartup, 8000);
+    retry.onclick = async () => {
+      retry.disabled = true;
+      const files = performance.getEntriesByType('resource').map(entry => new URL(entry.name))
+        .filter(url => url.origin === location.origin && /\.(js|css)$/.test(url.pathname));
+      await Promise.race([
+        Promise.allSettled(files.map(url => fetch(url, {cache:'reload'}).then(res => res.text()))),
+        new Promise(resolve => setTimeout(resolve, 5000))
+      ]);
+      location.reload();
+    };
+  })();
+</script>
 <script type="module" src="./js/app.js"></script>

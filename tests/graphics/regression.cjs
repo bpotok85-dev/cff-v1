@@ -29,6 +29,17 @@ const setup = page => page.evaluate(() => {
             Array.from({length:count}, (_,i) => desertImage(kind,i)).every(image => image?.width && image?.height));
         }, null, {timeout:10000});
         pass('all 16 Desert Studio images decoded');
+        assert.ok(await t.page.evaluate(async()=>{
+          const {drawField,fieldReady}=await import('./components/graphics/field.js');
+          await fieldReady;
+          const cv=document.createElement('canvas'), c=cv.getContext('2d');
+          return ['t72','bmp2','btr80','ural','inf','walker'].every(type=>{
+            c.clearRect(0,0,cv.width,cv.height);
+            return drawField(c,type,150,110,21,0.6,0.04,0.08) &&
+              c.getImageData(0,0,cv.width,cv.height).data.some((v,i)=>i%4===3 && v>128);
+          });
+        }));
+        pass('all six Field Collection models render');
       }
       for (const n of ['eye-center', 'bino-sage-flat', 'full-road']) await stage(t.page, pick(n));
       if (dpr !== 1.25 && dpr !== 3) {                                       // panning by whole pixels must slide the picture and change nothing else

@@ -2,7 +2,7 @@ import { appState } from './session.js';
 import { AGENCIES, OBS_CS, PAN_LIMIT, SECTOR, TYPES, clamp, elOf, fmtAz, magOf, milToRad, polarToXY, posreps, xyToPolar } from './core.js';
 import { TOWNS, ground, groundXY } from './terrain.js';
 import { orientInfo, pickHeading } from './models.js';
-import { $, canvas, level, ui, view } from './state.js';
+import { $, canvas, level, mapView, ui, view } from './state.js';
 import { buildTrench, pickRoadSpot } from '../levels/linear.js';
 import { JUNCTION, buildArea } from '../levels/area.js';
 import { LV_BANDS, STAGE_BANDS, stageOf } from './stages.js';
@@ -11,7 +11,8 @@ import { syncViewButtons } from '../components/viewport.js';
 import { setTool, updatePlotReadouts } from '../components/plotting.js';
 import { syncOverlay } from '../components/reference.js';
 import { clearFreeTimers } from './navigation.js';
-import { FREE_WINDOW } from './storage.js';
+import { nextSite } from './terrain-views.js';
+import { FREE_WINDOW, saveProg } from './storage.js';
 import { levelResult, renderLevelBar } from './progression.js';
 import { fmtN } from './stats.js';
 import { pad4 } from './parser.js';
@@ -83,10 +84,32 @@ function newTarget() {
   clearFreeTimers();
   const on10 = appState.mode === 'adj';                       // adjustment: direction on a 10-mil line
   const usesStageBands = hasStageBands();
+  const terrain = appState.course?.n === 2 && stageOf(2) === 0;
+  const site = terrain ? nextSite(appState.prog) : null;
+  if (terrain) {
+    appState.course.previousMap ??= {...mapView};
+    Object.assign(mapView,{layout:'fit', fitted:false});
+    appState.opPlot = null;
+    const count = appState.prog.locationsDone?.length || 0;
+    $('terrainProgress').textContent = 'Stage 2.1' + 'ABC'[count] + ' · ' + count + '/3 Locations Complete';
+    saveProg();
+  }
+  if (!terrain && appState.course?.previousMap) {
+    Object.assign(mapView,appState.course.previousMap);
+    delete appState.course.previousMap;
+  }
+  $('terrainCard').hidden = !terrain;
+  $('terrainBar').hidden = true;
+  $('terrainMap').hidden = false;
+  $('checkPosition').disabled = true;
+  $('positionFeedback').textContent = '';
+  $('newTgt').hidden = terrain;
+  $('locCard').hidden = appState.mode !== 'loc' || terrain;
   const rangeStep = appState.course?.n === 1 ? stageOf(1) : null;
   let lo, hi, band = null;
   if (usesStageBands) {
-    band = rangeStep == null ? stageOf(appState.course.n) : Math.max(0, rangeStep - 2);
+    band = appState.course.n === 2 ? Math.max(0, stageOf(2) - 1)
+      : rangeStep == null ? stageOf(appState.course.n) : Math.max(0, rangeStep - 2);
     [lo, hi] = STAGE_BANDS[band];
   } else if (appState.course?.n === 4 && stageOf(4) === 0) {
     [lo, hi] = [750, 1500];
@@ -159,6 +182,8 @@ function newTarget() {
       }, FREE_WINDOW * 1000));
     }, t.popAt - performance.now()));
   }
+  t.terrainOnly = terrain;
+  if (terrain) t.site = site.id;
   t.practice = practice;
   const identify = rangeStep === 0, measure = rangeStep === 1;
   $('drillCard').querySelector('h2').textContent = identify ? '1.1 · Target Identification' : measure ? '1.2 · Binocular Measurement' : 'Range Estimate';
@@ -180,8 +205,8 @@ function newTarget() {
   appState.target.tracks = t.area ? [] : t.route ? makeTracks({ type: t.type, ...t.route, az: t.az }, 90) : makeTracks(t);
   evalEffects();
   view.bino = measure; view.map = false; canvas.classList.remove('map');
-  view.az = clamp(t.az + (Math.random() * 2 - 1) * 120, SECTOR - PAN_LIMIT, SECTOR + PAN_LIMIT);
-  view.el = -50;
+  view.az = terrain ? site.az : clamp(t.az + (Math.random() * 2 - 1) * 120, SECTOR - PAN_LIMIT, SECTOR + PAN_LIMIT);
+  view.el = terrain ? site.el : -50;
   appState.targetStart = performance.now();
   ['dtype', 'dim', 'mils', 'rng'].forEach(id => { $(id).value = ''; }); ui.result.hidden = true; ui.result.innerHTML = '';
   appState.tgtPlot = null; appState.ends = [null, null, null, null]; appState.endNext = 0; if (!$('toast').dataset.sticky) $('toast').hidden = true; $('opCheckMsg').textContent = ''; $('pbMsg').hidden = true; $('plotBar').hidden = true; setTool(appState.opPlot ? 'tgt' : 'op'); $('mapTools').hidden = true;
@@ -210,8 +235,9 @@ function makeTracks(t, extra = 0) {
   }
   return segs;
 }
-const hiddenTgt = () => !!(appState.target && appState.target.popAt && performance.now() < appState.target.popAt);
+const hiddenTgt = () => appState.target?.terrainOnly || !!(appState.target && appState.target.popAt && performance.now() < appState.target.popAt);
 function renderReport() {
+  if (appState.target.terrainOnly) { ui.report.textContent = $('terrainProgress').textContent + ' · Find your position on the map.'; return; }
   if (hiddenTgt()) { ui.report.innerHTML = `<span class="dim">FROM 1ST PLT:</span> No contact. Scan your sector and stand by.`; return; }
   const T = TYPES[appState.target.type], basic = level() === 'basic', inf = appState.target.type === 'inf';
   const comp = appState.target.area ? (() => { const c = {}; appState.target.group.forEach(e => { c[e.type] = (c[e.type] || 0) + 1; }); return Object.entries(c).map(([k, v]) => `${v} × ${TYPES[k].name}`).join(', '); })() : '';

@@ -1,5 +1,6 @@
 import { MAG, PAN_LIMIT, SECTOR, clamp, elOf, milToRad } from '../../js/core.js';
-import { BANDS, HAZE, albedo, ground, hazeT, vegAt } from '../../js/terrain.js';
+import { camera } from '../../js/terrain-views.js';
+import { BANDS, HAZE, albedo, ground, groundXY, hazeT, vegAt } from '../../js/terrain.js';
 import { PX_PER_MIL_BINO, view } from '../../js/state.js';
 import { LOW, blendPacked, crests, edgeHaze, fillBackdrop } from './atmosphere.js';
 import { floats, lru, prepare } from './cache.js';
@@ -24,12 +25,15 @@ const columns = lru(COLS_MAX);
 // closer columns would add work without moving a crest line by even a hundredth of a mil.
 const stepFor = s => Math.max(1, Math.floor(7 / s));
 function heights(step, i) {
-  const key = step * 1e6 + i; let c = columns.get(key);
+  const site = camera(), key = site.id * 1e9 + step * 1e6 + i; let c = columns.get(key);
   if (c) return c;
   c = { g: floats(N), el: floats(N), hz: floats(N), far: crests(i * step), rgb: null, rock: null };
+  const bearing = milToRad(i*step), dx = Math.sin(bearing), dy = Math.cos(bearing);
   let top = -Infinity;
   for (let b = 0; b < N; b++) {
-    const g = ground(i * step, RNG[b]), e = elOf(g, RNG[b]);
+    const r = RNG[b];
+    const g = site.id ? groundXY(site.x+r*dx, site.y+r*dy)+site.dz : ground(i*step,r);
+    const e = elOf(g,r);
     if (e > top) top = e;
     c.g[b] = g; c.el[b] = e; c.hz[b] = top;                                 // hz: highest ground from the OP out to this range
   }
@@ -40,15 +44,16 @@ function blendTo(q, t) { work[0] += (q[0] - work[0]) * t; work[1] += (q[1] - wor
 blendTo.start = q => { work[0] = q[0]; work[1] = q[1]; work[2] = q[2]; return work; };
 function shaded(step, i) {
   const c = heights(step, i); if (c.rgb) return c;
+  const site = camera();
   const L = heights(step, i - 1).g, Rt = heights(step, i + 1).g, az = i * step, t = milToRad(az), sn = Math.sin(t), cs = Math.cos(t);
   const out = floats(N * 3), rock = floats(N), soft = softTable();
   for (let b = 0; b < N; b++) {
-    const R = RNG[b], n = Math.min(b + 1, N - 1), p = n - 1, x = R * sn, y = R * cs;
+    const R = RNG[b], n = Math.min(b + 1, N - 1), p = n - 1, x = site.x + R * sn, y = site.y + R * cs;
     const away = (c.g[n] - c.g[p]) / (RNG[n] - RNG[p]), across = (Rt[b] - L[b]) / (2 * milToRad(step) * R);
     // sun high behind the observer's left shoulder: slopes that face the OP or face left are brighter
     const lit = clamp(0.6 + away * 6 + across * 3, 0.15, 1);
     const col = blendTo.start(SAND_SHADE); blendTo(SAND_LIT, 0.38 + 0.55 * lit);
-    blendTo(GRAVEL, clamp((albedo(az, R) - 0.45) * 1.6, 0, 1));
+    blendTo(GRAVEL, clamp((albedo(az, R, site.x, site.y) - 0.45) * 1.6, 0, 1));
     const wide = sample(soft, x / 11 + 90, y / 11 + 40);                     // patches some hundreds of meters across
     if (wide > 0) blendTo(DUST, Math.min(0.3, wide * 0.16)); else blendTo(STONE, Math.min(0.3, -wide * 0.16));
     rock[b] = clamp((Math.hypot(away, across * 0.8) - 0.16) * 5, 0, 1);      // steep faces show bare rock
@@ -94,6 +99,7 @@ let img = null, px32 = null, buf = null, line = null, slow = null;
 // Paints one tile. sx and sy are device pixels per mil; (u0, vTop) is the tile's corner in angle space, in device pixels.
 function paintTile(s, sx, sy, u0, vTop) {
   if (!img) { img = new ImageData(TW, TH); px32 = new Uint32Array(img.data.buffer); buf = new Uint32Array(TH + 2); line = new Float32Array(N); slow = new Float32Array((TH + 2) * 2); }
+  const site = camera();
   const vk = milToRad(1) / sy, soft = softTable(), grit = gritTable(), step = stepFor(s), v0 = vTop - 1, rows = TH + 2;
   const edges = [];
   slow.fill(0);
@@ -127,7 +133,7 @@ function paintTile(s, sx, sy, u0, vTop) {
         const Rg = R > 160 ? R : 160, l = lg > NEAR ? lg : NEAR, wide = Rg * 0.000982 / sx, o = Math.floor(l), Q = 1 << o, v = (v0 + r) * vk * Q;
         const w = l - o > 2 / 3 ? (l - o) * 3 - 2 : 0;
         if (x === 0 || !(ux & 1)) {
-          const patch = sample(soft, R * sn * 0.45, R * cs * 0.45), amp = 0.036 / (1 + wide * wide * 6);
+          const patch = sample(soft, (site.x+R*sn)*0.45, (site.y+R*cs)*0.45), amp = 0.036 / (1 + wide * wide * 6);
           let g = 0;
           if (amp > 0.0016) { g = sample(grit, rad * Q * 3.1, v * 9.1); if (w > 0) g += (sample(grit, rad * Q * 6.2 + 37, v * 18.2 + 11) - g) * w; }
           const rough = 1 + 0.4 * (patch > 1.5 ? 1.5 : patch < -1.5 ? -1.5 : patch);
@@ -175,7 +181,7 @@ function drawGround(c, s, W, H) {
   // rounding the density keeps one set of tiles across layout widths; the error is a small fraction of a pixel
   const cw = c.canvas.width, ch = c.canvas.height, den = v => Math.round(v * 500) / 500, sx = s * den(cw / W), sy = s * den(ch / H);
   const ox = Math.round(view.az * sx - cw / 2), oy = Math.round(-view.el * sy - ch / 2);
-  const scaleKey = sx + '|' + sy;
+  const scaleKey = camera().id + '|' + sx + '|' + sy;
   // Tiles are counted from an anchor. A jump to ground that shares no tile with the last view moves the anchor to
   // the new view's corner, which saves painting tiles that would be mostly off screen.
   let at = anchors.get(scaleKey);

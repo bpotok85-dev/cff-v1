@@ -62,6 +62,7 @@ $('lmDraw').addEventListener('click', () => {
 const plotOrigin = () => appState.opPlot || (appState.mode === 'cff' ? null : { x: 0, y: 0 });
 // Plain button + Enter key (no form submission, no browser number validation).
 function plotPoint(which) {
+  if (appState.target?.terrainOnly) return;
   const msg = $('pbMsg'), say = t => { msg.textContent = t; msg.hidden = !t; msg.classList.remove('ok'); };
   try {
     const num = v => { const t = String(v).replace(/[,\s]/g, '').replace(/[^\d.]/g, ''); return t ? parseFloat(t) : NaN; };

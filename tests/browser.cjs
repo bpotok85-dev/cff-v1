@@ -13,8 +13,8 @@ const server = http.createServer((req,res) => {
     res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'}).end(original); return;
   }
   const key = req.url === base ? 'index.html' : req.url.slice(base.length);
-  const mime = {'.png':'image/png', '.html':'text/html', '.css':'text/css', '.js':'text/javascript'}[path.extname(key)];
-  if (!req.url.startsWith(base) || !/^[a-zA-Z0-9/-]+\.(html|css|js|png)$/.test(key) || !mime || !fs.existsSync(key)) {
+  const mime = {'.glb':'model/gltf-binary','.png':'image/png', '.html':'text/html', '.css':'text/css', '.js':'text/javascript'}[path.extname(key)];
+  if (!req.url.startsWith(base) || !/^[a-zA-Z0-9/-]+\.(html|css|js|png|glb)$/.test(key) || !mime || !fs.existsSync(key)) {
     res.writeHead(404).end(); return;
   }
   res.writeHead(200, {'Content-Type':mime+'; charset=utf-8'});
@@ -48,7 +48,7 @@ async function check(browser,width,route,expected) {
   const summary=await page.locator('#tests summary').innerText({timeout:15000});
   assert.match(summary,/58\/58 passed/);
   const baselinePage = route === '/baseline/';
-  const homeIds = () => page.locator('#hLadder button').evaluateAll(items => items.map(b => Number(b.dataset.lv)));
+  const homeIds = () => page.locator('#hLadder button[data-lv]').evaluateAll(items => items.map(b => Number(b.dataset.lv)));
   assert.deepEqual(await homeIds(),baselinePage?[1,2,3,4,5,6,7]:[1,2,3,4,5]);
   assert.equal(await page.locator('#mFree').isVisible(),false);
   if (!baselinePage) assert.equal(await page.locator('#homeProgress').textContent(),'0 of 5 levels completed');
@@ -118,6 +118,17 @@ async function check(browser,width,route,expected) {
   await page.locator('#devAll').check();
   await page.reload();
   assert.equal(await page.locator('#devAll').isChecked(),true);
+  if (!original) {
+    assert.equal(await page.locator('#hLadder [data-stage]').count(),17);
+    await page.click('#hLadder [data-jump="1"][data-stage="5"]');
+    assert.match(await page.innerText('#introStage'),/Stage 1[.]6/);
+    await page.click('#levelIntro button');
+    await page.click('#mLevels');
+    await page.click('#lvList [data-jump="3"][data-stage="2"]');
+    assert.match(await page.innerText('#introStage'),/Stage 3[.]3/);
+    await page.click('#levelIntro button');
+    await page.click('#mHome');
+  }
   const compareOnly=!!original;
   for(let n=1;n<=(compareOnly?3:7);n++){
     if(compareOnly) await page.evaluate(n=>{
@@ -146,6 +157,94 @@ async function check(browser,width,route,expected) {
       await page.locator('#vMap').click();
       assert.equal(await page.locator('#pbA').isVisible(),n>=6);
       assert.equal(await page.isVisible('#mapTools'),n>=6);
+      if (n===2) {
+        assert.equal(await page.isVisible('#plotBar'),false);
+        assert.equal(await page.isVisible('#locCard'),false);
+        assert.equal(await page.isVisible('#newTgt'),false);
+        assert.equal(await page.isDisabled('#checkPosition'),true);
+        assert.equal(await page.evaluate(()=>window.__cffTest().opPlot),null);
+        const mark = async offset => {
+          const point = await page.evaluate(async offset=>{
+            const {mapView:m}=await import('./js/state.js');
+            const r=document.querySelector('#scene').getBoundingClientRect();
+            const site=(await import('./js/terrain-views.js')).camera();
+            return {x:r.width/2+(site.x+offset-m.cx)/m.mpp,y:r.height/2+(m.cy-site.y)/m.mpp};
+          },offset);
+          await page.locator('#scene').click({position:point});
+          await page.click('#checkPosition',{timeout:3500});
+        };
+        await mark(700);
+        assert.equal(await page.innerText('#positionTitle'),'Location 2.1A Failed');
+        await page.click('#positionNext');
+        assert.equal(await page.isVisible('#terrainBar'),true);
+        assert.match(await page.innerText('#positionFeedback'),/Outside/);
+        const visited = new Set();
+        for(let i=0;i<3;i++){
+          const id=await page.evaluate(()=>window.__cffTest().target.site);
+          assert.ok(!visited.has(id));
+          visited.add(id);
+          const aligned = await page.evaluate(async()=>{
+            const {camera,scenery}=await import('./js/terrain-views.js');
+            const world=await import('./js/terrain.js');
+            const {H_OBS,milToRad}=await import('./js/core.js');
+            const site=camera(), scene=scenery(site);
+            const eye=site.id ? world.groundXY(site.x,site.y)+2 : H_OBS;
+            return ['BUILDINGS','POLES'].every(group=>scene[group].every((p,k)=>{
+              const ref=world[group][k], az=milToRad(p.az);
+              return Math.abs(site.x+p.R*Math.sin(az)-ref.x)<1e-6 &&
+                Math.abs(site.y+p.R*Math.cos(az)-ref.y)<1e-6 &&
+                Math.abs(p.g-H_OBS-(world.groundXY(ref.x,ref.y)-eye))<1e-6;
+            }));
+          });
+          assert.ok(aligned,'Projected buildings and poles match the map');
+          const sweep = await page.evaluate(async()=>{
+            const {pan,setView}=await import('./components/viewport.js');
+            const {view,scale}=await import('./js/state.js');
+            const {camera,scenery}=await import('./js/terrain-views.js');
+            const site=camera(), scene=scenery(site);
+            const edges=[];
+            for(const kind of ['eye','bino']){
+              setView(kind);
+              for(const sign of [-1,1]){
+                pan(sign*10000,0);
+                await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+                const half=document.querySelector('#scene').getBoundingClientRect().width/scale()/2;
+                edges.push([view.az,view.az+sign*half]);
+              }
+            }
+            setView('map');
+            return {edges,limits:site.sweep,connected:scene.ROADSEGS.every(s=>s.c.every(p=>Math.abs(p[0]-s.az)<3200))};
+          });
+          assert.ok(sweep.connected);
+          sweep.edges.forEach(([center,edge],index)=>{
+            assert.ok(index%2 ? center>2500 : center<700);
+            assert.ok(Math.abs(edge-sweep.limits[index%2])<1);
+          });
+          await mark(40);
+          if(i===2) break;
+          assert.match(await page.innerText('#positionTitle'),/Passed/);
+          await page.click('#positionNext');
+          await page.waitForFunction(i=>window.__cffTest().target.site!==i,id);
+          await page.click('#vMap');
+        }
+        assert.equal(await page.innerText('#positionTitle'),'Stage 2.1 Passed');
+        assert.equal(await page.isVisible('#locCard'),false);
+        if (width===520) await page.keyboard.press('Escape');
+        else await page.click('#positionNext');
+        await page.waitForSelector('#locCard:visible',{timeout:4000});
+        assert.equal(await page.evaluate(()=>window.__cffTest().prog.locationStage),1);
+        assert.equal(await page.isVisible('#locCard'),true);
+        await page.click('#vMap');
+        assert.equal(await page.isVisible('#pbGo'),true);
+        assert.equal(await page.evaluate(async()=>(await import('./js/terrain-views.js')).camera().id),0);
+        assert.deepEqual(await page.evaluate(async()=>{
+          const {pan}=await import('./components/viewport.js');
+          const {view}=await import('./js/state.js');
+          pan(-10000,0); const left=view.az;
+          pan(10000,0); return [left,view.az];
+        }),[700,2500]);
+        assert.deepEqual(await page.evaluate(()=>window.__cffTest().opPlot),{x:0,y:0});
+      }
       if (n===4) {
         await page.click('#mapExpand');
         const box = await page.locator('#scene').boundingBox();
@@ -179,6 +278,58 @@ async function check(browser,width,route,expected) {
   }
   if (!baselinePage) {
     assert.deepEqual(await homeIds(),[1,2,3,4,5]);
+    if (!original) {
+      await page.reload();
+      assert.equal(await page.evaluate(()=>window.__cffTest().prog.locationStage),0);
+      await page.click('.home-settings summary');
+      await page.uncheck('#devAll');
+      assert.equal(await page.evaluate(()=>window.__cffTest().prog.rangeStage),3);
+      assert.equal(await page.locator('#hLadder [data-stage]').count(),0);
+      assert.equal(await page.isDisabled('#hLadder [data-lv="2"]'),true);
+      await page.evaluate(()=>{
+        const key='cff-trainer-levels-v1',save=JSON.parse(localStorage.getItem(key));
+        for(let n=1;n<=3;n++) save.passed[n]={at:1,diff:'basic'};
+        localStorage.setItem(key,JSON.stringify(save));
+      });
+      await page.reload();
+      await page.click('#hLadder [data-lv="2"]');
+      await page.click('#levelIntro button');
+      for(let i=0;i<3;i++){
+  await page.click('#terrainMap');
+  await page.evaluate(async()=>{
+  const {appState}=await import('./js/session.js');
+  const {x,y}=(await import('./js/terrain-views.js')).camera();
+  appState.opPlot={x,y};
+  document.querySelector('#checkPosition').disabled=false;
+  });
+  await page.click('#checkPosition');
+  if(i<2){
+  await page.reload();
+  assert.equal(await page.evaluate(()=>window.__cffTest().prog.locationsDone.length),i+1);
+  await page.click('#hLadder [data-lv="2"]');
+  await page.click('#levelIntro button');
+  }
+      }
+      await page.reload();
+      assert.equal(await page.evaluate(()=>window.__cffTest().prog.locationStage),1);
+      await page.click('#hLadder [data-lv="2"]');
+      assert.match(await page.innerText('#introStage'),/Stage 2[.]2/);
+      await page.click('#levelIntro button');
+      assert.ok(await page.isVisible('#locCard'));
+      assert.equal(await page.evaluate(()=>window.__cffTest().course.prev.band),0);
+      await page.evaluate(()=>{
+        const key='cff-trainer-levels-v1', save=JSON.parse(localStorage.getItem(key));
+        delete save.locationVersion;
+        save.locationStage=3;
+        save.locationReview=[{stage:2,summary:'Saved',notes:[]}];
+        localStorage.setItem(key,JSON.stringify(save));
+      });
+      await page.reload();
+      assert.deepEqual(await page.evaluate(()=>{
+        const {prog}=window.__cffTest();
+        return [prog.locationStage,prog.locationReview[0].stage];
+      }),[4,3]);
+    }
     const polar = page.locator('#hLadder [data-lv="4"]');
     assert.match(await polar.textContent(), /Stage 0\/2/i);
     await polar.click();

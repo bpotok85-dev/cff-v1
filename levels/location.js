@@ -1,13 +1,61 @@
 import { appState } from '../js/session.js';
 import { GM, GZD, MIL, SQ, fmtAz, gridToXY, magOf, xyToGrid, xyToPolar } from '../js/core.js';
-import { $ } from '../js/state.js';
+import { camera, sites } from '../js/terrain-views.js';
+import { saveProg } from '../js/storage.js';
+import { setView } from '../components/viewport.js';
+import { $, TRUE_OP } from '../js/state.js';
 import { newTarget, tgtEls } from '../js/targets.js';
 import { requestDraw } from '../components/canvas.js';
 import { levelResult } from '../js/progression.js';
 import { fmtN } from '../js/stats.js';
 
 /* ---------- Level 2: target location ---------- */
+$('terrainMap').addEventListener('click', () => setView('map'));
+$('checkPosition').addEventListener('click', () => {
+  if (!appState.target?.terrainOnly || !appState.course?.pending || !appState.opPlot) return;
+  const site = camera(), done = appState.prog.locationsDone ||= [];
+  const part = '2.1' + 'ABC'[done.length];
+  const error = Math.hypot(appState.opPlot.x-site.x, appState.opPlot.y-site.y);
+  const ok = error <= 100;
+  if (ok) done.push(site.id);
+  const complete = done.length === sites.length;
+  const summary = part + ' · ' + Math.round(error) + ' m off';
+  (appState.prog.locationReview ||= []).push({stage:0, summary, notes:ok ? [] : ['Outside the 100 m limit.']});
+  const dialog = $('positionResult');
+  dialog.dataset.passed = String(ok);
+  $('positionTitle').textContent = complete ? 'Stage 2.1 Passed' : 'Location ' + part + (ok ? ' Passed' : ' Failed');
+  $('positionTitle').className = ok ? 'ok' : 'bad';
+  $('positionDetail').textContent = ok
+    ? done.length + '/3 Locations Complete. ' + (complete ? 'Stage 2.2 starts at the original position.' : 'Find the next location.')
+    : 'Your marker was outside the 100 m limit. Move it on the map and check again.';
+  $('positionNext').textContent = complete ? 'Continue To Stage 2.2' : ok ? 'Next Location' : 'Try Again';
+  dialog.showModal();
+  if (!ok) {
+    $('positionFeedback').textContent = 'Outside 100 m. Move your marker and retry.';
+    $('checkPosition').disabled = true;
+    saveProg();
+    return;
+  }
+
+  delete appState.prog.currentSite;
+  if (!complete) {
+    appState.course.pending = false;
+    saveProg();
+    return;
+  }
+  appState.prog.locationsDone = [];
+  appState.opPlot = TRUE_OP();
+  levelResult(true, '');
+  $('toast').hidden = true;
+});
+$('positionResult').addEventListener('close', () => {
+  if ($('positionResult').dataset.passed !== 'true') return;
+  if ($('viewport').classList.contains('mapExpanded')) $('mapExpand').click();
+  newTarget();
+});
+
 function checkLoc() {
+  if (appState.target?.terrainOnly) return;
   const el = $('locResult'), raw = $('locGrid').value.toUpperCase().replace(/\b11S\b|\bNU\b/g, ''), dg = raw.replace(/\D/g, '');
   el.hidden = false;
   if (dg.length !== 8) { el.innerHTML = `<div class="big">Send an 8-digit grid: four easting digits, then four northing (you entered ${dg.length}).</div>`; return; }
@@ -38,7 +86,7 @@ function checkLoc() {
     const notes = Array.from(el.querySelectorAll('.checks li'), item =>
       item.querySelector('.ok') ? '' : item.textContent.slice(1).trim()).filter(Boolean);
     if (!ok) notes.unshift(`Grid error ${fmtN(Math.round(err))} m. ${reason}`);
-    (appState.prog.locationReview ||= []).push({ stage: appState.course.prev.band, summary: ok ? 'GO' : 'NO-GO', notes });
+    (appState.prog.locationReview ||= []).push({ stage: appState.prog.locationStage, summary: ok ? 'GO' : 'NO-GO', notes });
     levelResult(ok, `Grid error ${fmtN(Math.round(err))} m. ${reason}`);
   }
   requestDraw();

@@ -1,5 +1,19 @@
 # Development handoff
 
+Local Field Collection v2 trial uses the supplied six light GLBs (18.4 MB) and a bounded pose cache in components/graphics/field.js. Use ?art=classic for the original rendering. Original prone and trench poses remain. Module checks, 1280 and 520 browser tests, five graphics viewport checks and a 360-scene run passed. Review initial download cost on a real phone before publishing.
+
+Stage 2.1 uses site-specific horizontal sweeps with viewport margins and continuous bearings across north. Browser checks passed at 1280 and 520 for both optics and restored 2.2 limits. Reviewed six endpoints visually. Next review on a touch device.
+
+Stage 2.1 uses three randomized sites in js/terrain-views.js. The two added sites use eye height 2 m above mapped terrain. Normal saves keep currentSite and locationsDone. Leaving the exercise restores the standard camera and map layout. Module checks and browser runs at 1280 and 520 passed, including building and pole coordinates, retries, no repeats, reload and transition to 2.2. Next review touch usability on a physical device.
+
+Stage 2.1 uses a result dialog. Failure retains the map marker, and passing saves before dismissal. Module checks and both browser widths passed, including retry, Continue and Escape. Next check on a physical phone.
+
+Home now waits for the level list before showing Start. Desktop and mobile browser checks passed. On port 8055 a blocked stages.js request recovered via Reload App Files, and a fresh early click opened 1.1 after startup. The original browser session was unavailable for diagnosis.
+
+Developer mode uses a temporary run per explicit selection on Home or Levels. Only the developer preference persists alongside normal player progress. Module checks and browser tests at widths 1280 and 520 passed, including direct jumps, reload and normal progress restoration. Next review on a touch device.
+
+Level 2 starts with terrain association using the fixed observer location. A mark within 100 m restores the exact position for stages 2.2–2.5. locationVersion distinguishes new saves. Module checks and desktop/mobile browser tests passed, including retry, reload and old progress migration. Next review on a touch device.
+
 Rock piles now use grounded side views in vegetation.js. Checked all six variants visually, 17 repeat renders, module linkage and desktop/mobile browser tests. Next review on sloped terrain.
 
 Level 1 now starts with five model identifications and three reference edges. Previous in-progress estimates resume two stage numbers later. The saved rangeVersion distinguishes these from new saves. Browser coverage includes retries, reload, pixel spans at both scales and legacy progress. A mobile compass label clipped 13 pixels before isolating the chart. Run the browser and module checks after changes. Next review the 0.25 mil tolerance on real phones. The chart checks the reticle independently of model geometry.
