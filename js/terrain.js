@@ -143,8 +143,12 @@ const ITEMS = (() => {
     polyDist(x, y, r.pts) < r.w / 2 + (r.cls === "wash" ? width / 2 + 1 : 4));
   const add = (R, az) => {
     const t = milToRad(az), x = R * Math.sin(t), y = R * Math.cos(t);
-    const rock = rnd() < 0.25, w = rock ? 0.9 + rnd() * 2.2 : 0.8 + rnd() * 1.2, h = rock ? w * (0.35 + rnd() * 0.3) : w * (0.55 + rnd() * 0.35), tone = rnd();
-    if (blocked(x, y, w)) return;
+    const rock = rnd() < 0.25, size = rnd(), aspect = rnd(), tone = rnd();
+    // Preserve the original clearance envelope and seeded positions along banks.
+    if (blocked(x, y, rock ? 0.9 + size * 2.2 : 0.8 + size * 1.2)) return;
+    // Favor small stones and low scrub. Large rocks belong in the boulder fields.
+    const w = rock ? 0.35 + 1.25 * size ** 2 : 0.45 + 1.05 * size ** 1.5;
+    const h = w * (rock ? 0.35 + aspect * 0.3 : 0.55 + aspect * 0.35);
     if (TOWNS.some(T => Math.hypot(x - T.x, y - T.y) < T.r + 20)) return;
     out.push({ R, az, w, h, rock, el: elOf(ground(az, R), R), x, y, tone });
   };

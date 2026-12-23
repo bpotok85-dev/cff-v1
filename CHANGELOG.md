@@ -2,6 +2,8 @@
 
 ## Development
 
+- Reduce common rocks and scrub while retaining large boulder fields and existing scenery positions.
+
 - Randomize open squads between circles and staggered rows. Show Stage 4.1 results separately from target condition and reset vehicle smoke cues each volley.
 
 - Keep rocks and shrubs clear of roads, trails, the dry wash and gully.

@@ -1,5 +1,7 @@
 # Development handoff
 
+Reduced ordinary stone and scrub sizes. Module, clearance and graphics checks passed. Equal-scale preview inspected. Check future tree artwork separately when available.
+
 Squad layouts and Stage 4.1 feedback updated. Module and desktop/mobile browser checks passed. Sampled 1,000 squads and checked review counts and smoke timestamp boundary. Next visually review live volley transitions.
 
 Shared scenery clearance now covers boulder clusters and dry channels. Module checks, tests/scenery-clearance.cjs, desktop/mobile browser and graphics regression passed. Next visually review the original crossing before publishing.
