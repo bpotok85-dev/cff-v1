@@ -45,6 +45,11 @@ function drawStatic(c, s, W, H) {
       if (w * s < 0.45) continue;
       behindGround(c, s, it.az - w, it.az + w, R, it.el - 0.1 * it.h * mil, it.el + it.h * mil, X, Y, () => drawItem(c, it, X, Y, s));
     } else if (d.k === 2) {
+      // Open squads handle terrain clipping at each member's own depth.
+      if (tgt.type === 'inf' && !tgt.trench) {
+        drawElement(c, s, X, Y, d.el, false);
+        continue;
+      }
       const half = tgt.trench ? 200 : 25, e = elOf(d.el.g, R);
       behindGround(c, s, d.el.az - half * mil, d.el.az + half * mil, R, e - 3 * mil, e + 12 * mil, X, Y, () => drawElement(c, s, X, Y, d.el, false));
     } else if (d.k === 4) {
@@ -85,12 +90,19 @@ function drawElement(c, s, X, Y, el, bodyOnly) {
   const t = appState.target, px = X(el.az), py = Y(elOf(el.g, el.R)), pm = s * radToMil(1 / el.R), ht = hazeT(el.R);
   if ((el.type || t.type) === 'inf') {
     if (t.trench) return drawTrench(c, s, X, Y, t);
-    const col = rgb(mix([82, 78, 58], HAZE, ht)), prone = t.state !== 'INTACT';
-    t.men.forEach((m, i) => { if (t.state === 'NEUTRALIZED' && i % 2) return;
-      if (!bodyOnly && pm > 1.5) contactShadow(c, px + (m.dx + (prone ? 0.1 : 0.12)) * pm, py - m.dz * pm * 0.08, (prone ? 1.1 : 0.42) * pm, 0.1 * pm, ht, 0.55);
-      const x=px+m.dx*pm, y=py-m.dz*pm*0.08;
-      if (prone || !drawField(c,squadModels[i%squadModels.length],x,y,pm,(i%5-2)*0.73,0,ht))
-        drawMan(c,x,y,pm,prone,col);
+    const prone = t.state !== 'INTACT';
+    t.men.forEach(({dx, dz}, i) => {
+      if (t.state === 'NEUTRALIZED' && i % 2) return;
+      const depth = el.R + dz, range = Math.hypot(depth, dx);
+      const az = el.az + radToMil(Math.atan2(dx, depth));
+      const elevation = elOf(ground(az, range), range), unit = radToMil(1 / range);
+      const x = X(az), y = Y(elevation), size = s * unit, haze = hazeT(range);
+      const draw = () => {
+        if (!bodyOnly && size > 1.5) contactShadow(c, x + (prone ? 0.1 : 0.12) * size, y, (prone ? 1.1 : 0.42) * size, 0.1 * size, haze, 0.55);
+        if (prone || !drawField(c, squadModels[i % squadModels.length], x, y, size, (i % 5 - 2) * 0.73, 0, haze))
+          drawMan(c, x, y, size, prone, rgb(mix([82, 78, 58], HAZE, haze)));
+      };
+      behindGround(c, s, az - 2 * unit, az + 2 * unit, range, elevation - 0.15 * unit, elevation + 2 * unit, X, Y, draw);
     });
     return;
   }

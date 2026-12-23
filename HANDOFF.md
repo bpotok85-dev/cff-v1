@@ -1,5 +1,7 @@
 # Development handoff
 
+Checked both open squad layouts in browser captures. Module and graphics regression passed on retry. Next preview on sloping ground.
+
 Reduced ordinary stone and scrub sizes. Module, clearance and graphics checks passed. Equal-scale preview inspected. Check future tree artwork separately when available.
 
 Squad layouts and Stage 4.1 feedback updated. Module and desktop/mobile browser checks passed. Sampled 1,000 squads and checked review counts and smoke timestamp boundary. Next visually review live volley transitions.
