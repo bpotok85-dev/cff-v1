@@ -1,5 +1,7 @@
 # Graphics handoff
 
+Development integration from the supplied desert-landscape-studio.zip uses six plants, six rocks and four building textures. components/graphics/desert.js loads and trims them once. Only the facade interiors texture existing solid walls, since full transparent cutouts exposed gaps in two baseline scenes. The revised version matched visibility in 48/48 scenes against 0c129e7 and repeated 17/17 captures consistently.
+
 Working branch: claude/graphics, started from development at 9e974fb. This file belongs to the graphics effort, so HANDOFF.md stays untouched.
 
 ## Current phase

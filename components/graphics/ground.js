@@ -1,5 +1,5 @@
 import { MAG, PAN_LIMIT, SECTOR, clamp, elOf, milToRad } from '../../js/core.js';
-import { BANDS, GRAVEL, HAZE, SAND_LIT, SAND_SHADE, albedo, ground, hazeT, vegAt } from '../../js/terrain.js';
+import { BANDS, HAZE, albedo, ground, hazeT, vegAt } from '../../js/terrain.js';
 import { PX_PER_MIL_BINO, view } from '../../js/state.js';
 import { LOW, blendPacked, crests, edgeHaze, fillBackdrop } from './atmosphere.js';
 import { floats, lru, prepare } from './cache.js';
@@ -11,7 +11,9 @@ import { MASK, SIZE, gritTable, hash, sample, softTable } from './textures.js';
 // Heights come from ground() at the same ranges as BANDS, so ridgelines and dead ground are unchanged.
 const RNG = BANDS.slice().sort((a, b) => a - b), N = RNG.length;            // near to far
 const INV = RNG.map(r => 1 / r), LOGR = RNG.map(r => Math.log2(r)), CLEAR = RNG.map(r => (1 - hazeT(r)) * (1 - edgeHaze(r)));
-const VEG = [112, 112, 76], DUST = [212, 190, 152], STONE = [138, 122, 102], ROCK = [160, 134, 105];
+// Desert Studio Mojave soil, silt and stone palette.
+const SAND_LIT = [216,192,154], SAND_SHADE = [176,142,102], GRAVEL = [141,118,96];
+const VEG = [112,112,76], DUST = [220,202,168], STONE = [110,94,82], ROCK = [168,147,123];
 const DITHER = Float32Array.from({ length: 1024 }, (_, i) => hash(i, 3, 5));
 const NEAR = Math.log2(160);                                                // closest range used to size the grain
 const TW = 256, TH = 128, COLS_MAX = 3200;
@@ -125,14 +127,21 @@ function paintTile(s, sx, sy, u0, vTop) {
         const Rg = R > 160 ? R : 160, l = lg > NEAR ? lg : NEAR, wide = Rg * 0.000982 / sx, o = Math.floor(l), Q = 1 << o, v = (v0 + r) * vk * Q;
         const w = l - o > 2 / 3 ? (l - o) * 3 - 2 : 0;
         if (x === 0 || !(ux & 1)) {
-          const patch = sample(soft, R * sn * 0.45, R * cs * 0.45), amp = 0.026 / (1 + wide * wide * 6);
+          const patch = sample(soft, R * sn * 0.45, R * cs * 0.45), amp = 0.036 / (1 + wide * wide * 6);
           let g = 0;
           if (amp > 0.0016) { g = sample(grit, rad * Q * 3.1, v * 9.1); if (w > 0) g += (sample(grit, rad * Q * 6.2 + 37, v * 18.2 + 11) - g) * w; }
           const rough = 1 + 0.4 * (patch > 1.5 ? 1.5 : patch < -1.5 ? -1.5 : patch);
-          slow[r * 2] = patch * 0.03 + g * amp * rough; slow[r * 2 + 1] = rough;
+          // Studio's two-harmonic wind ripple, attenuated before it aliases.
+          let ripple = 0;
+          if (wide < 0.07 && patch > 0) {
+            const phase = R * (sn * 0.42 + cs * 0.91) * 46 + patch * 9;
+            ripple = (Math.cos(phase) + 0.3 * Math.cos(2 * phase + 0.7))
+              * 0.04 * Math.min(patch, 1) * (1 - wide / 0.07);
+          }
+          slow[r * 2] = patch * 0.042 + g * amp * rough + ripple; slow[r * 2 + 1] = rough;
         }
         let m = slow[r * 2];
-        const fine = 0.027 / (1 + wide * wide * 90);                         // wide: meters across one pixel
+        const fine = 0.041 / (1 + wide * wide * 90);                         // wide: meters across one pixel
         if (fine > 0.002) {
           const U = rad * Q * 13;                                            // smooth lookup only where a grain spans several pixels
           let h = wide < 0.045 ? sample(grit, U, v * 31) : grit[((v * 31) & MASK) * SIZE + (U & MASK)];

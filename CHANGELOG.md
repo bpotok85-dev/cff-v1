@@ -2,6 +2,8 @@
 
 ## Development
 
+Added Desert Studio vegetation, rock and building textures, Joshua Flats sky colors and Mojave ground shading. Original scenery remains available when images fail to load.
+
 - Advance from a passed Stage 4.1 effects review on dismissal. Add full-window map, fit, fill and zoom controls. Keep the extended plotting panel for Levels 6 and 7 and free play.
 
 - Integrate the recovered terrain, sky, vegetation, buildings, shadows and rendering caches. Add reproducible scene, visibility, performance and regression checks.

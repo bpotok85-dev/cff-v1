@@ -3,6 +3,7 @@ import { elOf, radToMil } from '../../js/core.js';
 import { HAZE, POWER, groundXY, hazeT, mix, rgb } from '../../js/terrain.js';
 import { projW } from './geometry.js';
 import { contactShadow } from './shadows.js';
+import { desertImage } from './desert.js';
 import { hash } from './textures.js';
 
 /* ================= Roads, buildings, utility poles and landmarks ================= */
@@ -62,6 +63,7 @@ function drawBuilding(c, b, X, Y, s) {
   const z0 = b.g - 0.5, z1 = b.g + b.h, base = mix(pick[0], pick[1], b.tone), tint = (k, d = 0) => rgb(mix(mix(base.map(v => v * k), [184, 158, 120], d), HAZE, ht));
   // shadow: a wide soft edge, then the core, on the side away from the sun
   for (const [k, a] of [[1.25, 0.2], [1, 0.42]]) fillPoly(c, loc.map(([x, y]) => projW(b.x + (x - b.x) * k + 3, b.y + (y - b.y) * k - 2, b.g, X, Y)), rgb(mix([62, 51, 38], HAZE, ht), a));
+  const art = !ruin && desertImage('build', Math.abs(id) % 4);
   if (ruin) fillPoly(c, loc.map(([x, y]) => projW(x, y, z1, X, Y)), tint(0.5));                  // open top: the inside is in shade
   for (let i = 0; i < 4; i++) {
     const a = loc[i], e = loc[(i + 1) % 4], mx = (a[0] + e[0]) / 2, my = (a[1] + e[1]) / 2;
@@ -76,6 +78,20 @@ function drawBuilding(c, b, X, Y, s) {
     const g = c.createLinearGradient(0, Math.max(A0[1], E0[1]), 0, Math.min(A1[1], E1[1]));
     g.addColorStop(0, tint(lit * 0.93, 0.3)); g.addColorStop(0.35, tint(lit)); g.addColorStop(1, tint(lit * 1.03));
     quad(0, 1, -0.5, b.h, g);
+    // Sample the facade inside the Studio cutout, leaving the projected roof intact.
+    if (art && Math.abs(E0[0]-A0[0]) > 1) {
+      const top = Math.min(A1[1], E1[1]), bottom = Math.max(A0[1], E0[1]);
+      c.save();
+      c.beginPath();
+      for (const [x,y] of [A0,E0,E1,A1]) c.lineTo(x,y);
+      c.closePath();
+      c.clip();
+      c.globalAlpha *= 0.85 * (1-ht);
+      c.drawImage(art, art.width*.15, art.height*.35, art.width*.7, art.height*.48,
+        Math.min(A0[0],E0[0]), top, Math.abs(E0[0]-A0[0]), bottom-top);
+      c.restore();
+      continue;
+    }
     if (pm < 2.2) continue;
     if (ruin) {                                                                                // broken openings
       for (let k = 0; k < 2; k++) if (hash(id, i * 9 + k, 4) < 0.6) { const u = 0.15 + 0.6 * hash(id, i * 9 + k, 5); quad(u, u + 1 / nl, k ? 0.8 : 0, b.h - 0.35, tint(lit * 0.55)); }
@@ -92,6 +108,7 @@ function drawBuilding(c, b, X, Y, s) {
     }
   }
   if (!ruin) fillPoly(c, loc.map(([x, y]) => projW(x, y, z1, X, Y)), tint(1.05));
+
 }
 
 /* ---------- Poles and landmarks ---------- */

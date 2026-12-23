@@ -1,6 +1,7 @@
 import { radToMil } from '../../js/core.js';
 import { HAZE, ITEMS, hazeT, mix, mulberry32, rgb } from '../../js/terrain.js';
 import { PX_PER_MIL_BINO } from '../../js/state.js';
+import { desertImage, drawCutout } from './desert.js';
 import { lru, prepare } from './cache.js';
 
 /* ================= Shrubs and rocks ================= */
@@ -13,7 +14,8 @@ const stamps = lru(420);
 const at = (px, up) => [px * (L + RT), up * (UP + DN)];
 
 function stamp(rock, shape, tone, haze, size, ratio) {
-  const key = ((((rock ? 1 : 0) * SHAPES + shape) * TONES + tone) * HAZES + haze) * 4 + size;
+  const art = desertImage(rock ? 'rock' : 'plant', shape);
+  const key = (art ? 10000 : 0) + ((((rock ? 1 : 0) * SHAPES + shape) * TONES + tone) * HAZES + haze) * 4 + size;
   let cv = stamps.get(key); if (cv) return cv;
   const px = SIZES[size], up = px * ratio, ht = haze / HAZES * 0.42, r = mulberry32(shape * 977 + (rock ? 5000 : 0) + 3), t = (tone + 0.5) / TONES;
   const [w, h] = at(px, up); cv = document.createElement('canvas'); cv.width = Math.ceil(w); cv.height = Math.ceil(h);
@@ -25,7 +27,10 @@ function stamp(rock, shape, tone, haze, size, ratio) {
     const g = c.createRadialGradient(0, 0, 0.25, 0, 0, 1); g.addColorStop(0, col([58, 45, 32], 1, a)); g.addColorStop(1, col([58, 45, 32], 1, 0));
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, Math.PI * 2); c.fill(); c.restore();
   }
-  (rock ? drawRock : drawShrub)(c, r, t, col, px);
+  if (art) {
+    c.scale(1, -1);
+    drawCutout(c, art, 0, 0, 1, 1, ht);
+  } else (rock ? drawRock : drawShrub)(c, r, t, col, px);
   return stamps.set(key, cv);
 }
 // Desert scrub: a lumpy dome of small leaf clusters over a dark, open base. x runs from -0.5 to 0.5, y from 0 to 1.

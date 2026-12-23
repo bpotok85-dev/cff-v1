@@ -9,6 +9,7 @@ import { behindGround, clipToGround, drawGround, inView } from './graphics/groun
 import { contactShadow } from './graphics/shadows.js';
 import { drawBuilding, drawLandmark, drawPole, drawRoads, drawTracks } from './graphics/structures.js';
 import { drawItem } from './graphics/vegetation.js';
+import { loadDesert } from './graphics/desert.js';
 import { drawMap } from './map.js';
 import { setCanvasScale } from './viewport.js';
 
@@ -489,5 +490,7 @@ const needsAnim = () => { const now = performance.now(); return appState.bursts.
 const PERF = { draw: 0, drawMs: 0, stat: 0, statMs: 0, map: 0, mapMs: 0 };
 function tick() { appState.frame = 0; const t = performance.now(); draw(); PERF.draw++; PERF.drawMs += performance.now() - t; if (needsAnim()) appState.frame = requestAnimationFrame(tick); }
 const requestDraw = () => { if (!appState.frame) appState.frame = requestAnimationFrame(tick); };
+
+loadDesert(() => { appState.staticKey = ''; requestDraw(); });
 
 export { PERF, TRACK_WHEELS, burstOcclusion, drawMan, drawVehicle, requestDraw };

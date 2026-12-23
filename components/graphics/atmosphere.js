@@ -1,5 +1,5 @@
 import { clamp, elOf } from '../../js/core.js';
-import { HAZE, RIDGES, SKY_HZ, SKY_TOP, mix, ridgeH } from '../../js/terrain.js';
+import { HAZE, RIDGES, mix, ridgeH } from '../../js/terrain.js';
 import { sample, softTable } from './textures.js';
 
 /* ================= Sky, distant ridgelines and haze ================= */
@@ -7,7 +7,9 @@ import { sample, softTable } from './textures.js';
 // so the same patch of sky looks the same through the binoculars and to the naked eye.
 const SKY_MILS = 420, SKY = new Float32Array((SKY_MILS + 1) * 3);
 {
-  const stops = [[0, [219, 216, 208]], [0.05, SKY_HZ], [0.2, mix(SKY_HZ, SKY_TOP, 0.3)], [0.5, mix(SKY_HZ, SKY_TOP, 0.7)], [1, SKY_TOP]];
+  // Sampled from Desert Studio's Joshua Flats atmosphere at 16.6 h, heading 330.
+  const stops = [[0,[207,206,194]], [0.05,[199,207,197]], [0.2,[169,194,199]],
+    [0.5,[123,163,189]], [0.8,[97,140,176]], [1,[86,128,168]]];
   for (let e = 0, k = 0; e <= SKY_MILS; e++) {
     const t = e / SKY_MILS; while (t > stops[k + 1][0]) k++;
     SKY.set(mix(stops[k][1], stops[k + 1][1], (t - stops[k][0]) / (stops[k + 1][0] - stops[k][0])), e * 3);

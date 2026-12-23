@@ -13,8 +13,8 @@ const server = http.createServer((req,res) => {
     res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'}).end(original); return;
   }
   const key = req.url === base ? 'index.html' : req.url.slice(base.length);
-  const mime = {'.html':'text/html', '.css':'text/css', '.js':'text/javascript'}[path.extname(key)];
-  if (!req.url.startsWith(base) || !/^[a-zA-Z0-9/-]+\.(html|css|js)$/.test(key) || !mime || !fs.existsSync(key)) {
+  const mime = {'.png':'image/png', '.html':'text/html', '.css':'text/css', '.js':'text/javascript'}[path.extname(key)];
+  if (!req.url.startsWith(base) || !/^[a-zA-Z0-9/-]+\.(html|css|js|png)$/.test(key) || !mime || !fs.existsSync(key)) {
     res.writeHead(404).end(); return;
   }
   res.writeHead(200, {'Content-Type':mime+'; charset=utf-8'});

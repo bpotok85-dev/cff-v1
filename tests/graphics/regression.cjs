@@ -22,6 +22,14 @@ const setup = page => page.evaluate(() => {
   try {
     for (const [width, height, dpr] of [[1920, 1080, 1], [1366, 768, 1], [1280, 800, 2], [1280, 800, 1.25], [390, 844, 3]]) {
       const t = await open(browser, srv.url, { width, height, dpr, freeze: true }), tag = `${width}x${height} @${dpr}`; await setup(t.page);
+      if (width === 1920) {
+        await t.page.waitForFunction(async () => {
+          const {desertImage} = await import('./components/graphics/desert.js');
+          return [['plant',6],['rock',6],['build',4]].every(([kind,count]) =>
+            Array.from({length:count}, (_,i) => desertImage(kind,i)).every(image => image?.width && image?.height));
+        }, null, {timeout:10000});
+        pass('all 16 Desert Studio images decoded');
+      }
       for (const n of ['eye-center', 'bino-sage-flat', 'full-road']) await stage(t.page, pick(n));
       if (dpr !== 1.25 && dpr !== 3) {                                       // panning by whole pixels must slide the picture and change nothing else
         for (const [n, mil, px] of [['bino-wash', 1, 16], ['eye-butte', 7, 16]]) {
