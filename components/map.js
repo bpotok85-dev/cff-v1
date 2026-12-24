@@ -1,6 +1,7 @@
 import { appState } from '../js/session.js';
 import { AGENCIES, ALT_BASE, GM, GZD, OBS_CS, OP_E, OP_N, SQ, clamp, fmtAz, milToRad, polarToXY, xyToGrid, xyToPolar } from '../js/core.js';
-import { BOULDERS, BUILDINGS, BUTTE, GULLY, HILL, KNOLL, LANDMARKS, POLES, POWER, ROADS, TOWNS, WADI, altAt, groundXY, mix, mulberry32, vegAt } from '../js/terrain.js';
+import { parcels, rural } from '../js/countryside.js';
+import { crossings, wadiWidth, BOULDERS, BUILDINGS, BUTTE, GULLY, HILL, KNOLL, LANDMARKS, POLES, POWER, ROADS, TOWNS, WADI, altAt, groundXY, mix, mulberry32, vegAt } from '../js/terrain.js';
 import { canvas, level, mapView } from '../js/state.js';
 import { requestDraw } from './canvas.js';
 import { PT, endsInfo, plotOrigin, rectInfo } from './plotting.js';
@@ -98,6 +99,34 @@ function drawMap(c, W, H) {
   c.drawImage(appState.mapRaster, SX(MAP.X0), SY(MAP.Y1), (MAP.X1 - MAP.X0) * k, (MAP.Y1 - MAP.Y0) * k);
   const path = pts => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(SX(x), SY(y)) : c.moveTo(SX(x), SY(y))); };
   c.lineJoin = 'round'; c.lineCap = 'round';
+  c.save();
+  for(const p of parcels) {
+    const orchard=p.kind==='olive'||p.kind==='almond';
+    c.fillStyle=orchard?'rgba(102,130,66,0.30)':'rgba(198,155,70,0.22)';
+    c.strokeStyle='rgba(114,106,65,0.55)'; c.lineWidth=0.65;
+    c.fillRect(SX(p.left),SY(p.top),p.w*k,p.h*k);
+    c.strokeRect(SX(p.left),SY(p.top),p.w*k,p.h*k);
+    if(orchard) {
+      c.fillStyle='rgba(65,103,47,0.75)';
+      const step=Math.max(24,Math.ceil(4/k/24)*24);
+      for(let x=p.left+12;x<p.right;x+=step) for(let y=p.bottom+12;y<p.top;y+=step)
+        c.fillRect(SX(x),SY(y),Math.max(1.2,k*4),Math.max(1.2,k*4));
+    }
+  }
+  c.fillStyle='#574e3c';
+  for(const p of rural) if(p.kind==='farm') c.fillRect(SX(p.x)-1,SY(p.y)-1,Math.max(2,p.w*k),Math.max(2,p.w*k));
+  c.strokeStyle='rgba(183,152,102,0.42)';
+  for(let i=1;i<WADI.length;i++){
+    const [x,y]=WADI[i-1],[u,v]=WADI[i];
+    const count=Math.ceil((y-v)/40);
+    for(let j=0;j<count;j++){
+      const at=t=>[x+(u-x)*t,y+(v-y)*t];
+      const a=at(j/count);
+      c.lineWidth=Math.max(2,wadiWidth(a[1])*k);
+      path([a,at((j+1)/count)]);c.stroke();
+    }
+  }
+  c.restore();
   // dry wash and gully (intermittent drainage)
   c.save(); c.setLineDash([7, 4]); c.strokeStyle = 'rgba(38,92,158,0.85)'; c.lineWidth = 1.6; path(WADI); c.stroke();
   c.lineWidth = 1.1; c.setLineDash([5, 4]); path(GULLY); c.stroke(); c.restore();
@@ -112,6 +141,12 @@ function drawMap(c, W, H) {
     if (r.cls === 'msr') { c.strokeStyle = '#3b2f25'; c.lineWidth = Math.max(4.5, r.w * k + 2.5); path(r.pts); c.stroke(); c.strokeStyle = '#d2473a'; c.lineWidth = Math.max(2.5, r.w * k); path(r.pts); c.stroke(); }
     else if (r.cls === 'road') { c.strokeStyle = '#4a3a2c'; c.lineWidth = Math.max(3.5, r.w * k + 2); path(r.pts); c.stroke(); c.strokeStyle = '#f2e6c4'; c.lineWidth = Math.max(1.8, r.w * k); path(r.pts); c.stroke(); }
     else { c.save(); c.setLineDash([5, 3]); c.strokeStyle = '#4a3a2c'; c.lineWidth = 1.2; path(r.pts); c.stroke(); c.restore(); }
+  }
+  for(const p of crossings) {
+    const half=Math.max(3/k,p.span/2);
+    const ends=[-half,half].map(t=>[p.x+t*p.ux,p.y+t*p.uy]);
+    c.strokeStyle=p.bridge?'#392f25':'#7c6850'; c.lineWidth=p.bridge?5:3; path(ends);c.stroke();
+    c.strokeStyle='#f8e8c4';c.lineWidth=p.bridge?2.5:1;path(ends);c.stroke();
   }
   // buildings
   c.fillStyle = '#3e3a33';
@@ -305,6 +340,11 @@ function drawMap(c, W, H) {
     item((x, y) => { c.strokeStyle = '#a3261c'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 2, y); c.lineTo(x + 14, y); c.moveTo(x + 8, y - 6); c.lineTo(x + 8, y + 6); c.stroke(); }, 'Point target');
     const fits = txt => { c.font = '500 10.5px "IBM Plex Sans Condensed", sans-serif'; return lx + 22 + c.measureText(txt).width < midR; };
     if (fits('Trail')) item((x, y) => { c.save(); c.setLineDash([5, 3]); c.strokeStyle = '#4a3a2c'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 16, y); c.stroke(); c.restore(); }, 'Trail');
+    if (fits('Orchard')) item((x,y)=>{
+      c.fillStyle='rgba(102,130,66,0.30)'; c.fillRect(x,y-5,16,10);
+      c.fillStyle='#426337';
+      for(const a of [2,7,12]) for(const b of [-3,1]) c.fillRect(x+a,y+b,2,2);
+    },'Orchard');
     if (fits('Power line')) item((x, y) => { c.strokeStyle = '#2b2a24'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 16, y); c.stroke(); c.fillStyle = '#2b2a24'; for (const d of [2, 8, 14]) { c.beginPath(); c.arc(x + d, y, 1.6, 0, Math.PI * 2); c.fill(); } }, 'Power line');
   }
 

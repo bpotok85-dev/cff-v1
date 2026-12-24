@@ -31,6 +31,8 @@ function segDist(px, py, ax, ay, bx, by) {
 function polyDist(px, py, pts) { let d = Infinity; for (let i = 0; i < pts.length - 1; i++) { const v = segDist(px, py, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]); if (v < d) d = v; } return d; }
 const BUTTE = { x: 2600, y: -2400, r: 230, h: 110 };
 const HILL = { x: 2600, y: 2600, s: 430, h: 40 };
+// Intermittent channel, variable width in metres along the valley.
+export const wadiWidth = y => 90 + 19 * Math.sin(y / 330) + 11 * Math.sin(y / 114);
 const WADI = [[1750, 4200], [1900, 2000], [1650, 700], [2050, -700], [1850, -2300], [2250, -4200]];
 // Added terrain (Nov 2026): every feature below is drawn true size in the optic and shown on the map.
 const GULLY = [[4100, 2700], [3650, 1450], [3750, 250], [3350, -1050], [3800, -2500]];   // second, smaller wash east of the knoll
@@ -62,7 +64,10 @@ function featureH(x, y) {
   const db = Math.hypot(x - BUTTE.x, y - BUTTE.y);
   if (db < BUTTE.r + 110) g += BUTTE.h * smooth(clamp((BUTTE.r + 110 - db) / 110, 0, 1));
   g += HILL.h * Math.exp(-((x - HILL.x) ** 2 + (y - HILL.y) ** 2) / (2 * HILL.s * HILL.s));
-  const dw = polyDist(x, y, WADI); if (dw < 50) g -= 4.5 * smooth(1 - dw / 50);
+  const dw = polyDist(x, y, WADI); if (dw < 85) {
+    const radius = wadiWidth(y) / 2;
+    g -= 4.5 * smooth(clamp((radius + 19 - dw) / 29, 0, 1));
+  }
   g += KNOLL.h * Math.exp(-((x - KNOLL.x) ** 2 + (y - KNOLL.y) ** 2) / (2 * KNOLL.s * KNOLL.s));
   { const dF = segDist(x, y, FINGER.a[0], FINGER.a[1], FINGER.b[0], FINGER.b[1]);             // ridge tapers toward its tip
     const L = Math.hypot(FINGER.b[0] - FINGER.a[0], FINGER.b[1] - FINGER.a[1]);
@@ -100,18 +105,51 @@ const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[
 const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const hazeT = R => 1 - Math.exp(-R / 11000);
 
-const corridors = [...ROADS, { name: 'DRY WASH', cls: 'wash', w: 16, pts: WADI }, { name: 'GULLY', cls: 'wash', w: 9, pts: GULLY }];
+export const corridors = [...ROADS, { name: 'DRY WASH', cls: 'wash', w: 120, pts: WADI }, { name: 'GULLY', cls: 'wash', w: 9, pts: GULLY }];
+// Derive crossings from the same polylines as the map.
+export const crossings = [];
+for (const road of ROADS) for (const channel of [WADI,GULLY]) {
+  for (let i=1;i<road.pts.length;i++) for (let j=1;j<channel.length;j++) {
+    const [x,y]=road.pts[i-1], [a,b]=channel[j-1];
+    const dx=road.pts[i][0]-x, dy=road.pts[i][1]-y;
+    const u=channel[j][0]-a, v=channel[j][1]-b, det=dx*v-dy*u;
+    if (!det) continue;
+    const t=((a-x)*v-(b-y)*u)/det, f=((a-x)*dy-(b-y)*dx)/det;
+    if (t<0 || t>=1 || f<0 || f>=1) continue;
+    const cx=x+dx*t, cy=y+dy*t, len=Math.hypot(dx,dy);
+    const bridge=channel===WADI && road===ROADS[1];
+    crossings.push({x:cx,y:cy,road,bridge,ux:dx/len,uy:dy/len,
+      span:channel===WADI ? wadiWidth(cy)+40 : 28});
+  }
+}
+export { polyDist };
 function roadSegments(ox = 0, oy = 0, dz = 0) {
   const out = [];
   for (const rd of corridors) for (let i = 0; i < rd.pts.length - 1; i++) {
-    const [ax, ay] = rd.pts[i], [bx, by] = rd.pts[i + 1], L = Math.hypot(bx - ax, by - ay), n = Math.ceil(L / 25);
-    const ux = (bx - ax) / L, uy = (by - ay) / L, px = -uy * rd.w / 2, py = ux * rd.w / 2;
+    const [ax, ay] = rd.pts[i], [bx, by] = rd.pts[i + 1], L = Math.hypot(bx - ax, by - ay), n = Math.ceil(L / (rd === ROADS[1] ? 8 : 25));
+    const ux = (bx - ax) / L, uy = (by - ay) / L;
+    const bridge = crossings.find(p=>p.bridge && p.road===rd);
+    const deckHeight = (x,y) => {
+      if (bridge) {
+        const {x:cx,y:cy,span,ux,uy}=bridge;
+        const half=span/2, t=(x-cx)*ux+(y-cy)*uy;
+        if (Math.abs(t)<=half) {
+          const a=groundXY(cx-ux*half,cy-uy*half), b=groundXY(cx+ux*half,cy+uy*half);
+          return a+(b-a)*(0.5+t/span);
+        }
+      }
+      return groundXY(x,y);
+    };
+    const offset = (x,y,side) => {
+      const r = side * (rd.pts === WADI ? wadiWidth(y) : rd.w) / 2;
+      return [x-uy*r,y+ux*r];
+    };
     for (let k = 0; k < n; k++) {
       const x0 = ax + (bx - ax) * k / n, y0 = ay + (by - ay) * k / n, x1 = ax + (bx - ax) * (k + 1) / n, y1 = ay + (by - ay) * (k + 1) / n;
-      const c = [[x0 + px, y0 + py], [x1 + px, y1 + py], [x1 - px, y1 - py], [x0 - px, y0 - py]]
-        .map(([x, y]) => { const q = xyToPolar(x-ox, y-oy); return [q.az, elOf(groundXY(x, y) + 0.05 + dz, q.R)]; });
+      const c = [offset(x0,y0,1),offset(x1,y1,1),offset(x1,y1,-1),offset(x0,y0,-1)]
+        .map(([x, y]) => { const q = xyToPolar(x-ox, y-oy); return [q.az, elOf(deckHeight(x, y) + 0.05 + dz, q.R)]; });
       const mid = xyToPolar((x0 + x1) / 2 - ox, (y0 + y1) / 2 - oy);
-      out.push({ R: mid.R, az: mid.az, cls: rd.cls, c });
+      out.push({ R: mid.R, az: mid.az, cls: rd.pts === WADI ? 'wadi' : rd.cls, c });
     }
   }
   return out;

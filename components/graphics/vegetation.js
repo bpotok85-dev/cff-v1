@@ -1,7 +1,8 @@
 import { radToMil } from '../../js/core.js';
 import { HAZE, ITEMS, hazeT, mix, mulberry32, rgb } from '../../js/terrain.js';
 import { PX_PER_MIL_BINO } from '../../js/state.js';
-import { desertImage, drawCutout } from './desert.js';
+import { contactShadow } from './shadows.js';
+import { desertImage, drawCutout, regionalImage } from './desert.js';
 import { lru, prepare } from './cache.js';
 
 /* ================= Shrubs and rocks ================= */
@@ -105,9 +106,44 @@ function drawRock(c, r, t, col, px) {
   c.strokeStyle = col(base, 0.48, 0.6); c.lineWidth = 0.012; c.beginPath(); c.moveTo(...ridge[1]); c.lineTo(0.02 + j(0.12), 0.28); c.lineTo(-0.04 + j(0.2), 0.05); c.stroke();
 }
 
+// Cache the cutout and its contact shadow together for distant scenery.
+const ruralStamps = lru(200);
+function ruralStamp(it,image,pixels) {
+  const size=pixels<=12?16:pixels<=32?40:96;
+  const key=it.art+':'+size;
+  const cached=ruralStamps.get(key);
+  if(cached) return cached;
+  const cv=document.createElement('canvas');
+  cv.width=cv.height=size;
+  const g=cv.getContext('2d');
+  g.imageSmoothingQuality='high';
+  const shade=g.createRadialGradient(0,0,0,0,0,1);
+  shade.addColorStop(0,'rgba(55,40,27,0.50)');
+  shade.addColorStop(1,'rgba(55,40,27,0)');
+  g.save(); g.translate(size*0.47,size*0.89); g.scale(size*0.46,size*0.085);
+  g.fillStyle=shade; g.fillRect(-1,-1,2,2); g.restore();
+  g.drawImage(image,0,0,size*0.8,size*0.9);
+  return ruralStamps.set(key,cv);
+}
+
 function drawItem(c, it, X, Y, s) {
   const pm = s * radToMil(1 / it.R), w = it.w * pm, h = it.h * pm, x = X(it.az), y = Y(it.el), ht = hazeT(it.R);
   if (w < 0.45) return;
+  if (it.art) {
+    const image=regionalImage(it.art);
+    if (!image) return;
+    const pixels=Math.max(w,h)*c.getTransform().a;
+    if (pixels<=72) {
+      const alpha=c.globalAlpha;
+      c.globalAlpha=alpha*(1-ht);
+      c.drawImage(ruralStamp(it,image,pixels),x-w/2,y-h,w/0.8,h/0.9);
+      c.globalAlpha=alpha;
+      return;
+    }
+    if (w>2) contactShadow(c,x+w*0.11,y,w*0.58,h*0.06,ht,0.48);
+    drawCutout(c,image,x,y,w,h,ht);
+    return;
+  }
   const dev = w * c.getTransform().a;
   if (dev < 3) {                                                              // a few pixels at most: a plain mark is enough
     const base = it.rock ? mix([112, 99, 84], [144, 130, 110], it.tone) : mix([74, 79, 50], [102, 100, 66], it.tone);
@@ -126,6 +162,7 @@ prepare((function* () {
   const s = PX_PER_MIL_BINO * (window.devicePixelRatio || 1);
   for (const it of ITEMS) { const dev = it.w * radToMil(1 / it.R) * s; if (dev >= 3 && dev <= 130 && stamps.size < 330) { pictureOf(it, dev); yield; } }
 })());
+const ruralCacheSize = () => ruralStamps.size;
 const stampCacheSize = () => stamps.size;
 
-export { drawItem, stampCacheSize };
+export { drawItem, stampCacheSize, ruralCacheSize };

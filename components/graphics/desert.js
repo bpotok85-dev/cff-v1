@@ -1,16 +1,14 @@
 
 // The Studio cutouts are artwork only. Existing terrain determines placement and scale.
-const groups = {
-  plant: ['creosote-1','sage-1','rabbit-2','yucca-1','cholla-2','grass-2'],
-  rock: ['boulder-1','boulder-2','pile-1','slab-2','pile-2','cobble-1'],
-  build: ['adobe-1','stucco-2','adobe-2','barn-1']
-};
+import { groups, dimensions } from '../../js/tunisian-art.js';
+const images = new Map();
+export const regionalImage = id => images.get(id);
 const art = {};
 export const desertImage = (kind, index) => art[kind]?.[index];
 
 async function readCutout(name) {
   const image = new Image();
-  image.src = new URL('../../assets/desert/' + name + '.png', import.meta.url).href;
+  image.src = new URL('../../assets/tunisia/' + name + '.png', import.meta.url).href;
   await image.decode();
   // Discard transparent framing once, before the image enters the stamp cache.
   const cv = document.createElement('canvas');
@@ -32,11 +30,15 @@ async function readCutout(name) {
 }
 
 export async function loadDesert(redraw) {
-  const pending = {};
-  await Promise.all(Object.entries(groups).map(async ([kind, names]) => {
-    pending[kind] = await Promise.all(names.map(name => readCutout(kind+'-'+name).catch(() => null)));
-  }));
-  Object.assign(art, pending);
+  const ids=Object.keys(dimensions);
+  // Decode in bounded batches so mobile browsers don't hold all originals at once.
+  for (let i=0;i<ids.length;i+=8) {
+    await Promise.all(ids.slice(i,i+8).map(async id=>{
+      try { images.set(id,await readCutout(id)); }
+      catch { console.warn('Missing landscape image: '+id); }
+    }));
+  }
+  for (const kind of ['rock','plant','build']) art[kind]=groups[kind].map(regionalImage);
   redraw();
 }
 

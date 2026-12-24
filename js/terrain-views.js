@@ -1,6 +1,7 @@
 import { appState } from './session.js';
 import { elOf, H_OBS, MIL, xyToPolar } from './core.js';
-import { BUILDINGS, ITEMS, LANDMARKS, POLES, ROADSEGS, BUTTE, KNOLL, groundXY, roadSegments } from './terrain.js';
+import { villages as BUILDINGS, sceneryItems as ITEMS, spans } from './countryside.js';
+import { LANDMARKS, POLES, ROADSEGS, BUTTE, KNOLL, groundXY, roadSegments } from './terrain.js';
 
 // Only the terrain exercise has a movable camera. The map always stays in world coordinates.
 export const sites = [
@@ -27,7 +28,7 @@ export function nextSite(prog) {
 }
 
 // Keep elOf's default eye height by translating every world elevation by the same offset.
-const scenes = [{BUILDINGS, ITEMS, LANDMARKS, POLES, ROADSEGS}];
+const scenes = [{spans, BUILDINGS, ITEMS, LANDMARKS, POLES, ROADSEGS}];
 export function scenery(site) {
   if (scenes[site.id]) return scenes[site.id];
   const center = (site.sweep[0]+site.sweep[1])/2;
@@ -43,7 +44,7 @@ export function scenery(site) {
     return {...p, worldX:p.x, worldY:p.y, x,y,...q,g,el:elOf(g,q.R)};
   }
   return scenes[site.id] = {
-    BUILDINGS: BUILDINGS.map(relative), POLES: POLES.map(relative),
+    spans: spans.map(relative), BUILDINGS: BUILDINGS.map(relative), POLES: POLES.map(relative),
     ITEMS: ITEMS.map(relative).filter(it=>it.R>6), LANDMARKS: LANDMARKS.map(relative),
     ROADSEGS: roads
   };

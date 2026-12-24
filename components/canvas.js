@@ -8,7 +8,7 @@ import { hiddenTgt, tgtEls } from '../js/targets.js';
 import { projW } from './graphics/geometry.js';
 import { behindGround, clipToGround, drawGround, inView } from './graphics/ground.js';
 import { contactShadow } from './graphics/shadows.js';
-import { drawBuilding, drawLandmark, drawPole, drawRoads, drawTracks } from './graphics/structures.js';
+import { drawCrossing, drawBuilding, drawLandmark, drawPole, drawRoads, drawTracks } from './graphics/structures.js';
 import { drawItem } from './graphics/vegetation.js';
 import { drawField, fieldReady, squadModels } from './graphics/field.js';
 import { loadDesert } from './graphics/desert.js';
@@ -16,13 +16,16 @@ import { drawMap } from './map.js';
 import { setCanvasScale } from './viewport.js';
 
 /* ================= Drawing ================= */
+// Each camera owns its projected items. Panning changes their screen coordinates
+// but not the ridge between the camera and each item at the current zoom.
+const itemVisibility = new WeakMap();
 function drawStatic(c, s, W, H) {
   const cx = W / 2, cy = H / 2, azL = view.az - cx / s, azR = view.az + cx / s;
   const X = appState.target?.terrainOnly
     ? a => cx + (nearestBearing(a,view.az)-view.az)*s
     : a => cx + (a-view.az)*s;
   const Y = e => cy - (e - view.el) * s;
-  const {BUILDINGS, ITEMS, LANDMARKS, POLES, ROADSEGS} = scenery(camera());
+  const {spans, BUILDINGS, ITEMS, LANDMARKS, POLES, ROADSEGS} = scenery(camera());
   drawGround(c, s, W, H);
   // Marks lying on the ground go down first, then everything standing on it from far to near. Nearer ground hides
   // the parts of an object that are below its crest line.
@@ -32,7 +35,14 @@ function drawStatic(c, s, W, H) {
   if (tgt && tgt.tracks && !hiddenTgt()) for (const sg of tgt.tracks) if (sg.az > azL - 10 && sg.az < azR + 10) {
     const b = bounds(sg); behindGround(c, s, b[0], b[1], sg.R, b[2], b[3], X, Y, () => drawTracks(c, sg, X, Y));
   }
-  for (const it of ITEMS) if (it.az > azL - 4 && it.az < azR + 4 && (tgt?.terrainOnly || !nearTarget(it, tgt))) list.push({ R: it.R, k: 1, it });
+  for (const span of spans) if (Math.abs(span.az-view.az)<(azR-azL)/2+radToMil(span.span/span.R)) list.push({ R:span.R,k:7,span });
+  const low=view.el-cy/s, high=view.el+cy/s;
+  for (const it of ITEMS) {
+    const margin=4+it.w*520/it.R;
+    if(it.az<azL-margin || it.az>azR+margin || it.el+it.h*1020/it.R<low-1 || it.el>high+margin) continue;
+    // Permanent groves and farm buildings stay fixed across scene changes.
+    if(it.art || tgt?.terrainOnly || !nearTarget(it,tgt)) list.push({R:it.R,k:1,it});
+  }
   if (tgt && !hiddenTgt()) for (const el of tgtEls()) list.push({ R: el.R, k: 2, el });
   for (let i = 0; i < POLES.length; i++) { const P = POLES[i]; if (P.az > azL - 15 && P.az < azR + 15) list.push({ R: P.R, k: 6, P, next: POLES[i + 1] }); }
   for (const b of BUILDINGS) if (b.az > azL - 10 && b.az < azR + 10) list.push({ R: b.R, k: 4, b });
@@ -40,10 +50,19 @@ function drawStatic(c, s, W, H) {
   list.sort((a, b) => b.R - a.R);
   for (const d of list) {
     const R = d.R, mil = radToMil(1 / R);                          // mil: angle covered by one meter at this range
-    if (d.k === 1) {
+    if (d.k === 7) {
+      const p=d.span, half=p.span*mil, e=elOf(p.g,p.R);
+      behindGround(c,s,p.az-half,p.az+half,R-p.span/2,e-10*mil,e+15*mil,X,Y,()=>drawCrossing(c,p,X,Y));
+    } else if (d.k === 1) {
       const it = d.it, w = it.w * mil;
       if (w * s < 0.45) continue;
-      behindGround(c, s, it.az - w, it.az + w, R, it.el - 0.1 * it.h * mil, it.el + it.h * mil, X, Y, () => drawItem(c, it, X, Y, s));
+      let mask=itemVisibility.get(it);
+      if (mask?.scale !== s) {
+        mask={scale:s, status:inView(s,it.az-w,it.az+w,R,it.el-0.1*it.h*mil,it.el+it.h*mil)};
+        itemVisibility.set(it,mask);
+      }
+      if(mask.status===1) drawItem(c,it,X,Y,s);
+      else if(mask.status===2) clipToGround(c,s,it.az-w,it.az+w,R,X,Y,()=>drawItem(c,it,X,Y,s));
     } else if (d.k === 2) {
       // Open squads handle terrain clipping at each member's own depth.
       if (tgt.type === 'inf' && !tgt.trench) {
@@ -490,7 +509,9 @@ function draw() {
   if (view.map) { setCanvasScale(ctx); const t0 = performance.now(); drawMap(ctx, W, H); PERF.map++; PERF.mapMs += performance.now() - t0; return; }
   const key = [camera().id, view.az.toFixed(3), view.el.toFixed(3), view.bino, view.zoom, W, H, appState.dpr, appState.target && appState.target.az, appState.target && appState.target.psi, appState.target && appState.target.sig, appState.target && appState.target.type, appState.target && appState.target.x].join('|');
   if (key !== appState.staticKey) {
-    staticCv.width = canvas.width; staticCv.height = canvas.height;
+    // The opaque ground tiles repaint the complete scene on every pan.
+    if (staticCv.width !== canvas.width) staticCv.width = canvas.width;
+    if (staticCv.height !== canvas.height) staticCv.height = canvas.height;
     setCanvasScale(sctx);
     const t0 = performance.now(); drawStatic(sctx, s, W, H); PERF.stat++; PERF.statMs += performance.now() - t0;
     appState.staticKey = key;

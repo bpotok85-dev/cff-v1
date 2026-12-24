@@ -1,5 +1,6 @@
 import { MAG, PAN_LIMIT, SECTOR, clamp, elOf, milToRad } from '../../js/core.js';
 import { camera } from '../../js/terrain-views.js';
+import { parcelColor } from '../../js/countryside.js';
 import { BANDS, HAZE, albedo, ground, groundXY, hazeT, vegAt } from '../../js/terrain.js';
 import { PX_PER_MIL_BINO, view } from '../../js/state.js';
 import { LOW, blendPacked, crests, edgeHaze, fillBackdrop } from './atmosphere.js';
@@ -9,7 +10,7 @@ import { MASK, SIZE, gritTable, hash, sample, softTable } from './textures.js';
 /* ================= Terrain surface and backdrop ================= */
 // The view projection is linear in azimuth and elevation, so panning only slides the picture. The scenery is
 // therefore painted once into square tiles fixed in angle space and the tiles are reused while the view moves.
-// Heights come from ground() at the same ranges as BANDS, so ridgelines and dead ground are unchanged.
+// Sample the shared terrain surface at the same ranges as BANDS.
 const RNG = BANDS.slice().sort((a, b) => a - b), N = RNG.length;            // near to far
 const INV = RNG.map(r => 1 / r), LOGR = RNG.map(r => Math.log2(r)), CLEAR = RNG.map(r => (1 - hazeT(r)) * (1 - edgeHaze(r)));
 // Desert Studio Mojave soil, silt and stone palette.
@@ -58,6 +59,8 @@ function shaded(step, i) {
     if (wide > 0) blendTo(DUST, Math.min(0.3, wide * 0.16)); else blendTo(STONE, Math.min(0.3, -wide * 0.16));
     rock[b] = clamp((Math.hypot(away, across * 0.8) - 0.16) * 5, 0, 1);      // steep faces show bare rock
     if (rock[b]) blendTo(ROCK.map(k => k * (0.62 + 0.42 * lit)), rock[b] * 0.75);
+    const field = parcelColor(x,y);
+    if (field) blendTo(field, 0.74);
     const v = vegAt(x, y); if (v) blendTo(VEG, v * 0.5);
     blendTo(HAZE, hazeT(R)); blendTo(LOW, edgeHaze(R));
     out[b * 3] = col[0]; out[b * 3 + 1] = col[1]; out[b * 3 + 2] = col[2];

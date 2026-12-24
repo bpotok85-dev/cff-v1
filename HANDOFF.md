@@ -1,5 +1,11 @@
 # Development handoff
 
+## Local Tunisian scenery preview
+
+The local backup branch backup/pre-tunisia-1881497 includes the squad grounding fix. No push yet. Keep the source studio outside the site. The 67 original PNG exports in assets/tunisia come from Tunisian Environment Studio v1 (front view when available, otherwise the default transparent export). Supplied dimensions are in js/tunisian-art.js. Existing village footprints and heights drive the mapped buildings. js/countryside.js shares seeded planting, parcels and crossing data between views. The bridge and low crossings use projected geometry, not static bridge pictures.
+
+Checks passed for module links, scenery clearance, desktop/mobile browser flows, 48 visibility comparisons against the backup, five graphics configurations, 360 scene changes and 17 repeat captures. A single 1280×800 Chrome software-rendering run measured 221 ms first scene after load versus 191 ms before. Median pan times in ms were 19.1 versus 10.5 (eye), 14.3 versus 8.1 (binocular), and 23.1 versus 16.8 (full field). Measurements vary with host load. The 10% slowdown goal remains unmet. Next review the preview locally before publishing, particularly panning and occlusion around orchard rows. Physical mobile devices have not been tested.
+
 Checked both open squad layouts in browser captures. Module and graphics regression passed on retry. Next preview on sloping ground.
 
 Reduced ordinary stone and scrub sizes. Module, clearance and graphics checks passed. Equal-scale preview inspected. Check future tree artwork separately when available.

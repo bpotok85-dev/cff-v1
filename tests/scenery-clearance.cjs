@@ -1,7 +1,12 @@
 const assert = require('node:assert/strict');
 (async () => {
-  const { ITEMS, ROADS, WADI, GULLY } = await import('../js/terrain.js');
-  const paths = [...ROADS, {pts: WADI, w:16, cls:'wash'}, {pts:GULLY, w:9, cls:'gully'}];
+  const { sceneryItems: ITEMS, rural, parcels, spans } = await import('../js/countryside.js');
+  const { ROADS, WADI, GULLY } = await import('../js/terrain.js');
+  const paths = [...ROADS, {pts: WADI, w:120, cls:'wash'}, {pts:GULLY, w:9, cls:'gully'}];
+  assert.equal(spans.filter(s=>s.bridge).length,1);
+  assert.equal(spans.length,5);
+  assert.ok(parcels.length && rural.length);
+  assert.ok(rural.every(p=>Number.isFinite(p.el) && p.h>0 && p.w>0));
   assert.ok(ITEMS.some(item => item.rock));
   for (const {pts,w,cls} of paths) {
     const hits = ITEMS.filter(item => pts.slice(1).some(([x,y],i) => {

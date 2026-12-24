@@ -24,11 +24,13 @@ const setup = page => page.evaluate(() => {
       const t = await open(browser, srv.url, { width, height, dpr, freeze: true }), tag = `${width}x${height} @${dpr}`; await setup(t.page);
       if (width === 1920) {
         await t.page.waitForFunction(async () => {
-          const {desertImage} = await import('./components/graphics/desert.js');
+          const {desertImage,regionalImage} = await import('./components/graphics/desert.js');
+          const {dimensions} = await import('./js/tunisian-art.js');
+          if (!Object.keys(dimensions).every(id=>regionalImage(id)?.width)) return false;
           return [['plant',6],['rock',6],['build',4]].every(([kind,count]) =>
             Array.from({length:count}, (_,i) => desertImage(kind,i)).every(image => image?.width && image?.height));
         }, null, {timeout:10000});
-        pass('all 16 Desert Studio images decoded');
+        pass('all Tunisian environment cutouts decoded');
         assert.ok(await t.page.evaluate(async()=>{
           const {drawField,fieldReady}=await import('./components/graphics/field.js');
           await fieldReady;
@@ -72,8 +74,8 @@ const setup = page => page.evaluate(() => {
       await t.page.evaluate(async round => { for (let i = 0; i < 90; i++) { window.__cffScene.look(720 + (i * 197 + round * 31) % 1760, -110 + (i * 53) % 160, ['eye', 'bino', 'bino'][i % 3], i % 3 === 2 ? 'full' : 'true'); await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))); } }, round);
       mem.push(await t.page.evaluate(() => { gc(); gc(); return performance.memory.usedJSHeapSize / 1e6; }));
     }
-    const size = await t.page.evaluate(async () => ({ ...(await import('./components/graphics/ground.js')).groundCacheSize(), stamps: (await import('./components/graphics/vegetation.js')).stampCacheSize() }));
-    assert.ok(size.tiles <= size.tilesMax && size.columns <= size.columnsMax && size.stamps <= 420, JSON.stringify(size));
+    const size = await t.page.evaluate(async () => ({ ...(await import('./components/graphics/ground.js')).groundCacheSize(), stamps: (await import('./components/graphics/vegetation.js')).stampCacheSize(), rural: (await import('./components/graphics/vegetation.js')).ruralCacheSize() }));
+    assert.ok(size.tiles <= size.tilesMax && size.columns <= size.columnsMax && size.stamps <= 420 && size.rural <= 200, JSON.stringify(size));
     assert.ok(mem[3] - mem[1] < 3, 'heap grew: ' + mem.map(v => v.toFixed(1)).join(' '));
     pass(`caches bounded ${JSON.stringify(size)}, heap after each 90 scene changes: ${mem.map(v => v.toFixed(1)).join(', ')} MB`);
     assert.deepEqual(t.errors, []);

@@ -2,6 +2,10 @@
 
 ## Development
 
+- Add Tunisian olive and almond groves, fields, rural buildings, regional scrub, stone walls, village facades and dry-channel planting.
+- Widen the intermittent wash, show fields and crossings on the map and add one raised bridge and four low crossings.
+- Cache distant artwork and terrain visibility while panning.
+
 - Ground each squad figure and shadow individually to prevent front-row clipping.
 
 - Reduce common rocks and scrub while retaining large boulder fields and existing scenery positions.
