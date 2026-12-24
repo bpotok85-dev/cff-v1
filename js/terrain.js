@@ -1,3 +1,4 @@
+import { villagePlan } from './village-layout.js';
 import { ALT_BASE, H_OBS, PAN_LIMIT, SECTOR, clamp, elOf, milToRad, xyToPolar } from './core.js';
 
 /* ================= Noise ================= */
@@ -53,6 +54,8 @@ const TOWNS = [
   { name: 'SAGE FLAT', x: 2400, y: 1300, r: 150, n: 16, rot: -0.3, seed: 91 },
   { name: 'RUINS', x: 3200, y: -1330, r: 55, n: 6, rot: 0.4, seed: 13, ruin: true },        // small ruined compound
 ];
+const plans=TOWNS.filter(t=>!t.ruin).map(villagePlan);
+for(const plan of plans) ROADS.push(...plan.paths);
 const LANDMARKS = [
   { id: 'mast', x: 2600, y: 2600, h: 45 },
   { id: 'tower', x: 5060, y: -610, h: 28 },
@@ -158,6 +161,24 @@ const ROADSEGS = roadSegments();
 const BUILDINGS = (() => {
   const out = [];
   for (const T of TOWNS) {
+    if(!T.ruin) {
+      const {lots}=plans[TOWNS.indexOf(T)];
+      let placed=0;
+      for(const lot of lots) {
+        const {x,y,w,d,rot}=lot;
+        const cr=Math.cos(rot),sr=Math.sin(rot);
+        // Check the entire rotated footprint against street edges.
+        const blocked=ROADS.some(r=>r.pts.slice(1).some(([u,v],i)=>{
+          const [a,b]=r.pts[i],dx=u-a,dy=v-b,L=Math.hypot(dx,dy);
+          const radius=(Math.abs(dx*sr-dy*cr)*w+Math.abs(dx*cr+dy*sr)*d)/(2*L);
+          return segDist(x,y,a,b,u,v)<radius+r.w/2+0.5;
+        }));
+        if(blocked || LANDMARKS.some(p=>p.h && Math.hypot(p.x-x,p.y-y)<15)) continue;
+        out.push({...lot,...xyToPolar(x,y),g:groundXY(x,y)});
+        if(++placed===T.n) break;
+      }
+      continue;
+    }
     const rnd = mulberry32(T.seed), cr = Math.cos(T.rot), sr = Math.sin(T.rot);
     let tries = 0, n = 0;
     while (n < T.n && tries++ < 3000) {
@@ -169,7 +190,7 @@ const BUILDINGS = (() => {
       if (LANDMARKS.some(L => L.h && Math.hypot(L.x - x, L.y - y) < 16)) continue;
       const w = T.ruin ? 5 + rnd() * 7 : 8 + rnd() * 9, dp = T.ruin ? 4 + rnd() * 6 : 7 + rnd() * 8, h = T.ruin ? 1.2 + rnd() * 1.6 : rnd() < 0.15 ? 7 + rnd() * 5 : 3 + rnd() * 3.5;
       const q = xyToPolar(x, y);
-      out.push({ x, y, w, d: dp, h, rot: T.rot, g: groundXY(x, y), tone: rnd(), R: q.R, az: q.az });
+      out.push({ x, y, w, d: dp, h, rot: T.rot + Math.round(lx/22)*Math.PI/2 + ly*0.003, g: groundXY(x, y), tone: rnd(), R: q.R, az: q.az });
       n++;
     }
   }

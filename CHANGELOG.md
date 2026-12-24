@@ -2,6 +2,18 @@
 
 ## Development
 
+- Blend smoke and dust frames on a transparent buffer to remove regular opacity pulses.
+
+- Replace the narrow village cypress with the broad variety at its front-view aspect ratio.
+
+- Adapt the uploaded Tunisian village plan to both settlements with street-facing homes, walled courtyards, shops and connecting lanes.
+- Replace circular smoke fallbacks with compact supplied animation sheets, extend impact dust and blend vehicle smoke layers. Cache per-view scenery sectors and road visibility.
+
+- Use the supplied 3D village, ruin and farm meshes, with embedded materials, slope-aware foundations and cached projections for each camera.
+
+- Blend field boundaries into a warmer soil palette and reduce coarse color noise while keeping fine grain.
+- Add medium Desert VFX sheets for regional dust, impacts and smoke, with feathered ground marks and a canvas fallback.
+
 - Add Tunisian olive and almond groves, fields, rural buildings, regional scrub, stone walls, village facades and dry-channel planting.
 - Widen the intermittent wash, show fields and crossings on the map and add one raised bridge and four low crossings.
 - Cache distant artwork and terrain visibility while panning.

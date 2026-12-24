@@ -73,7 +73,7 @@ export const groups = {
     "pine-weathered"
   ],
   "village": [
-    "cypress-column",
+    "cypress-broad",
     "palm-short",
     "palm-tall-b",
     "fig-bush",
@@ -150,7 +150,7 @@ export const dimensions = {"alfa-a":[1.4,0.77],
   "acacia-umbrella":[6.81,5.52],
   "pricklypear-a":[2.61,1.51],
   "pine-weathered":[6.84,7.33],
-  "cypress-column":[2.46,10.23],
+  "cypress-broad":[3.9,9.01], // Front silhouette at the supplied above-ground height.
   "palm-short":[6.75,7.2],
   "palm-tall-b":[6.39,13.11],
   "fig-bush":[4.66,3.45],

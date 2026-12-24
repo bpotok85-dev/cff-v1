@@ -1,7 +1,16 @@
 const assert = require('node:assert/strict');
 (async () => {
   const { sceneryItems: ITEMS, rural, parcels, spans } = await import('../js/countryside.js');
-  const { ROADS, WADI, GULLY } = await import('../js/terrain.js');
+  const { ROADS, WADI, GULLY, BUILDINGS } = await import('../js/terrain.js');
+  assert.equal(BUILDINGS.length,68);
+  // Separating axes of both oriented building footprints.
+  for(const [i,a] of BUILDINGS.entries()) for(const b of BUILDINGS.slice(i+1)) {
+    const axes=[a.rot,b.rot,a.rot+Math.PI/2,b.rot+Math.PI/2];
+    assert.ok(axes.some(t=>{
+      const extent=p=>(Math.abs(Math.cos(p.rot-t))*p.w+Math.abs(Math.sin(p.rot-t))*p.d)/2;
+      return Math.abs((a.x-b.x)*Math.cos(t)+(a.y-b.y)*Math.sin(t))>=extent(a)+extent(b);
+    }),'Overlapping buildings '+i);
+  }
   const paths = [...ROADS, {pts: WADI, w:120, cls:'wash'}, {pts:GULLY, w:9, cls:'gully'}];
   assert.equal(spans.filter(s=>s.bridge).length,1);
   assert.equal(spans.length,5);

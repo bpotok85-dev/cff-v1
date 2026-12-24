@@ -1,16 +1,18 @@
 import { appState } from '../js/session.js';
 import { ALT_BASE, FOV_MILS, GM, GZD, H_OBS, OBS_CS, SQ, apparentWidth, clamp, elOf, fmtAz, milToRad, radToMil, xyToGrid, xyToPolar } from '../js/core.js';
 import { camera, nearestBearing, scenery } from '../js/terrain-views.js';
-import { HAZE, ground, groundXY, hazeT, mix, mulberry32, rgb } from '../js/terrain.js';
+import { HAZE, ground, groundXY, hazeT, mix, rgb } from '../js/terrain.js';
 import { LIGHT, LIGHT_W, MODELS } from '../js/models.js';
 import { $, PX_PER_MIL_BINO, canvas, ctx, level, scale, sctx, staticCv, ui, view } from '../js/state.js';
 import { hiddenTgt, tgtEls } from '../js/targets.js';
 import { projW } from './graphics/geometry.js';
 import { behindGround, clipToGround, drawGround, inView } from './graphics/ground.js';
 import { contactShadow } from './graphics/shadows.js';
-import { drawCrossing, drawBuilding, drawLandmark, drawPole, drawRoads, drawTracks } from './graphics/structures.js';
+import { drawBuilding, buildingsReady } from './graphics/buildings.js';
+import { drawCrossing, drawLandmark, drawPole, drawRoads, drawTracks } from './graphics/structures.js';
 import { drawItem } from './graphics/vegetation.js';
 import { drawField, fieldReady, squadModels } from './graphics/field.js';
+import { drawImpact, drawSheet, loadEffects } from './graphics/vfx.js';
 import { loadDesert } from './graphics/desert.js';
 import { drawMap } from './map.js';
 import { setCanvasScale } from './viewport.js';
@@ -19,6 +21,30 @@ import { setCanvasScale } from './viewport.js';
 // Each camera owns its projected items. Panning changes their screen coordinates
 // but not the ridge between the camera and each item at the current zoom.
 const itemVisibility = new WeakMap();
+const roadVisibility = new WeakMap();
+const sceneryIndex = new WeakMap();
+function visibleItems(items,left,right) {
+  // Index once per viewpoint so a narrow pan skips distant sectors.
+  let index=sceneryIndex.get(items);
+  if(!index) {
+    const bins=new Map();
+    for(const it of items) {
+      const margin=4+it.w*520/it.R;
+      for(let i=Math.floor((it.az-margin)/64);i<=Math.floor((it.az+margin)/64);i++) {
+        if(!bins.has(i)) bins.set(i,[]);
+        bins.get(i).push(it);
+      }
+    }
+    index=bins;
+    sceneryIndex.set(items,index);
+  }
+  const result=new Set();
+  for(let i=Math.floor(left/64);i<=Math.floor(right/64);i++){
+    const bin=index.get(i);
+    if(bin) for(const it of bin) result.add(it);
+  }
+  return result;
+}
 function drawStatic(c, s, W, H) {
   const cx = W / 2, cy = H / 2, azL = view.az - cx / s, azR = view.az + cx / s;
   const X = appState.target?.terrainOnly
@@ -29,15 +55,29 @@ function drawStatic(c, s, W, H) {
   drawGround(c, s, W, H);
   // Marks lying on the ground go down first, then everything standing on it from far to near. Nearer ground hides
   // the parts of an object that are below its crest line.
-  const list = [], tgt = appState.target, roads = ROADSEGS.filter(sg => sg.az > azL - 30 && sg.az < azR + 30), box = new Map();
-  const bounds = sg => { let b = box.get(sg); if (!b) { const a = sg.c.map(p => p[0]), e = sg.c.map(p => p[1]); b = [Math.min(...a), Math.max(...a), Math.min(...e), Math.max(...e)]; b.push(inView(s, b[0], b[1], sg.R - 13, b[2], b[3])); box.set(sg, b); } return b; };
+  const list = [], tgt = appState.target;
+  const low=view.el-cy/s, high=view.el+cy/s;
+  const bounds = sg => {
+    let b=roadVisibility.get(sg);
+    if(!b || b[5]!==s) {
+      const a=sg.c.map(p=>p[0]),e=sg.c.map(p=>p[1]);
+      b=[Math.min(...a),Math.max(...a),Math.min(...e),Math.max(...e)];
+      b.push(inView(s,b[0],b[1],sg.R-13,b[2],b[3]),s);
+      roadVisibility.set(sg,b);
+    }
+    return b;
+  };
+  const roads=ROADSEGS.filter(sg=>{
+    if(sg.az<=azL-30 || sg.az>=azR+30) return false;
+    const b=bounds(sg);
+    return b[4] && b[2]<high+4 && b[3]>low-4;
+  });
   drawRoads(c, roads, X, Y, sg => bounds(sg)[4], (sg, paint) => { const b = bounds(sg); clipToGround(c, s, b[0], b[1], sg.R - 13, X, Y, paint); });
   if (tgt && tgt.tracks && !hiddenTgt()) for (const sg of tgt.tracks) if (sg.az > azL - 10 && sg.az < azR + 10) {
     const b = bounds(sg); behindGround(c, s, b[0], b[1], sg.R, b[2], b[3], X, Y, () => drawTracks(c, sg, X, Y));
   }
   for (const span of spans) if (Math.abs(span.az-view.az)<(azR-azL)/2+radToMil(span.span/span.R)) list.push({ R:span.R,k:7,span });
-  const low=view.el-cy/s, high=view.el+cy/s;
-  for (const it of ITEMS) {
+  for (const it of visibleItems(ITEMS,azL,azR)) {
     const margin=4+it.w*520/it.R;
     if(it.az<azL-margin || it.az>azR+margin || it.el+it.h*1020/it.R<low-1 || it.el>high+margin) continue;
     // Permanent groves and farm buildings stay fixed across scene changes.
@@ -55,6 +95,10 @@ function drawStatic(c, s, W, H) {
       behindGround(c,s,p.az-half,p.az+half,R-p.span/2,e-10*mil,e+15*mil,X,Y,()=>drawCrossing(c,p,X,Y));
     } else if (d.k === 1) {
       const it = d.it, w = it.w * mil;
+      if (it.kind==='farm') {
+        behindGround(c,s,it.az-w,it.az+w,R-it.w,it.el-mil,it.el+8*mil,X,Y,()=>drawBuilding(c,it,X,Y,s));
+        continue;
+      }
       if (w * s < 0.45) continue;
       let mask=itemVisibility.get(it);
       if (mask?.scale !== s) {
@@ -73,7 +117,7 @@ function drawStatic(c, s, W, H) {
       behindGround(c, s, d.el.az - half * mil, d.el.az + half * mil, R, e - 3 * mil, e + 12 * mil, X, Y, () => drawElement(c, s, X, Y, d.el, false));
     } else if (d.k === 4) {
       const b = d.b, half = (b.w + b.d) / 2 + 4, e = elOf(b.g, R);
-      behindGround(c, s, b.az - half * mil, b.az + half * mil, R, e - 1.5 * mil, e + (b.h + 2) * mil, X, Y, () => drawBuilding(c, b, X, Y, s));
+      behindGround(c, s, b.az - half * mil, b.az + half * mil, R - half, e - 1.5 * mil, e + Math.max(15,b.h+2) * mil, X, Y, () => drawBuilding(c, b, X, Y, s));
     } else if (d.k === 5) {
       const e = elOf(d.L.g ?? groundXY(d.L.x, d.L.y), R);
       behindGround(c, s, d.q.az - 16 * mil, d.q.az + 16 * mil, R, e, e + (d.L.h + 2) * mil, X, Y, () => drawLandmark(c, d.L, d.q, X, Y, s));
@@ -273,8 +317,6 @@ function burstScreen(b, s, W, H) {
   const pm = s * radToMil(1 / b.R);
   return { x: W / 2 + (b.az - view.az) * s, y: H / 2 - (b.el - view.el) * s, pm };
 }
-// Wind: one direction for the whole scene, so smoke always drifts the same way (to the observer's right, ~2 m/s).
-const WIND_MS = 2.0;
 // Terrain in front of a burst: for each column across the burst, the highest elevation angle of any ground
 // nearer to the observer than the burst. The burst is drawn only above that line, so a round behind a rise
 // loses its base (or disappears) the way a real one would. Bursts don't move, so this is worked out once.
@@ -298,6 +340,7 @@ function clipToVisible(c, b, s, W, H) {
 // Bursts drawn in depth order with the target: those beyond the target first, then the target again on top of
 // them (a vehicle hides the base of a round that lands behind it), then those in front of it.
 function drawBurstsDepth(c, s, W, H, now) {
+  if (appState.mode==='cff' || appState.mode==='adj' || appState.bursts.length) loadEffects();
   const shared = { marked: new Set(), edge: [] };
   const live = appState.bursts.filter(b => { const a = (now - b.t0) / 1000; return a >= 0 && a <= 60; }).sort((a, b) => b.R - a.R);
   const X = a => W / 2 + (a - view.az) * s, Y = e => H / 2 - (e - view.el) * s;
@@ -320,58 +363,18 @@ function drawBursts(c, s, W, H, now, list = appState.bursts, shared = null) {
     const bs = burstScreen(b, s, W, H), x = bs.x, y = bs.y, k = b.sc || 1, pm = bs.pm, ht = hazeT(b.R);
     if (x < -300 || x > W + 300) continue;
     c.save(); clipToVisible(c, b, s, W, H);
-    const r = mulberry32(Math.floor(b.t0 * 7) | 0), cal = k;                     // per-burst shape, stable from frame to frame
-    const grow = 1 - Math.exp(-a / 1.1), fade = Math.exp(-a / 11) * Math.min(1, a / 0.06);
-    const drift = a * WIND_MS * pm;                                             // metres drifted, in pixels
-    // 1. scorch / dust stain marks the point of impact; lasts longest and is what you spot
-    c.fillStyle = rgb(mix([62, 52, 40], HAZE, ht * 0.85), Math.min(0.55, 0.55 * Math.exp(-a / 40)) * Math.min(1, a / 0.1));
-    c.beginPath(); c.ellipse(x, y, Math.max(3.2 * cal * pm, 1), Math.max(0.9 * cal * pm, 0.6), 0, 0, Math.PI * 2); c.fill();
-    // 1b. dark root: the base of the burst stays put while the column drifts, so the impact point stays readable
-    if (a < 8) {
-      c.fillStyle = rgb(mix(cal > 1.3 ? [44, 34, 24] : [56, 48, 40], HAZE, ht * 0.8), 0.8 * Math.exp(-a / 3.2) * Math.min(1, a / 0.05));
-      c.beginPath(); c.ellipse(x, y - 0.5 * cal * pm, Math.max(1.6 * cal * pm, 1.2), Math.max(1.1 * cal * pm, 0.9), 0, 0, Math.PI * 2); c.fill();
-    }
-    // 1c. ejecta: dark spray thrown up and out from the impact point in the first second
-    if (a < 0.7) {                                    // a few metres of dark spray, gone within the first second
-      const n = cal > 1.3 ? 9 : 6, fan = cal > 1.3 ? 1.9 : 1.5, L = (2 + 6 * Math.min(1, a / 0.25)) * cal * pm, ef = 1 - a / 0.7;
-      c.strokeStyle = rgb(mix([52, 41, 30], HAZE, ht * 0.85), 0.7 * ef); c.lineWidth = Math.max(0.8, 0.35 * cal * pm); c.lineCap = 'round';
-      c.beginPath();
-      for (let i = 0; i < n; i++) {
-        const ang = -Math.PI / 2 + (i / (n - 1) - 0.5) * fan + (r() - 0.5) * 0.18, len = L * (0.55 + 0.5 * r());
-        c.moveTo(x, y - 0.3 * cal * pm); c.lineTo(x + Math.cos(ang) * len, y - 0.3 * cal * pm + Math.sin(ang) * len);
-      }
-      c.stroke(); c.lineCap = 'butt';
-    }
-    // 2. flash
-    if (a < 0.18) {
-      const f = 1 - a / 0.18;
-      c.fillStyle = `rgba(255,232,170,${0.95 * f})`;
-      c.beginPath(); c.ellipse(x, y - 1.2 * cal * pm, Math.max(4 * cal * pm, 2.5), Math.max(2.6 * cal * pm, 2), 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = `rgba(255,255,235,${f})`;
-      c.beginPath(); c.arc(x, y - 0.8 * cal * pm, Math.max(1.3 * cal * pm, 1.2), 0, Math.PI * 2); c.fill();
-    }
-    // 3. low ground skirt of thrown dust, spreading sideways
-    const sk = (4 + 14 * grow) * cal * pm;
-    c.fillStyle = rgb(mix([150, 126, 96], HAZE, ht), 0.62 * fade);
-    c.beginPath(); c.ellipse(x + drift * 0.25, y - 0.6 * cal * pm, Math.max(sk, 1.5), Math.max((1.2 + 1.8 * grow) * cal * pm, 0.8), 0, 0, Math.PI * 2); c.fill();
-    // 4. dirt column: narrow, dark base rooted at the impact point, widening and lightening upward, leaning with the wind
-    // drawn top-down so the dark base sits in front; soft-edged lobes overlap into one column
-    const Hm = (5 + 17 * grow) * cal, lobes = 11, L = [];
-    for (let i = 0; i < lobes; i++) {
-      const t = (i + 0.5) / lobes;
-      L.push({ t, rad: (1.7 + 3.4 * t * t + 2.4 * grow * t) * cal * (0.85 + 0.3 * r()), jit: (r() - 0.5) * 1.0 * cal * pm });
-    }
-    for (let i = lobes - 1; i >= 0; i--) {
-      const { t, rad, jit } = L[i], hgt = Hm * t, lean = drift * t * t + jit;
-      const base = cal > 1.3 ? [64, 50, 36] : [78, 68, 56], top = cal > 1.3 ? [168, 150, 124] : [182, 176, 164];   // 155 mm: more soil
-      const col = mix(mix(base, top, Math.min(1, t * 1.15 + a / 30)), HAZE, ht);
-      const cx = x + lean, cy = y - hgt * pm, R = Math.max(rad * pm, 1);
-      const al = (0.9 - 0.4 * t) * fade;
-      if (R < 3) { c.fillStyle = rgb(col, al); c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill(); continue; }
-      const g = c.createRadialGradient(cx, cy, R * 0.15, cx, cy, R);
-      g.addColorStop(0, rgb(col, al)); g.addColorStop(0.65, rgb(col, al * 0.8)); g.addColorStop(1, rgb(col, 0));
-      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
-    }
+    const cal = k;
+    // Feather the remaining dust into the soil beneath the animated sheet.
+    c.save();
+    c.translate(x,y);
+    c.scale(Math.max(3.2*cal*pm,1),Math.max(0.9*cal*pm,0.6));
+    const stain=c.createRadialGradient(0,0,0,0,0,1);
+    stain.addColorStop(0,rgb(mix([85,66,45],HAZE,ht),0.47*Math.exp(-a/40)*Math.min(1,a/0.1)));
+    stain.addColorStop(1,'rgba(107,82,59,0)');
+    c.fillStyle=stain;
+    c.fillRect(-1,-1,2,2);
+    c.restore();
+    drawImpact(c,b,a,x,y,pm,ht);
     c.restore();
     // 5. off-screen marker: the round is in the binocular field but outside what the screen shows (true scale)
     if (seen && a < 12 && level() !== 'adv' && view.bino && view.zoom !== 'full' && (x < 0 || x > W) && Math.abs(b.az - view.az) <= FOV_MILS / 2 && !marked.has(x < 0)) {
@@ -392,9 +395,9 @@ function drawEdgeMarkers(c, W, edge) {
     }
   }
 }
-// A round inside the ECR leaves a vehicle wreathed in light grey smoke and dust for about 25 s (longer while
+// A round inside the ECR leaves a vehicle wreathed in light grey smoke and dust for about 36 s (longer while
 // suppressed), so the observer can see the adjustment is on. Lighter and thinner than the black smoke of a kill.
-const NEAR_HIT_S = 25;
+const NEAR_HIT_S = 36;
 const nearHitAge = (now, el = appState.target) => el && el.lastEcrHit ? (now - el.lastEcrHit) / 1000 : Infinity;
 function drawNearHitSmoke(c, s, X, Y, el, now) {
   if (!appState.target || appState.target.type === 'inf' || /NEUTRALIZED|DESTROYED/.test(el.state)) return;
@@ -402,13 +405,10 @@ function drawNearHitSmoke(c, s, X, Y, el, now) {
   if (age > NEAR_HIT_S && !sup) return;
   const fade = sup ? 1 : Math.min(1, age / 0.6) * (1 - Math.max(0, age - NEAR_HIT_S * 0.6) / (NEAR_HIT_S * 0.4));
   const pm = s * radToMil(1 / el.R), x = X(el.az), y = Y(elOf(el.g, el.R));
-  const ht = hazeT(el.R), t = now / 1000 + el.x * 0.013, hw = (apparentWidth(el.type || appState.target.type, el.psi) || 4) / 2;
-  for (let i = 0; i < 7; i++) {
-    const ph = (t * 0.18 + i / 7) % 1, off = ((i * 37) % 7 / 6 - 0.5) * hw * 1.4;
-    const h = (1.2 + ph * 7) * pm, r = (0.9 + ph * 2.6) * pm;
-    c.fillStyle = rgb(mix([168, 162, 150], HAZE, ht * 0.7 + ph * 0.25), 0.5 * fade * (1 - ph));
-    c.beginPath(); c.arc(x + off * pm + ph * WIND_MS * 1.5 * pm, y - h, Math.max(r, 0.8), 0, Math.PI * 2); c.fill();
-  }
+  const t = now / 1000 + el.x * 0.013;
+  const alpha=fade*(1-hazeT(el.R));
+  drawSheet(c,'smoke-column',Math.abs(t)*0.76,x,y-pm,pm*1.2,alpha*(sup?1:0.78));
+  if(!sup) drawSheet(c,'smoke-drift',Math.abs(t)*0.6,x,y,pm,alpha*0.5);
 }
 function drawDamageSmoke(c, s, X, Y, el, now) {
   if (appState.course?.n === 4 && !appState.prog.polarStage && !el.lastEcrHit) return;
@@ -416,13 +416,8 @@ function drawDamageSmoke(c, s, X, Y, el, now) {
   if (!appState.target || appState.target.type === 'inf' || !/NEUTRALIZED|DESTROYED/.test(el.state)) return;
   const heavy = el.state === 'DESTROYED';
   const pm = s * radToMil(1 / el.R), x = X(el.az), y = Y(elOf(el.g, el.R));
-  const ht = hazeT(el.R), t = now / 1000 + el.x * 0.013, n = heavy ? 9 : 6, k = heavy ? 1.5 : 1;
-  if (heavy) { c.fillStyle = `rgba(255,${150 + (Math.sin(t * 13) * 40 | 0)},40,0.75)`; c.beginPath(); c.ellipse(x, y - 1.6 * pm, Math.max(1.4 * pm, 0.8), Math.max(0.9 * pm, 0.6), 0, 0, Math.PI * 2); c.fill(); }
-  for (let i = 0; i < n; i++) {
-    const ph = ((t * 0.25 + i / n) % 1), h = (2 + ph * 14 * k) * pm, r = (1 + ph * 3.5 * k) * pm;
-    c.fillStyle = rgb(mix([36, 34, 32], HAZE, ht * 0.8 + ph * 0.3), 0.62 * (1 - ph));
-    c.beginPath(); c.arc(x + ph * 4 * pm, y - h, Math.max(r, 0.8), 0, Math.PI * 2); c.fill();
-  }
+  const t = now / 1000 + el.x * 0.013;
+  drawSheet(c,heavy?'smoke-heavy':'smoke-column',Math.abs(t)*0.82,x,y,pm*1.15,1-hazeT(el.R));
 }
 
 function drawReticle(c, s, cx, cy, reference=false) {
@@ -563,6 +558,7 @@ const PERF = { draw: 0, drawMs: 0, stat: 0, statMs: 0, map: 0, mapMs: 0 };
 function tick() { appState.frame = 0; const t = performance.now(); draw(); PERF.draw++; PERF.drawMs += performance.now() - t; if (needsAnim()) appState.frame = requestAnimationFrame(tick); }
 const requestDraw = () => { if (!appState.frame) appState.frame = requestAnimationFrame(tick); };
 
+buildingsReady.then(() => { appState.staticKey = ''; requestDraw(); });
 fieldReady.then(() => { appState.staticKey = ''; requestDraw(); });
 loadDesert(() => { appState.staticKey = ''; requestDraw(); });
 

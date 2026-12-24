@@ -34,7 +34,7 @@ async function loadField() {
 export const fieldReady = loadField();
 
 // Rasterize once per pose, then reuse the transparent canvas while panning.
-function render({p,n,colors,indices},psi,del,haze,scale) {
+export function render({p,n,colors,indices,uv,materialIds,maps},psi,del,haze,scale) {
   const cp=Math.cos(psi),sp=Math.sin(psi),cd=Math.cos(del),sd=Math.sin(del);
   const count=p.length/3, x=new Float32Array(count),y=new Float32Array(count);
   const z=new Float32Array(count),light=new Float32Array(count);
@@ -69,9 +69,16 @@ function render({p,n,colors,indices},psi,del,haze,scale) {
       if(d>=depth[pos]) continue;
       depth[pos]=d;
       const brightness=(t*light[a]+u*light[b]+v*light[c])*(1-haze);
+      let texel=0;
+      const map=maps && maps[materialIds[a]];
+      if(map) {
+        const tx=Math.floor(128*(t*uv[a*2]+u*uv[b*2]+v*uv[c*2]))&127;
+        const ty=Math.floor(128*(t*uv[a*2+1]+u*uv[b*2+1]+v*uv[c*2+1]))&127;
+        texel=(ty*128+tx)*4;
+      }
       for(let k=0;k<3;k++){
         const linear=t*colors[a*4+k]+u*colors[b*4+k]+v*colors[c*4+k];
-        out[pos*4+k]=Math.sqrt(linear*255)*brightness+HAZE[k]*haze;
+        out[pos*4+k]=Math.sqrt(linear*255*(map?map[texel+k]:1))*brightness+HAZE[k]*haze;
       }
       out[pos*4+3]=255;
     }

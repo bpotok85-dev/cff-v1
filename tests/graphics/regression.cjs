@@ -31,6 +31,8 @@ const setup = page => page.evaluate(() => {
             Array.from({length:count}, (_,i) => desertImage(kind,i)).every(image => image?.width && image?.height));
         }, null, {timeout:10000});
         pass('all Tunisian environment cutouts decoded');
+        assert.equal(await t.page.evaluate(async()=> (await import('./components/graphics/buildings.js')).buildingsReady),23);
+        pass('all 23 building meshes and materials decoded');
         assert.ok(await t.page.evaluate(async()=>{
           const {drawField,fieldReady}=await import('./components/graphics/field.js');
           await fieldReady;
@@ -55,6 +57,12 @@ const setup = page => page.evaluate(() => {
       assert.deepEqual(t.errors, []); await t.close(); pass(`${tag}: draws without errors${dpr === 1.25 || dpr === 3 ? '' : ', texture stays fixed to the ground while panning'}`);
     }
     const t = await open(browser, srv.url, { freeze: true }); await setup(t.page);
+    // Compare the same loaded artwork on both sides of the resize.
+    await t.page.evaluate(async()=> {
+      await (await import('./components/graphics/buildings.js')).buildingsReady;
+      await (await import('./components/graphics/field.js')).fieldReady;
+    });
+    await t.page.waitForFunction(async()=>!!(await import('./components/graphics/desert.js')).desertImage('rock',0));
     // going away, resizing and coming back gives the same picture
     await stage(t.page, pick('bino-boulders')); await t.page.evaluate(() => { window.__a = window.__take(); });
     for (const n of ['eye-mast', 'full-butte', 'bino-ruins']) await stage(t.page, pick(n));

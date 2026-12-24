@@ -1,5 +1,25 @@
 # Development handoff
 
+Smoke interpolation updated. Browser VFX checks passed for 21 sheets and 1,032 frames. Mean midpoint opacity error stayed below 0.4% for the tested smoke and sand variants including compact sheets. Module linking passed. Next review the local preview.
+
+Broad cypress preview verified at the three-tree cluster near Sage Flat. Module and scenery clearance checks passed. Local review pending.
+
+## Street layout and smoke
+
+Local preview port 8061. Source layout in js/village-layout.js is adapted from Tunisian Environment Studio village.json with mapped rotation and 46/16 lots. Four added models bring the total to 23. No change to scoring. Updated visuals supersede the earlier facade and masking comparisons. The compact VFX export uses half the frame count of the regular sheets.
+225 building projections and 68 building footprint checks passed. Desktop and mobile browser tests passed. Two-round Chrome software comparison against the pre-village preview measured Eye/Binocular/Full Field median pan times 16.8/11.2/16.7 ms versus 18.4/13.3/18.3 ms. Full Field p95 increased from 30.0 to 35.8 ms. First scene 272.6 vs 248.8 ms. Next review on local hardware before publishing.
+
+## Building geometry update
+
+The local preview at port 8061 now renders 19 light GLB assets in components/graphics/buildings.js. The previous facade approach has been removed. Canvas rasterization shares the existing mesh renderer with an optional texture path. Full cutouts are used during loading or on model failure. Map locations and placement footprints stay fixed.
+The isolated base check (node tests/graphics/buildings.cjs) passed all 225 projections across three sites. The graphics regression and module checks passed. The comparison against pre-tunisia-1881497 reports 46/48 equally visible. Two views at Sage Flat show more of the object behind the new silhouettes. This comparison remains red and has not been rebaselined. Review the local preview before publishing.
+
+## Local soil and animation preview
+
+Backup branch backup/pre-vfx-0a9f67c includes the original Tunisian environment. Preview using a static server supporting image/webp (local port 8061). The older custom preview on 8060 cannot serve the new sheets. No push requested.
+Desert VFX v1 medium WebP images and frame data are in assets/vfx. The existing renderer samples frames at its own clock and places them in depth order. Two takes per impact and one rightward loop per smoke type, with original canvas fallback. Standard scenes currently use strike or burst. Puff is available for smaller effects. No changes to simulation rules.
+Run node tests/graphics/vfx.cjs with the browser test setup. All 21 sheets (1,032 frames), module linking, scenery clearance and desktop/mobile smoke tests passed. Review soil and animations locally before publishing.
+
 ## Local Tunisian scenery preview
 
 The local backup branch backup/pre-tunisia-1881497 includes the squad grounding fix. No push yet. Keep the source studio outside the site. The 67 original PNG exports in assets/tunisia come from Tunisian Environment Studio v1 (front view when available, otherwise the default transparent export). Supplied dimensions are in js/tunisian-art.js. Existing village footprints and heights drive the mapped buildings. js/countryside.js shares seeded planting, parcels and crossing data between views. The bridge and low crossings use projected geometry, not static bridge pictures.

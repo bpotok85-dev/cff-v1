@@ -1,6 +1,6 @@
 import { MAG, PAN_LIMIT, SECTOR, clamp, elOf, milToRad } from '../../js/core.js';
 import { camera } from '../../js/terrain-views.js';
-import { parcelColor } from '../../js/countryside.js';
+import { blendParcel } from '../../js/countryside.js';
 import { BANDS, HAZE, albedo, ground, groundXY, hazeT, vegAt } from '../../js/terrain.js';
 import { PX_PER_MIL_BINO, view } from '../../js/state.js';
 import { LOW, blendPacked, crests, edgeHaze, fillBackdrop } from './atmosphere.js';
@@ -13,9 +13,9 @@ import { MASK, SIZE, gritTable, hash, sample, softTable } from './textures.js';
 // Sample the shared terrain surface at the same ranges as BANDS.
 const RNG = BANDS.slice().sort((a, b) => a - b), N = RNG.length;            // near to far
 const INV = RNG.map(r => 1 / r), LOGR = RNG.map(r => Math.log2(r)), CLEAR = RNG.map(r => (1 - hazeT(r)) * (1 - edgeHaze(r)));
-// Desert Studio Mojave soil, silt and stone palette.
-const SAND_LIT = [216,192,154], SAND_SHADE = [176,142,102], GRAVEL = [141,118,96];
-const VEG = [112,112,76], DUST = [220,202,168], STONE = [110,94,82], ROCK = [168,147,123];
+// A shared limestone and sandy loam palette across slopes, fields and banks.
+const SAND_LIT = [215,191,154], SAND_SHADE = [181,153,119], GRAVEL = [170,146,117];
+const VEG = [149,141,103], ROCK = [175,153,128];
 const DITHER = Float32Array.from({ length: 1024 }, (_, i) => hash(i, 3, 5));
 const NEAR = Math.log2(160);                                                // closest range used to size the grain
 const TW = 256, TH = 128, COLS_MAX = 3200;
@@ -47,21 +47,18 @@ function shaded(step, i) {
   const c = heights(step, i); if (c.rgb) return c;
   const site = camera();
   const L = heights(step, i - 1).g, Rt = heights(step, i + 1).g, az = i * step, t = milToRad(az), sn = Math.sin(t), cs = Math.cos(t);
-  const out = floats(N * 3), rock = floats(N), soft = softTable();
+  const out = floats(N * 3), rock = floats(N);
   for (let b = 0; b < N; b++) {
     const R = RNG[b], n = Math.min(b + 1, N - 1), p = n - 1, x = site.x + R * sn, y = site.y + R * cs;
     const away = (c.g[n] - c.g[p]) / (RNG[n] - RNG[p]), across = (Rt[b] - L[b]) / (2 * milToRad(step) * R);
     // sun high behind the observer's left shoulder: slopes that face the OP or face left are brighter
-    const lit = clamp(0.6 + away * 6 + across * 3, 0.15, 1);
+    const lit = clamp(0.6 + away * 4 + across * 2, 0.15, 1);
     const col = blendTo.start(SAND_SHADE); blendTo(SAND_LIT, 0.38 + 0.55 * lit);
-    blendTo(GRAVEL, clamp((albedo(az, R, site.x, site.y) - 0.45) * 1.6, 0, 1));
-    const wide = sample(soft, x / 11 + 90, y / 11 + 40);                     // patches some hundreds of meters across
-    if (wide > 0) blendTo(DUST, Math.min(0.3, wide * 0.16)); else blendTo(STONE, Math.min(0.3, -wide * 0.16));
+    blendTo(GRAVEL, clamp((albedo(az, R, site.x, site.y) - 0.35) * 0.65, 0, 1));
     rock[b] = clamp((Math.hypot(away, across * 0.8) - 0.16) * 5, 0, 1);      // steep faces show bare rock
     if (rock[b]) blendTo(ROCK.map(k => k * (0.62 + 0.42 * lit)), rock[b] * 0.75);
-    const field = parcelColor(x,y);
-    if (field) blendTo(field, 0.74);
-    const v = vegAt(x, y); if (v) blendTo(VEG, v * 0.5);
+    blendParcel(x,y,blendTo);
+    const v = vegAt(x, y); if (v) blendTo(VEG, v * 0.34);
     blendTo(HAZE, hazeT(R)); blendTo(LOW, edgeHaze(R));
     out[b * 3] = col[0]; out[b * 3 + 1] = col[1]; out[b * 3 + 2] = col[2];
   }
@@ -147,7 +144,7 @@ function paintTile(s, sx, sy, u0, vTop) {
             ripple = (Math.cos(phase) + 0.3 * Math.cos(2 * phase + 0.7))
               * 0.04 * Math.min(patch, 1) * (1 - wide / 0.07);
           }
-          slow[r * 2] = patch * 0.042 + g * amp * rough + ripple; slow[r * 2 + 1] = rough;
+          slow[r * 2] = patch * 0.019 + g * amp * rough + ripple; slow[r * 2 + 1] = rough;
         }
         let m = slow[r * 2];
         const fine = 0.041 / (1 + wide * wide * 90);                         // wide: meters across one pixel

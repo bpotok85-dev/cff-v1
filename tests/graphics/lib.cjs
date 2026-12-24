@@ -3,10 +3,10 @@ const { chromium } = require('playwright-core');
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
 
 function serve(root) {
-  const mime = {'.glb':'model/gltf-binary','.png':'image/png',  '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+  const mime = {'.glb':'model/gltf-binary','.webp':'image/webp','.png':'image/png',  '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
   const server = http.createServer((req, res) => {
     const key = req.url === '/cff-v1/' ? 'index.html' : req.url.slice('/cff-v1/'.length), file = path.join(root, key);
-    if (!req.url.startsWith('/cff-v1/') || !/^[a-zA-Z0-9/-]+\.(html|css|js|png|glb)$/.test(key) || !fs.existsSync(file)) { res.writeHead(404).end(); return; }
+    if (!req.url.startsWith('/cff-v1/') || !/^[a-zA-Z0-9/-]+\.(html|css|js|png|webp|glb)$/.test(key) || !fs.existsSync(file)) { res.writeHead(404).end(); return; }
     res.writeHead(200, { 'Content-Type': mime[path.extname(key)] + '; charset=utf-8' }); fs.createReadStream(file).pipe(res);
   });
   return new Promise(ok => server.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${server.address().port}/cff-v1/`, close: () => server.close() })));

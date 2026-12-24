@@ -15,20 +15,37 @@ export const parcels = [
   [4510,-250,350,225,'olive'], [4310,460,330,215,'plough'],
   [1300,-1550,240,300,'stubble'], [1550,-1550,230,300,'olive']
 ].map(([x,y,w,h,kind])=>({x,y,w,h,kind,left:x-w/2,right:x+w/2,top:y+h/2,bottom:y-h/2}));
-const colors = {olive:[158,145,100],almond:[174,146,104],grain:[197,164,85],plough:[155,112,82],stubble:[225,192,127]};
+const colors = {olive:[164,151,113],almond:[179,155,118],grain:[199,171,111],plough:[167,135,106],stubble:[210,181,135]};
 const bins = new Map();
 for (const p of parcels) for(let i=Math.floor(p.left/256);i<=Math.floor(p.right/256);i++) {
   if(!bins.has(i)) bins.set(i,[]);
   bins.get(i).push(p);
 }
-export function parcelColor(x,y) {
+export function parcelAt(x,y) {
   const group = bins.get(Math.floor(x/256));
-  if(group) for(const p of group) if(x>=p.left && x<=p.right && y>=p.bottom && y<=p.top) return colors[p.kind];
+  if(group) for(const p of group) if(x>=p.left && x<=p.right && y>=p.bottom && y<=p.top) return p;
+}
+
+export function parcelColor(x,y) {
+  const p=parcelAt(x,y);
+  return p && colors[p.kind];
+}
+
+// Blend inward from the real parcel boundary. Retain the underlying slope shading.
+export function blendParcel(x,y,blend) {
+  const p=parcelAt(x,y);
+  if(!p) return;
+  const edge=Math.min(x-p.left,p.right-x,y-p.bottom,p.top-y);
+  const t=Math.min(1,edge/45);
+  blend(colors[p.kind],0.45*t*t*(3-2*t));
 }
 
 const random = mulberry32(92351);
 const choose = kind => groups[kind][Math.floor(random()*groups[kind].length)];
-export const villages = BUILDINGS.map(b=>({...b,art:choose(b.h<2.85?'ruin':b.h>=7?'tall':'house')}));
+export const villages = BUILDINGS.map(b=>{
+  const fallback=choose(b.h<2.85?'ruin':b.h>=7?'tall':'house');
+  return b.art?b:{...b,art:fallback};
+});
 export const rural = [];
 function place(x,y,kind) {
   const art=choose(kind), [w,h]=dimensions[art];
