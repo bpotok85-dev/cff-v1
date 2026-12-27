@@ -1,7 +1,8 @@
+import { bedShade, gravelReady, slopeGrain } from './wadi.js';
 import { MAG, PAN_LIMIT, SECTOR, clamp, elOf, milToRad } from '../../js/core.js';
 import { camera } from '../../js/terrain-views.js';
 import { blendParcel } from '../../js/countryside.js';
-import { BANDS, HAZE, albedo, ground, groundXY, hazeT, vegAt } from '../../js/terrain.js';
+import { WADI, polyDist, BANDS, HAZE, albedo, ground, groundXY, hazeT, vegAt } from '../../js/terrain.js';
 import { PX_PER_MIL_BINO, view } from '../../js/state.js';
 import { LOW, blendPacked, crests, edgeHaze, fillBackdrop } from './atmosphere.js';
 import { floats, lru, prepare } from './cache.js';
@@ -40,6 +41,20 @@ function heights(step, i) {
   }
   return columns.set(key, c);
 }
+// Refine only bands crossing the channel. Adjacent columns share the same
+// subdivision count and cache their samples across tiles and view changes.
+function channelLine(c, b, steps, site, angle) {
+  const cache = c.channel ??= [];
+  if (cache[b]) return cache[b];
+  const line = new Float32Array(steps+1), rad=milToRad(angle);
+  line[0]=c.el[b]; line[steps]=c.el[b+1];
+  for(let j=1;j<steps;j++){
+    const r=RNG[b]+(RNG[b+1]-RNG[b])*j/steps;
+    line[j]=elOf(groundXY(site.x+r*Math.sin(rad),site.y+r*Math.cos(rad))+site.dz,r);
+  }
+  return cache[b]=line;
+}
+
 const work = new Float64Array(3);                                            // one running color, reused to avoid garbage
 function blendTo(q, t) { work[0] += (q[0] - work[0]) * t; work[1] += (q[1] - work[1]) * t; work[2] += (q[2] - work[2]) * t; }
 blendTo.start = q => { work[0] = q[0]; work[1] = q[1]; work[2] = q[2]; return work; };
@@ -47,9 +62,13 @@ function shaded(step, i) {
   const c = heights(step, i); if (c.rgb) return c;
   const site = camera();
   const L = heights(step, i - 1).g, Rt = heights(step, i + 1).g, az = i * step, t = milToRad(az), sn = Math.sin(t), cs = Math.cos(t);
+  c.channelBands = new Uint8Array(N);
   const out = floats(N * 3), rock = floats(N);
   for (let b = 0; b < N; b++) {
     const R = RNG[b], n = Math.min(b + 1, N - 1), p = n - 1, x = site.x + R * sn, y = site.y + R * cs;
+    const reach=90+(RNG[n]-R)+R*milToRad(step);
+    if(x>1650-reach && x<2250+reach && polyDist(x,y,WADI)<reach)
+      c.channelBands[b]=Math.ceil((RNG[n]-R)/8);
     const away = (c.g[n] - c.g[p]) / (RNG[n] - RNG[p]), across = (Rt[b] - L[b]) / (2 * milToRad(step) * R);
     // sun high behind the observer's left shoulder: slopes that face the OP or face left are brighter
     const lit = clamp(0.6 + away * 4 + across * 2, 0.15, 1);
@@ -116,50 +135,65 @@ function paintTile(s, sx, sy, u0, vTop) {
         y1 = line[0]; if (y1 >= rows) continue;
         y0 = rows; q1 = INV[0]; q0 = Math.min(1 / 25, q1 + (y0 - y1) / sy * 0.00006); l1 = LOGR[0]; l0 = -Math.log2(q0);
       } else { y0 = line[b]; y1 = line[b + 1]; q0 = INV[b]; q1 = INV[b + 1]; l0 = LOGR[b]; l1 = LOGR[b + 1]; }
-      if (y1 >= top) { open = false; continue; }                            // behind nearer ground
-      if (!open && top > 0 && top < rows) edges.push(top);                  // a crest with farther ground beyond it
-      open = true;
-      const from = Math.min(top, y0, rows); top = y1;
-      let r = Math.ceil(from - 0.5) - 1; const end = Math.max(0, Math.ceil(y1 - 0.5));
-      if (r < end) continue;
-      const n0 = Math.max(b, 0) * 3, n1 = (b + 1) * 3, inv = 1 / (y0 - y1), clear0 = CLEAR[Math.max(b, 0)], clear1 = CLEAR[b + 1];
-      const r0 = ca[n0] + (cb[n0] - ca[n0]) * t, r1 = ca[n1] + (cb[n1] - ca[n1]) * t, g0 = ca[n0 + 1] + (cb[n0 + 1] - ca[n0 + 1]) * t, g1 = ca[n1 + 1] + (cb[n1 + 1] - ca[n1 + 1]) * t, b0 = ca[n0 + 2] + (cb[n0 + 2] - ca[n0 + 2]) * t, b1 = ca[n1 + 2] + (cb[n1 + 2] - ca[n1 + 2]) * t;
-      const k0 = A.rock[Math.max(b, 0)] * (1 - t) + B.rock[Math.max(b, 0)] * t, k1 = A.rock[b + 1] * (1 - t) + B.rock[b + 1] * t, stony = k0 + k1 > 0.04;
-      for (; r >= end; r--) {
-        const k = (y0 - r - 0.5) * inv, R = 1 / (q0 + (q1 - q0) * k), lg = l0 + (l1 - l0) * k;
-        // True-size grain, laid out across the line of sight. Each doubling of range has its own layer, and the
-        // layers cross-fade over the last third of the doubling, so grain shrinks with distance as real gravel does.
-        // Broad detail varies slowly across the picture, so it is worked out on every other column.
-        const Rg = R > 160 ? R : 160, l = lg > NEAR ? lg : NEAR, wide = Rg * 0.000982 / sx, o = Math.floor(l), Q = 1 << o, v = (v0 + r) * vk * Q;
-        const w = l - o > 2 / 3 ? (l - o) * 3 - 2 : 0;
-        if (x === 0 || !(ux & 1)) {
-          const patch = sample(soft, (site.x+R*sn)*0.45, (site.y+R*cs)*0.45), amp = 0.036 / (1 + wide * wide * 6);
-          let g = 0;
-          if (amp > 0.0016) { g = sample(grit, rad * Q * 3.1, v * 9.1); if (w > 0) g += (sample(grit, rad * Q * 6.2 + 37, v * 18.2 + 11) - g) * w; }
-          const rough = 1 + 0.4 * (patch > 1.5 ? 1.5 : patch < -1.5 ? -1.5 : patch);
-          // Studio's two-harmonic wind ripple, attenuated before it aliases.
-          let ripple = 0;
-          if (wide < 0.07 && patch > 0) {
-            const phase = R * (sn * 0.42 + cs * 0.91) * 46 + patch * 9;
-            ripple = (Math.cos(phase) + 0.3 * Math.cos(2 * phase + 0.7))
-              * 0.04 * Math.min(patch, 1) * (1 - wide / 0.07);
+      const steps=b>=0 ? A.channelBands[b] || B.channelBands[b] : 0;
+      if(steps && Math.min(y0,y1)-sy*8000/RNG[b]>=top) continue;
+      const left=steps ? channelLine(A,b,steps,site,i*step) : null;
+      const right=steps ? channelLine(B,b,steps,site,(i+1)*step) : null;
+      for(let j=1;j<=(steps||1);j++){
+        if(steps){
+          if(j>1){ y0=y1; q0=q1; l0=l1; }
+          const distance=RNG[b]+(RNG[b+1]-RNG[b])*j/steps;
+          y1=-(left[j]+(right[j]-left[j])*t)*sy-v0;
+          q1=1/distance; l1=Math.log2(distance);
+        }
+        if (y1 >= top) { open = false; continue; }                            // behind nearer ground
+        if (!open && top > 0 && top < rows) edges.push(top);                  // a crest with farther ground beyond it
+        open = true;
+        const from = Math.min(top, y0, rows); top = y1;
+        let r = Math.ceil(from - 0.5) - 1; const end = Math.max(0, Math.ceil(y1 - 0.5));
+        if (r < end) continue;
+        const n0 = Math.max(b, 0) * 3, n1 = (b + 1) * 3, inv = 1 / (y0 - y1), clear0 = CLEAR[Math.max(b, 0)], clear1 = CLEAR[b + 1];
+        const r0 = ca[n0] + (cb[n0] - ca[n0]) * t, r1 = ca[n1] + (cb[n1] - ca[n1]) * t, g0 = ca[n0 + 1] + (cb[n0 + 1] - ca[n0 + 1]) * t, g1 = ca[n1 + 1] + (cb[n1 + 1] - ca[n1 + 1]) * t, b0 = ca[n0 + 2] + (cb[n0 + 2] - ca[n0 + 2]) * t, b1 = ca[n1 + 2] + (cb[n1 + 2] - ca[n1 + 2]) * t;
+        const k0 = A.rock[Math.max(b, 0)] * (1 - t) + B.rock[Math.max(b, 0)] * t, k1 = A.rock[b + 1] * (1 - t) + B.rock[b + 1] * t, stony = k0 + k1 > 0.04;
+        for (; r >= end; r--) {
+          const fraction=(y0-r-0.5)*inv, k=steps ? (j-1+fraction)/steps : fraction;
+          const R=1/(q0+(q1-q0)*fraction), lg=l0+(l1-l0)*fraction;
+          // True-size grain, laid out across the line of sight. Each doubling of range has its own layer, and the
+          // layers cross-fade over the last third of the doubling, so grain shrinks with distance as real gravel does.
+          // Broad detail varies slowly across the picture, so it is worked out on every other column.
+          const Rg = R > 160 ? R : 160, l = lg > NEAR ? lg : NEAR, wide = Rg * 0.000982 / sx, o = Math.floor(l), Q = 1 << o, v = (v0 + r) * vk * Q;
+          const w = l - o > 2 / 3 ? (l - o) * 3 - 2 : 0;
+          if (x === 0 || !(ux & 1)) {
+            const patch = sample(soft, (site.x+R*sn)*0.45, (site.y+R*cs)*0.45), amp = 0.036 / (1 + wide * wide * 6);
+            let g = 0;
+            if (amp > 0.0016) { g = sample(grit, rad * Q * 3.1, v * 9.1); if (w > 0) g += (sample(grit, rad * Q * 6.2 + 37, v * 18.2 + 11) - g) * w; }
+            const rough = 1 + 0.4 * (patch > 1.5 ? 1.5 : patch < -1.5 ? -1.5 : patch);
+            // Studio's two-harmonic wind ripple, attenuated before it aliases.
+            let ripple = 0;
+            if (wide < 0.07 && patch > 0) {
+              const phase = R * (sn * 0.42 + cs * 0.91) * 46 + patch * 9;
+              ripple = (Math.cos(phase) + 0.3 * Math.cos(2 * phase + 0.7))
+                * 0.04 * Math.min(patch, 1) * (1 - wide / 0.07);
+            }
+            slow[r * 2] = patch * 0.019 + g * amp * rough + ripple; slow[r * 2 + 1] = rough;
           }
-          slow[r * 2] = patch * 0.019 + g * amp * rough + ripple; slow[r * 2 + 1] = rough;
+          let m = slow[r * 2];
+          const fine = 0.041 / (1 + wide * wide * 90);                         // wide: meters across one pixel
+          if (fine > 0.002) {
+            const U = rad * Q * 13;                                            // smooth lookup only where a grain spans several pixels
+            let h = wide < 0.045 ? sample(grit, U, v * 31) : grit[((v * 31) & MASK) * SIZE + (U & MASK)];
+            if (w > 0) h += ((wide < 0.045 ? sample(grit, U * 2 + 5, v * 62 + 19) : grit[((v * 62 + 19) & MASK) * SIZE + ((U * 2 + 5) & MASK)]) - h) * w;
+            m += h * fine * slow[r * 2 + 1];
+          }
+          if (stony) {                                                         // level rock beds, broken by gullies running downhill
+            const up = -(v0 + r) * vk * R, face = rad * 3500;
+            m = m * 0.6 + (k0 + (k1 - k0) * k) * (0.07 * sample(soft, face * 0.03 + 11, up * 1.1) + 0.085 * sample(soft, face * 0.42 + up * 0.1 + 70, up * 0.16));
+          }
+          if(R<240 && site.id) m+=slopeGrain(site.x+R*sn,site.y+R*cs,wide)*0.46*Math.min(1,(240-R)/110);
+          if(steps) m+=bedShade(site.x+R*sn,site.y+R*cs,wide);
+          const mul = 1 + m * (clear0 + (clear1 - clear0) * k), d = DITHER[((v0 + r) * 37 + ux) & 1023];
+          buf[r] = 0xff000000 | ((b0 + (b1 - b0) * k) * mul + d) << 16 | ((g0 + (g1 - g0) * k) * mul + d) << 8 | ((r0 + (r1 - r0) * k) * mul + d);
         }
-        let m = slow[r * 2];
-        const fine = 0.041 / (1 + wide * wide * 90);                         // wide: meters across one pixel
-        if (fine > 0.002) {
-          const U = rad * Q * 13;                                            // smooth lookup only where a grain spans several pixels
-          let h = wide < 0.045 ? sample(grit, U, v * 31) : grit[((v * 31) & MASK) * SIZE + (U & MASK)];
-          if (w > 0) h += ((wide < 0.045 ? sample(grit, U * 2 + 5, v * 62 + 19) : grit[((v * 62 + 19) & MASK) * SIZE + ((U * 2 + 5) & MASK)]) - h) * w;
-          m += h * fine * slow[r * 2 + 1];
-        }
-        if (stony) {                                                         // level rock beds, broken by gullies running downhill
-          const up = -(v0 + r) * vk * R, face = rad * 3500;
-          m = m * 0.6 + (k0 + (k1 - k0) * k) * (0.07 * sample(soft, face * 0.03 + 11, up * 1.1) + 0.085 * sample(soft, face * 0.42 + up * 0.1 + 70, up * 0.16));
-        }
-        const mul = 1 + m * (clear0 + (clear1 - clear0) * k), d = DITHER[((v0 + r) * 37 + ux) & 1023];
-        buf[r] = 0xff000000 | ((b0 + (b1 - b0) * k) * mul + d) << 16 | ((g0 + (g1 - g0) * k) * mul + d) << 8 | ((r0 + (r1 - r0) * k) * mul + d);
       }
     }
     const sky = clamp(Math.ceil(top - 0.5), 0, rows);
@@ -175,13 +209,15 @@ function paintTile(s, sx, sy, u0, vTop) {
   return cv;
 }
 const newTile = () => { const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH; cv.getContext('2d', { alpha: false }); return cv; };
+let gravelLoaded=false;
+gravelReady.then(ok=>{gravelLoaded=ok;});
 const tileKey = (scaleKey, u, v) => scaleKey + '|' + u + '|' + v;
 // Draws sky, ridges and ground for the current view. Tiles land on whole device pixels, so they stay sharp.
 function drawGround(c, s, W, H) {
   // rounding the density keeps one set of tiles across layout widths; the error is a small fraction of a pixel
   const cw = c.canvas.width, ch = c.canvas.height, den = v => Math.round(v * 500) / 500, sx = s * den(cw / W), sy = s * den(ch / H);
   const ox = Math.round(view.az * sx - cw / 2), oy = Math.round(-view.el * sy - ch / 2);
-  const scaleKey = camera().id + '|' + sx + '|' + sy;
+  const scaleKey = Number(gravelLoaded) + '|' + camera().id + '|' + sx + '|' + sy;
   // Tiles are counted from an anchor. A jump to ground that shares no tile with the last view moves the anchor to
   // the new view's corner, which saves painting tiles that would be mostly off screen.
   let at = anchors.get(scaleKey);

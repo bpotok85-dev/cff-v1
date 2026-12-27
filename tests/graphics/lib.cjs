@@ -19,7 +19,7 @@ async function open(browser, url, { width = 1280, height = 800, dpr = 1, freeze 
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr });
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errors.push(m.text()); });
+  page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errors.push(m.text()+' '+m.location().url); });
   await page.route('https://**/*', r => r.abort());
   await page.addInitScript(freeze => {
     let seed = 75; Math.random = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);

@@ -4,7 +4,7 @@ import { groundXY, hazeT } from '../../js/terrain.js';
 import { regionalImage, drawCutout } from './desert.js';
 import { contactShadow } from './shadows.js';
 import { render } from './field.js';
-import { lru } from './cache.js';
+import { lru, loadModels } from './cache.js';
 
 const models=new Map(), pictures=lru(96);
 const materials=new Map();
@@ -29,7 +29,7 @@ function material(data,doc,image,offset) {
 
 // The studio's light GLBs have a single mesh with separate indexed material groups.
 // Combine the supplied positions, normals and baked vertex colours for the canvas rasterizer.
-async function loadBuilding(id) {
+async function loadMesh(id) {
   const response=await fetch(new URL('../../assets/tunisia/'+id+'.glb',import.meta.url));
   if(!response.ok) throw Error(id);
   const data=await response.arrayBuffer(), head=new DataView(data);
@@ -66,11 +66,11 @@ async function loadBuilding(id) {
     p[i]-=(lo[0]+hi[0])/2;
     p[i+2]-=(lo[2]+hi[2])/2;
   }
-  models.set(id,{p,n,colors,indices,uv,materialIds,maps,w:hi[0]-lo[0],d:hi[2]-lo[2]});
+  return {p,n,colors,indices,uv,materialIds,maps,w:hi[0]-lo[0],d:hi[2]-lo[2]};
 }
 
-export const buildingsReady=Promise.all([...groups.house,...groups.tall,...groups.ruin,...groups.farm,'civic-cafe','civic-market','civic-garage','home-walled']
-  .map(id=>loadBuilding(id).catch(()=>console.warn('Using cutout for '+id)))).then(()=>models.size);
+export const buildingsReady=loadModels([...groups.house,...groups.tall,...groups.ruin,...groups.farm,'civic-cafe','civic-market','civic-garage','home-walled'],
+  id=>loadMesh(id).then(model=>models.set(id,model)).catch(()=>console.warn('Using cutout for '+id))).then(()=>models.size);
 
 function buildPicture(b,model) {
   const rot=(b.rot||0)+Math.PI, cr=Math.cos(rot), sr=Math.sin(rot);
@@ -104,4 +104,53 @@ export function drawBuilding(c,b,X,Y,s) {
   const ratio=pm/pic.scale, width=pic.cv.width*ratio;
   contactShadow(c,x+width*0.06,y,width*0.55,pm*0.35,ht,0.65);
   c.drawImage(pic.cv,x+pic.left*ratio,y+pic.top*ratio,width,pic.cv.height*ratio);
+}
+
+let bridgeModel;
+export const bridgeReady=loadMesh('bridge-multi').then(model=>{
+  bridgeModel=model;
+  return true;
+}).catch(()=>{console.warn('Using basic bridge');return false;});
+
+// Studio deck runs along local X, from -42 to +42, with an 8.6 m road.
+// Fit the deck to both banks and shorten buried foundations to the bed.
+const bridgePictures=new WeakMap();
+export function drawBridge(c,b,X,Y,left,right,groundAt) {
+  if(!bridgeModel) return false;
+  const base=(left+right)/2+0.18;
+  let pic=bridgePictures.get(b);
+  if(!pic) {
+    const p=bridgeModel.p.slice(), colors=bridgeModel.colors.slice(), scale=24;
+    const floors=new Map();
+    for(let i=0;i<p.length;i+=3) {
+      const u=p[i]*=b.span/84;
+      p[i+2]*=b.road.w/8.6;
+      const rise=(right-left)*u/b.span;
+      // Ambient shade falls off below the overhang.
+      if(p[i+1]<-0.9) {
+        const shade=0.42+0.46*Math.min(1,(-p[i+1]-0.9)/3);
+        for(let k=0;k<3;k++) colors[i/3*4+k]*=shade;
+      }
+      if(p[i+1]<-1.2) {
+        if(!floors.has(u)) floors.set(u,Math.min(-1.2,groundAt(u)-base-rise));
+        p[i+1]=-1.2+(p[i+1]+1.2)*(-floors.get(u)-1.2)/5.2;
+      }
+      p[i+1]+=rise;
+    }
+    const psi=milToRad(b.az)+Math.atan2(b.uy,b.ux);
+    const tilt=-milToRad(elOf(base,b.R));
+    pic={...render({...bridgeModel,p,colors},psi,tilt,hazeT(b.R),scale),scale};
+    // Seen along the road, the near approach covers the foundation.
+    if(Math.abs(b.x*b.uy-b.y*b.ux)*b.span<2*b.road.w*b.R) {
+      const end=Math.sign(b.x*b.ux+b.y*b.uy);
+      const roadY=-((end>0?left:right)+0.18-base)*Math.cos(tilt)
+        +end*b.span/2*Math.sin(psi)*Math.sin(tilt);
+      const start=Math.ceil(roadY*scale-pic.top);
+      pic.cv.getContext('2d').clearRect(0,start,pic.cv.width,pic.cv.height);
+    }
+    bridgePictures.set(b,pic);
+  }
+  const ratio=(X(b.az+1)-X(b.az))*radToMil(1/b.R)/pic.scale;
+  c.drawImage(pic.cv,X(b.az)+pic.left*ratio,Y(elOf(base,b.R))+pic.top*ratio,pic.cv.width*ratio,pic.cv.height*ratio);
+  return true;
 }

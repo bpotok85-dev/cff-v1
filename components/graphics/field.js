@@ -1,5 +1,5 @@
 import { HAZE } from '../../js/terrain.js';
-import { lru } from './cache.js';
+import { lru, loadModels } from './cache.js';
 
 // Field Collection v2 light exports share four packed buffers across all materials.
 // Keep the same ground origin, metres and orthographic projection as drawVehicle.
@@ -26,10 +26,10 @@ async function readModel(name) {
 
 async function loadField() {
   if (classic) return;
-  await Promise.all(Object.entries(names).map(async ([key,name])=>{
+  await loadModels(Object.entries(names),async ([key,name])=>{
     try { models.set(key,await readModel(name)); }
     catch (err) { console.warn('Using original artwork for '+key,err); }
-  }));
+  });
 }
 export const fieldReady = loadField();
 

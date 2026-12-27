@@ -2,6 +2,8 @@
 
 ## Development
 
+- Replace the basic bridge with a textured multi-span model, shaded piers and railings.
+- Render the wadi with sampled banks, two Tunisian Studio gravel textures and bridge shading. Add foreground slope detail and limit simultaneous model loads.
 - Show the WARN-O note in both Level 4 stages, hide the Input selector and remove coach and POSREP messages.
 - Blend smoke and dust frames on a transparent buffer to remove regular opacity pulses.
 

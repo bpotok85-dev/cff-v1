@@ -35,3 +35,12 @@ function slice(deadline) {
 function prepare(job) { jobs.push(job); if (!queued) { queued = true; setTimeout(slice, 60); } }
 
 export { floats, lru, prepare };
+
+// Limit simultaneous model downloads and decoded buffers during startup.
+export async function loadModels(items, load) {
+  const queue=items.values();
+  async function worker() {
+    for(const item of queue) await load(item);
+  }
+  await Promise.all(Array.from({length:4},worker));
+}

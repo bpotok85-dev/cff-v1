@@ -1,3 +1,4 @@
+import { drawBridge } from './buildings.js';
 import { elOf, radToMil } from '../../js/core.js';
 import { HAZE, POWER, groundXY, hazeT, mix, rgb } from '../../js/terrain.js';
 import { projW } from './geometry.js';
@@ -13,10 +14,9 @@ const ROAD_STYLE = {
   msr: [[-1.5, 1.5, [186, 160, 122], 0.45], [-1, 1, [98, 92, 83], 1], [-0.62, -0.28, [84, 79, 72], 0.7], [0.28, 0.62, [84, 79, 72], 0.7], [-0.06, 0.06, [150, 142, 124], 0.55]],
   road: [[-1.45, 1.45, [204, 180, 140], 0.4], [-1, 1, [216, 199, 163], 1], [-0.62, -0.3, [194, 173, 135], 0.6], [0.3, 0.62, [194, 173, 135], 0.6]],
   trail: [[-1.2, 1.2, [198, 176, 138], 0.3], [-0.95, -0.35, [206, 188, 152], 0.62], [0.35, 0.95, [206, 188, 152], 0.62], [-0.35, 0.35, [184, 162, 124], 0.35]],
-  wadi: [[-1.12,1.12,[128,108,83],0.35],[-1,1,[227,205,169],0.85],[-0.8,0.68,[191,167,135],0.62],[-0.53,0.24,[229,213,184],0.78],[0.42,0.6,[152,134,109],0.48]],
   wash: [[-1.25, 1.25, [204, 186, 150], 0.2], [-1, 1, [216, 200, 166], 0.24], [-0.7, 0.7, [222, 207, 175], 0.26]],
 };
-const ORDER = ['wadi', 'wash', 'trail', 'road', 'msr'];
+const ORDER = ['wash', 'trail', 'road', 'msr'];
 // Neighboring segments are joined into one shape per strip, so no hairlines show where they meet.
 // sees(sg) returns 1 when a segment is wholly in view, 2 when nearer ground hides part of it, 0 when it is out of sight.
 // clipped(sg, draw) runs draw() with the hidden part cut away.
@@ -107,23 +107,36 @@ export function drawCrossing(c,p,X,Y) {
   const wx=p.worldX??x, wy=p.worldY??y, dz=p.g-groundXY(wx,wy);
   const groundAt=t=>groundXY(wx+t*ux,wy+t*uy)+dz;
   const left=groundAt(-half), right=groundAt(half);
+  if(bridge && drawBridge(c,p,X,Y,left,right,groundAt)) return;
   const point=(t,v,h)=>{
     const z=bridge?left+(right-left)*(t/span+0.5):groundAt(t);
     return projW(x+ux*t-uy*v,y+uy*t+ux*v,z+0.18+h,X,Y);
   };
   const color=col=>rgb(mix(col,HAZE,hazeT(p.R)));
   const steps=bridge?6:12;
+  const edge=(x*uy-y*ux)>0?w:-w;
+  // End-on, the road approach hides the piers. Paint every support before
+  // the deck so it cannot cover a nearer section of roadway.
+  if(bridge && Math.abs(x*uy-y*ux)*span>2*w*p.R) for(let i=1;i<steps;i++){
+    const a=span*i/steps-half;
+    const foot=Math.min(-1,groundAt(a)-(left+(right-left)*i/steps)-0.6);
+    const side=edge*0.44;
+    const pier=(u,v,z)=>point(a+u,v,z);
+    fillPoly(c,[pier(-1,side,foot),pier(1,side,foot),pier(1,side,0),pier(-1,side,0)],color([94,80,67]));
+    const end=(x*ux+y*uy)>0?-1:1;
+    fillPoly(c,[pier(end,-side,foot),pier(end,side,foot),pier(end,side,0),pier(end,-side,0)],color([117,102,86]));
+    fillPoly(c,[pier(-1.5,side,-1.6),pier(1.5,side,-1.6),pier(1.5,side,-0.5),pier(-1.5,side,-0.5)],color([82,68,55]));
+  }
   for(let i=0;i<steps;i++) {
     const a=span*i/steps-half,b=span*(i+1)/steps-half;
     if(bridge) {
-      const edge=(x*uy-y*ux)>0?w:-w;
-      if(i>0) {
-        const foot=Math.min(-1,groundAt(a)-(left+(right-left)*i/steps)-0.6);
-        fillPoly(c,[point(a-1,0,foot),point(a+1,0,foot),point(a+1,0,0),point(a-1,0,0)],color([106,93,79]));
-      }
       fillPoly(c,[point(a,edge,-1),point(b,edge,-1),point(b,edge,0.65),point(a,edge,0.65)],color([151,134,111]));
     }
     fillPoly(c,[point(a,-w,0),point(b,-w,0),point(b,w,0),point(a,w,0)],color(bridge?[192,180,158]:[178,158,130]));
+    if(bridge) {
+      const side=edge;
+      fillPoly(c,[point(a,side,-1),point(b,side,-1),point(b,side,-0.57),point(a,side,-0.57)],color([95,80,66]));
+    }
     if(bridge) for (const edge of [-w,w]) {
       fillPoly(c,[point(a,edge,0),point(b,edge,0),point(b,edge,0.65),point(a,edge,0.65)],color([142,126,103]));
       fillPoly(c,[point(a,edge,0.65),point(b,edge,0.65),point(b,edge*0.91,0.65),point(a,edge*0.91,0.65)],color([218,201,172]));

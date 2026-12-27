@@ -1,3 +1,4 @@
+import { gravelReady } from './graphics/wadi.js';
 import { appState } from '../js/session.js';
 import { ALT_BASE, FOV_MILS, GM, GZD, H_OBS, OBS_CS, SQ, apparentWidth, clamp, elOf, fmtAz, milToRad, radToMil, xyToGrid, xyToPolar } from '../js/core.js';
 import { camera, nearestBearing, scenery } from '../js/terrain-views.js';
@@ -8,7 +9,7 @@ import { hiddenTgt, tgtEls } from '../js/targets.js';
 import { projW } from './graphics/geometry.js';
 import { behindGround, clipToGround, drawGround, inView } from './graphics/ground.js';
 import { contactShadow } from './graphics/shadows.js';
-import { drawBuilding, buildingsReady } from './graphics/buildings.js';
+import { drawBuilding, buildingsReady, bridgeReady } from './graphics/buildings.js';
 import { drawCrossing, drawLandmark, drawPole, drawRoads, drawTracks } from './graphics/structures.js';
 import { drawItem } from './graphics/vegetation.js';
 import { drawField, fieldReady, squadModels } from './graphics/field.js';
@@ -558,6 +559,8 @@ const PERF = { draw: 0, drawMs: 0, stat: 0, statMs: 0, map: 0, mapMs: 0 };
 function tick() { appState.frame = 0; const t = performance.now(); draw(); PERF.draw++; PERF.drawMs += performance.now() - t; if (needsAnim()) appState.frame = requestAnimationFrame(tick); }
 const requestDraw = () => { if (!appState.frame) appState.frame = requestAnimationFrame(tick); };
 
+gravelReady.then(() => { appState.staticKey = ''; requestDraw(); });
+bridgeReady.then(() => { appState.staticKey = ''; requestDraw(); });
 buildingsReady.then(() => { appState.staticKey = ''; requestDraw(); });
 fieldReady.then(() => { appState.staticKey = ''; requestDraw(); });
 loadDesert(() => { appState.staticKey = ''; requestDraw(); });

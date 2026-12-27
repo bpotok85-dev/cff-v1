@@ -1,5 +1,9 @@
 # Development handoff
 
+Bridge update uses Tunisian Studio artwork/models/light/bridge-multi.glb with one cached view per site. The original bridge remains a fallback. Module checks and 36 Stage 2.1 scenery checks passed, including explicit model load verification. Review the local preview before publishing.
+
+Graphics refresh on development. The new gravel files come from Tunisian Environment Studio v1 artwork/textures/512 (gravel_color and r_gravel_color). Run node tests/graphics/wadi.cjs with an optional screenshot prefix. All three Stage 2.1 sites passed in Eye, Full Field and True Scale at the opening, both pan limits and the bridge. The nearer bank obscures much of the bed from the lower sites. Module checks, scenery clearance and VFX passed. Graphics regression passed all five display profiles, then timed out on navigation. Resize, randomness and cache tests passed separately. Earlier Chrome resource errors did not recur in the final graphics runs. The broader tests/browser.cjs timed out reloading Level 1 even with a 90-second navigation timeout. Next check reload behavior on a less memory-constrained machine before release.
+
 Level 4 chat omits coach messages and the opening POSREP note. Both stages hide the Input selector, keep FDC and Mute, and log the example once per target as a NOTE.
 
 Smoke interpolation updated. Browser VFX checks passed for 21 sheets and 1,032 frames. Mean midpoint opacity error stayed below 0.4% for the tested smoke and sand variants including compact sheets. Module linking passed. Next review the local preview.
