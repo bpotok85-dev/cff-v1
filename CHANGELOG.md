@@ -2,6 +2,10 @@
 
 ## Development
 
+- Layer smoke and bursts behind nearer orchard trees. Keep vehicle smoke across volleys until the target changes.
+
+- Split Grid Mission into two saved SCORPION stages with one formatted Grid field in 5.1, full text in 5.2, and a final debrief that returns Home.
+
 - Replace the basic bridge with a textured multi-span model, shaded piers and railings.
 - Render the wadi with sampled banks, two Tunisian Studio gravel textures and bridge shading. Add foreground slope detail and limit simultaneous model loads.
 - Show the WARN-O note in both Level 4 stages, hide the Input selector and remove coach and POSREP messages.

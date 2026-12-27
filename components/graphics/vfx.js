@@ -1,3 +1,4 @@
+import { loadModels } from './cache.js';
 import { effects } from '../../assets/vfx/frames.js';
 import { parcelAt } from '../../js/countryside.js';
 import { BOULDERS } from '../../js/terrain.js';
@@ -9,18 +10,18 @@ let loading;
 export function loadEffects() {
   if(loading) return loading;
   const compactReady=import('../../assets/vfx/compact.js').then(({compact})=>
-    Promise.all(Object.entries(compact).map(async ([id,sheet])=>{
+    loadModels(Object.entries(compact),async ([id,sheet])=>{
       const image=new Image();
       image.src=sheet.url;
       await image.decode();
       backup[id]={...sheet,image};
-    }))).catch(()=>console.warn('Compact animation pack unavailable'));
-  const fullReady=Promise.all(Object.values(effects).flatMap(effect=>effect.sheets).map(async sheet=>{
+    })).catch(()=>console.warn('Compact animation pack unavailable'));
+  const fullReady=loadModels(Object.values(effects).flatMap(effect=>effect.sheets),async sheet=>{
     const image = new Image();
     image.src = new URL('../../assets/vfx/'+sheet.name,import.meta.url).href;
     try { await image.decode(); sheet.image=image; }
     catch { console.warn('Using fallback effect for '+sheet.name); }
-  }));
+  });
   return loading=Promise.all([compactReady,fullReady]);
 }
 

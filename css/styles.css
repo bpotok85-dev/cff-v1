@@ -134,12 +134,14 @@ details ul{margin:6px 0 0;padding-left:18px;font-family:var(--mono)}
 .entry.sys .w,.entry.sys .x{color:var(--muted)}
 .entry .x{overflow-wrap:anywhere}
 .sendrow{display:flex;gap:8px}
-#polarInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0 8px}
-#polarDraftHint{grid-column:1/-1}
-#polarInputs label{text-align:center;min-width:0}
+:is(#polarInputs,#gridInputs){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0 8px}
+#gridInputs{grid-template-columns:minmax(0,1fr)}
+#missionGrid::placeholder{color:#bcbcbc;opacity:1}
+#polarDraftHint,#gridDraftHint{grid-column:1/-1}
+:is(#polarInputs,#gridInputs) label{text-align:center;min-width:0}
 #adjustmentInputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 8px}
-#polarInputs input,#adjustmentInputs button,#adjustmentInputs input{width:100%;min-width:0;padding:6px 2px;text-align:center}
-#polarInputs input,#adjustmentInputs input{margin-top:4px;font-family:var(--mono)}
+:is(#polarInputs,#gridInputs) input,#adjustmentInputs button,#adjustmentInputs input{width:100%;min-width:0;padding:6px 2px;text-align:center}
+:is(#polarInputs,#gridInputs) input,#adjustmentInputs input{margin-top:4px;font-family:var(--mono)}
 #adjustmentReference .sendrow{flex-wrap:wrap;margin-bottom:10px}
 #adjustmentReference .sendrow button{flex:1}
 #adjustmentReference .status,#adjustmentFeedback{margin:8px 0}

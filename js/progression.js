@@ -23,8 +23,8 @@ function levelResult(ok, why) {
     appState.prog.best[n] = Math.max(appState.prog.best[n] || 0, s);
   }
   let passedNow = false;
-  if ((n === 3 || n === 4) && !$('aarCard').hidden) {
-    (appState.prog[n === 4 ? "polarReview" : "adjustmentReview"] ||= []).push({ stage: stage, summary: ok ? 'GO' : 'NO-GO', notes: ok ? [] : reasons });
+  if ((n === 3 || n === 4 || n === 5) && !$('aarCard').hidden) {
+    (appState.prog[n === 5 ? "gridReview" : n === 4 ? "polarReview" : "adjustmentReview"] ||= []).push({ stage: stage, summary: ok ? 'GO' : 'NO-GO', notes: ok ? [] : reasons });
   }
   const stageDone = staged(n) && ok;
   const finalStage = stageDone && stage === stageCounts[n] - 1;
@@ -35,7 +35,7 @@ function levelResult(ok, why) {
   if ((staged(n) ? finalStage : s >= NEED) && !appState.prog.passed[n]) { appState.prog.passed[n] = { at: Date.now(), diff: level() }; passedNow = true; }
   if (finalStage) showDebrief(n, n >= 3 && !$('aarCard').hidden);
   saveProg(); renderLevelBar(); renderLevelList();
-  if (stageDone && n === 4 && stage === 0 && appState.mission?.effectsReviewed) return startLevel(4);
+  if (stageDone && (n === 4 || n === 5) && stage === 0 && appState.mission?.effectsReviewed) return startLevel(n);
   if (finalStage && n < 3) return;
   // Keep the verdict on screen in the after-action review, not only in the toast that times out.
   const aar = $('aar');

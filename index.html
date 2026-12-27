@@ -68,6 +68,13 @@
     <h3>How To Pass</h3>
     <p>Pass one mission per stage. If you miss, review the feedback and retry the current stage. Your completed stage stays saved.</p>
   </div>
+  <div id="intro5" hidden>
+    <h3>What To Do</h3>
+    <p id="gridIntro"></p>
+    <h3>How To Pass</h3>
+    <p id="gridPass"></p>
+    <p>Pass once per stage. If you miss, retry the current stage. Completed stages stay saved.</p>
+  </div>
   <form method="dialog"><button class="primary" autofocus>Continue</button></form>
 </dialog>
 <dialog id="debrief" aria-labelledby="debriefTitle">
@@ -103,7 +110,7 @@
           <h3>Levels</h3>
           <span id="homeProgress"></span>
         </div>
-        <p id="homeRules">Level 1 has six stages and Level 2 has five. Level 3 has three and Level 4 has two. Pass each stage once. Level 5 requires 3 successes in a row.</p>
+        <p id="homeRules">Level 1 has six stages and Level 2 has five. Level 3 has three stages. Levels 4 and 5 have two each. Pass each stage once.</p>
         <ol class="hladder" id="hLadder"></ol>
         <div id="startupStatus" role="status">
           <p>Loading levels…</p>
@@ -282,6 +289,12 @@
           <label>Direction (Grid Mils)
             <input id="polarDirection" inputmode="numeric" required pattern="[0-9]+" autocomplete="off"></label>
           <small id="polarDraftHint" class="dim">Your entries stay here until the location step. Send uses the message box for now.</small>
+        </div>
+        <div id="gridInputs" hidden role="group" aria-label="Stage 5.1 inputs">
+          <label>Grid
+            <input id="missionGrid" inputmode="numeric" required pattern="[0-9]{4} [0-9]{4}" placeholder="1234 5678"
+              title="Enter two groups of four digits, e.g. 1234 5678" autocomplete="off"></label>
+          <small id="gridDraftHint" class="dim">Your entries stay here until the location step. Send uses the message box for now.</small>
         </div>
         <div class="sendrow" id="sendForm">
           <label for="tx" style="position:absolute;left:-9999px">Transmission</label>

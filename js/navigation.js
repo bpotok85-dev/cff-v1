@@ -35,7 +35,7 @@ function setMode(m) {
   $('corrAside').innerHTML = corrCardHTML(adjustment);
   ui.tx.hidden = adjustment;
   $('preview').hidden = adjustment;
-  $('polarInputs').hidden = true;
+  $('gridInputs').hidden = $('polarInputs').hidden = true;
   $('adjustmentInputs').hidden = !adjustment;
   if (adjustment) {
     $('corrAside').querySelector('table').after($('adjustmentInputs'), $('sendForm'), $('status'), $('adjustmentFeedback'));
@@ -98,6 +98,15 @@ function startLevel(n) {
     if (n === 4) $('polarIntro').textContent = stageOf(n) === 0
       ? 'Finish the mission with at least 1 of 12 rounds within 50 m in the latest volley. Other feedback does not affect this stage.'
       : 'Complete a second polar mission to finish Level 4 and unlock Level 5.';
+    if (n === 5) {
+      const first = stageOf(n) === 0;
+      $('gridIntro').textContent = first
+        ? 'Enter two groups of four digits in the Grid box, for example 1234 5678. No grid zone designator is needed. Use the message box for the rest of the mission.'
+        : 'Complete a full Grid Mission using the message box.';
+      $('gridPass').textContent = first
+        ? 'At least 1 of 12 rounds in the latest volley must land within 50 m. Other feedback does not affect this stage.'
+        : 'Achieve effect on the target with no procedural errors.';
+    }
     $('levelIntro').showModal();
   }
 }

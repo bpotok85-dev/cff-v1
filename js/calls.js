@@ -1,3 +1,4 @@
+import { isMissionLevel } from './stages.js';
 import { appState } from './session.js';
 import { AGENCIES, GM, GRID_RE, GZD, MIL, OBS_CS, OBS_NORM, SQ, TYPES, agencyIn, fmtGrid, gridToXY, posrepPend, posreps, setAgency } from './core.js';
 import { level } from './state.js';
@@ -28,7 +29,7 @@ function handle(s) {
   if (m.await) { addError(`Did not acknowledge ${m.await}`); m.await = null; }
   if (m.phase !== 'call' && !/ OVER /.test(s) && m.phase !== 'mto') addError('Transmissions that need a reply end with OVER');
 
-  if (m.phase === 'call' && m.stage === 0 && !m.dev && !m.pre && appState.course?.n !== 4) { const k = agencyIn(s); if (k && k !== appState.agencyKey) setAgency(k); }
+  if (m.phase === 'call' && m.stage === 0 && !m.dev && !m.pre && !isMissionLevel()) { const k = agencyIn(s); if (k && k !== appState.agencyKey) setAgency(k); }
   switch (m.phase) {
     case 'call':
       if (m.stage > 0 && / (END OF MISSION|CANCEL) /.test(s)) {

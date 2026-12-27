@@ -1,3 +1,4 @@
+import { firstMissionStage, isMissionLevel } from '../js/stages.js';
 import { appState } from '../js/session.js';
 import { GZD, OBS_CS, SQ, fmtGrid } from '../js/core.js';
 import { $, level, ui } from '../js/state.js';
@@ -111,14 +112,22 @@ function polarEntryReady(m) {
   return appState.course?.n === 4 && !appState.prog.polarStage &&
     m?.phase === 'call' && m.stage === 1 && m.method === 'POLAR' && !m.await;
 }
+function gridEntryReady(m) {
+  return appState.course?.n === 5 && firstMissionStage() &&
+    m?.phase === 'call' && m.stage === 1 && m.method === 'GRID' && !m.await;
+}
 function refreshChips(force) {
   const m = appState.mission;
-  ui.inputMode.closest('label').hidden = appState.course?.n === 4;
+  ui.inputMode.closest('label').hidden = isMissionLevel();
   const polar = polarEntryReady(m);
   const draft = appState.course?.n === 4 && !appState.prog.polarStage && m?.phase === 'call' && m.stage === 0;
   $('polarInputs').hidden = !draft && !polar;
   $('polarDraftHint').hidden = !draft;
-  const list = polar ? [] : chipList(), key = list.map(c => c.label).join('|') + '|' + placeholderFor();
+  const grid = gridEntryReady(m);
+  const gridDraft = appState.course?.n === 5 && firstMissionStage() && m?.phase === 'call' && m.stage === 0;
+  $('gridInputs').hidden = !gridDraft && !grid;
+  $('gridDraftHint').hidden = !gridDraft;
+  const list = polar || grid ? [] : chipList(), key = list.map(c => c.label).join('|') + '|' + placeholderFor();
   if (!force && key === chipKey) return;
   chipKey = key;
   ui.chips.innerHTML = '';
@@ -134,10 +143,17 @@ function refreshChips(force) {
     ui.chips.appendChild(b);
   }
   ui.chips.hidden = !list.length;
-  ui.tx.placeholder = polar ? 'Additional text (optional)' : placeholderFor();
+  ui.tx.placeholder = polar || grid ? 'Additional text (optional)' : placeholderFor();
 }
 function submitTx(message) {
   if (appState.mission?.phase === 'awaitStart') return;
+  if (message == null && gridEntryReady(appState.mission)) {
+    const grid = $('missionGrid');
+    if (!grid.reportValidity()) return;
+    const extra = ui.tx.value.trim();
+    message = ['GRID ' + grid.value, extra && expandFull(extra) || 'OVER'].join(', ');
+    if (!/\b(OVER|OUT)$/.test(message)) message += ', OVER';
+  }
   if (message == null && polarEntryReady(appState.mission)) {
     const distance = $('polarDistance'), direction = $('polarDirection');
     if (!distance.reportValidity() || !direction.reportValidity()) return;
@@ -162,10 +178,19 @@ function submitTx(message) {
 $('txSend').addEventListener('click', () => appState.mode === 'adj' ? sendAdjustment(false) : submitTx());
 ui.tx.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submitTx(); } });
 ui.tx.addEventListener('input', updatePreview);
-$('polarInputs').addEventListener('keydown', e => {
+// Numeric phone keyboards may not have a space key.
+$('missionGrid').addEventListener('input', ({target}) => {
+  if (/^[0-9]{5,8}$/.test(target.value)) {
+    const caret = target.selectionStart;
+    target.value = target.value.slice(0,4) + ' ' + target.value.slice(4);
+    const pos = caret > 4 ? caret + 1 : caret;
+    target.setSelectionRange(pos,pos);
+  }
+});
+for (const id of ['polarInputs','gridInputs']) $(id).addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing) {
     e.preventDefault();
-    if (polarEntryReady(appState.mission)) submitTx();
+    if (polarEntryReady(appState.mission) || gridEntryReady(appState.mission)) submitTx();
     else ui.tx.focus();
   }
 });

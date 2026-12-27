@@ -1,3 +1,4 @@
+import { firstMissionStage } from '../js/stages.js';
 import { gravelReady } from './graphics/wadi.js';
 import { appState } from '../js/session.js';
 import { ALT_BASE, FOV_MILS, GM, GZD, H_OBS, OBS_CS, SQ, apparentWidth, clamp, elOf, fmtAz, milToRad, radToMil, xyToGrid, xyToPolar } from '../js/core.js';
@@ -14,13 +15,16 @@ import { drawCrossing, drawLandmark, drawPole, drawRoads, drawTracks } from './g
 import { drawItem } from './graphics/vegetation.js';
 import { drawField, fieldReady, squadModels } from './graphics/field.js';
 import { drawImpact, drawSheet, loadEffects } from './graphics/vfx.js';
-import { loadDesert } from './graphics/desert.js';
+import { loadDesert, regionalImage } from './graphics/desert.js';
 import { drawMap } from './map.js';
 import { setCanvasScale } from './viewport.js';
 
 /* ================= Drawing ================= */
 // Each camera owns its projected items. Panning changes their screen coordinates
 // but not the ridge between the camera and each item at the current zoom.
+// Rebuilt with the static scene, using the same projection as the foliage.
+const treeMasks = [];
+const fxLayer = document.createElement('canvas');
 const itemVisibility = new WeakMap();
 const roadVisibility = new WeakMap();
 const sceneryIndex = new WeakMap();
@@ -53,6 +57,7 @@ function drawStatic(c, s, W, H) {
     : a => cx + (a-view.az)*s;
   const Y = e => cy - (e - view.el) * s;
   const {spans, BUILDINGS, ITEMS, LANDMARKS, POLES, ROADSEGS} = scenery(camera());
+  treeMasks.length = 0;
   drawGround(c, s, W, H);
   // Marks lying on the ground go down first, then everything standing on it from far to near. Nearer ground hides
   // the parts of an object that are below its crest line.
@@ -105,6 +110,10 @@ function drawStatic(c, s, W, H) {
       if (mask?.scale !== s) {
         mask={scale:s, status:inView(s,it.az-w,it.az+w,R,it.el-0.1*it.h*mil,it.el+it.h*mil)};
         itemVisibility.set(it,mask);
+      }
+      if(mask.status && (it.kind==='olive' || it.kind==='almond')) {
+        const image=regionalImage(it.art);
+        if(image) treeMasks.push({R,it,image,w,h:it.h*mil,partial:mask.status===2});
       }
       if(mask.status===1) drawItem(c,it,X,Y,s);
       else if(mask.status===2) clipToGround(c,s,it.az-w,it.az+w,R,X,Y,()=>drawItem(c,it,X,Y,s));
@@ -347,17 +356,45 @@ function drawBurstsDepth(c, s, W, H, now) {
   const X = a => W / 2 + (a - view.az) * s, Y = e => H / 2 - (e - view.el) * s;
   const items = live.map(b => ({ R: b.R, b }));
   if (appState.target && !hiddenTgt()) for (const el of tgtEls()) items.push({ R: el.R + 3, el });
+  if (!live.length && !items.some(({el})=>hasVehicleSmoke(el))) return;
+  // Erase only the more distant effects through the actual tree alpha.
+  // The original tree stays in the static scene, including its shadow.
+  const screen=c;
+  if(treeMasks.length) {
+    if(fxLayer.width!==canvas.width) fxLayer.width=canvas.width;
+    if(fxLayer.height!==canvas.height) fxLayer.height=canvas.height;
+    c=fxLayer.getContext('2d');
+    setCanvasScale(c);
+    c.clearRect(0,0,W,H);
+    items.push(...treeMasks);
+  }
   items.sort((a, b) => b.R - a.R);
   let farBurst = false;
   for (const it of items) {
+    if (it.image) {
+      const {it:tree,image,w,h,partial,R}=it;
+      const mask=()=>c.drawImage(image,X(tree.az)-w*s/2,Y(tree.el)-h*s,w*s,h*s);
+      c.save();
+      c.globalCompositeOperation='destination-out';
+      if(partial) clipToGround(c,s,tree.az-w,tree.az+w,R,X,Y,mask);
+      else mask();
+      c.restore();
+      continue;
+    }
     if (it.b) { drawBursts(c, s, W, H, now, [it.b], shared); farBurst = true; continue; }
     if (farBurst) drawElement(c, s, X, Y, it.el, true);       // a vehicle hides the base of a round that lands behind it
-    drawDamageSmoke(c, s, X, Y, it.el, now);
+    if(hasVehicleSmoke(it.el)) {
+      c.save();
+      clipToVisible(c,it.el,s,W,H);
+      drawDamageSmoke(c, s, X, Y, it.el, now);
+      c.restore();
+    }
   }
-  drawEdgeMarkers(c, W, shared.edge);
+  if(c!==screen) screen.drawImage(fxLayer,0,0,W,H);
+  drawEdgeMarkers(screen, W, shared.edge);
 }
 function drawBursts(c, s, W, H, now, list = appState.bursts, shared = null) {
-  const seen = c === ctx, marked = shared ? shared.marked : new Set(), edge = shared ? shared.edge : [];   // one edge marker per side
+  const seen = c === ctx || c.canvas === fxLayer, marked = shared ? shared.marked : new Set(), edge = shared ? shared.edge : [];   // one edge marker per side
   for (const b of list) {
     const a = (now - b.t0) / 1000;
     if (a < 0 || a > 60) continue;
@@ -396,15 +433,15 @@ function drawEdgeMarkers(c, W, edge) {
     }
   }
 }
-// A round inside the ECR leaves a vehicle wreathed in light grey smoke and dust for about 36 s (longer while
-// suppressed), so the observer can see the adjustment is on. Lighter and thinner than the black smoke of a kill.
-const NEAR_HIT_S = 36;
-const nearHitAge = (now, el = appState.target) => el && el.lastEcrHit ? (now - el.lastEcrHit) / 1000 : Infinity;
+// Vehicle smoke belongs to the current vehicle, independent of volley timing.
+function hasVehicleSmoke(el) {
+  if(!el || appState.target?.type==='inf') return false;
+  return !!el.lastEcrHit || (!firstMissionStage() && /NEUTRALIZED|DESTROYED|SUPPRESSED/.test(el.state));
+}
 function drawNearHitSmoke(c, s, X, Y, el, now) {
   if (!appState.target || appState.target.type === 'inf' || /NEUTRALIZED|DESTROYED/.test(el.state)) return;
-  const age = nearHitAge(now, el), sup = el.state === 'SUPPRESSED';
-  if (age > NEAR_HIT_S && !sup) return;
-  const fade = sup ? 1 : Math.min(1, age / 0.6) * (1 - Math.max(0, age - NEAR_HIT_S * 0.6) / (NEAR_HIT_S * 0.4));
+  const sup = el.state === 'SUPPRESSED';
+  const fade = el.lastEcrHit ? clamp((now-el.lastEcrHit)/600,0,1) : 1;
   const pm = s * radToMil(1 / el.R), x = X(el.az), y = Y(elOf(el.g, el.R));
   const t = now / 1000 + el.x * 0.013;
   const alpha=fade*(1-hazeT(el.R));
@@ -412,7 +449,6 @@ function drawNearHitSmoke(c, s, X, Y, el, now) {
   if(!sup) drawSheet(c,'smoke-drift',Math.abs(t)*0.6,x,y,pm,alpha*0.5);
 }
 function drawDamageSmoke(c, s, X, Y, el, now) {
-  if (appState.course?.n === 4 && !appState.prog.polarStage && !el.lastEcrHit) return;
   drawNearHitSmoke(c, s, X, Y, el, now);
   if (!appState.target || appState.target.type === 'inf' || !/NEUTRALIZED|DESTROYED/.test(el.state)) return;
   const heavy = el.state === 'DESTROYED';
@@ -553,7 +589,11 @@ function drawHud(c, W, H) {
     c.fillStyle = '#ebe5d1'; c.fillText(z, 16, zy + 9);
   }
 }
-const needsAnim = () => { const now = performance.now(); return appState.bursts.some(b => now - b.t0 < 61000) || (appState.target && appState.target.type !== 'inf' && tgtEls().some(e => /NEUTRALIZED|DESTROYED|SUPPRESSED/.test(e.state) || nearHitAge(now, e) <= NEAR_HIT_S)); };
+function needsAnim() {
+  if (!appState.target || $('main').hidden || view.map) return false;
+  const now=performance.now();
+  return appState.bursts.some(b=>now-b.t0<61000) || (!hiddenTgt() && tgtEls().some(hasVehicleSmoke));
+}
 // Render counters for profiling (tests read them through window.__cffPerf; they cost a few additions per frame).
 const PERF = { draw: 0, drawMs: 0, stat: 0, statMs: 0, map: 0, mapMs: 0 };
 function tick() { appState.frame = 0; const t = performance.now(); draw(); PERF.draw++; PERF.drawMs += performance.now() - t; if (needsAnim()) appState.frame = requestAnimationFrame(tick); }

@@ -4,6 +4,8 @@ import { LEVELS } from '../levels/index.js';
 
 // Range bands each level cycles through, so a streak can't come from one easy band.
 const stageCounts = Object.fromEntries(LEVELS.filter(l => l.stages).map(l => [l.n, l.stages]));
+export const isMissionLevel = (n=appState.course?.n) => n === 4 || n === 5;
+export const firstMissionStage = () => isMissionLevel() && stageOf(appState.course.n) === 0;
 const staged = n => !!stageCounts[n];
 const stageKey = n => LEVELS[n - 1].progressKey;
 const stageOf = n => appState.prog[stageKey(n)] || 0;

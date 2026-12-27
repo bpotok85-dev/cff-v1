@@ -1,3 +1,4 @@
+import { firstMissionStage, isMissionLevel } from './stages.js';
 import { appState } from './session.js';
 import { AGENCIES, ALT_BASE, H_OBS, MIL, OBS_CS, OBS_NORM, gauss, gridToXY, milToRad, polarToXY, setAgency, tofSec, xyToPolar } from './core.js';
 import { $, level, ui } from './state.js';
@@ -40,13 +41,13 @@ function log(who, text, cls) {
 }
 const fdc = text => log(appState.FDC_CS, text, 'fdc');
 const sys = text => log('NOTE', text, 'sys');
-const coach = text => { if (appState.course?.n !== 4 && level() === 'basic') log('COACH', text, 'coach'); };
+const coach = text => { if (!isMissionLevel() && level() === 'basic') log('COACH', text, 'coach'); };
 function addError(msg) { if (appState.mission && !appState.mission.errors.includes(msg)) appState.mission.errors.push(msg); }
 function sayAgain(what, hint) { fdc(`${OBS_CS} DE ${appState.FDC_CS}, SAY AGAIN ${what}, OVER`); addError(`Unclear transmission: ${what.toLowerCase()}`); if (hint) coach(hint); }
 
 function stopMission() { clearTimers(); setFirstRoundPrompt(false); appState.mission = null; ui.log.innerHTML = ''; setStatus('Standing by', false); refreshChips(true); }
 function startMission() {
-  $('polarDistance').value = $('polarDirection').value = '';
+  $('missionGrid').value = $('polarDistance').value = $('polarDirection').value = '';
   setFirstRoundPrompt(false);
   clearTimers(); ui.log.innerHTML = '';
   const a = Math.random() * 2 * Math.PI, mag = 20 + Math.random() * 40;
@@ -55,17 +56,15 @@ function startMission() {
     tgtNo: null, tFirstShot: null, tEnd: null, await: null, inFlight: 0, nextImpact: null, ffeVolleys: 0,
     readbacks: 0, bda: null, ended: false };
   $('aarCard').hidden = true;
-  if (appState.course?.n === 4) appState.agencyKey = 'sc';
-  if (appState.course?.n === 5) appState.agencyKey = 'rc';
+  if (isMissionLevel()) appState.agencyKey = 'sc';
   presetPosrep('rc'); presetPosrep('sc');            // no POSREP requirement in any mission
   setAgency(appState.agencyKey);
   for (const label of document.querySelectorAll('[data-example-agency]')) {
-    label.textContent = appState.course?.n === 4 ? appState.FDC_CS : AGENCIES.rc.cs;
+    label.textContent = isMissionLevel() ? appState.FDC_CS : AGENCIES.rc.cs;
   }
   renderReport();                                   // the spot report shows the POSREPs as they now stand
   sys(appState.free ? 'Free play: scan for contacts, identify, locate, call for fire.' : 'New target.');
-  if (appState.course?.n === 4) sys('WARN-O Example Only — SCORPION DE APACHE FIST, ADJUST FIRE POLAR, OVER');
-  if (appState.course && appState.course.n === 5) sys('POSREP is in with RED CLOUD. Send a grid mission; give your OT direction with the MTO readback.');
+  if (isMissionLevel()) sys(`WARN-O Example Only — SCORPION DE APACHE FIST, ADJUST FIRE ${appState.course.n === 5 ? 'GRID' : 'POLAR'}, OVER`);
   if (appState.course && appState.course.n === 7) {
     const A = appState.target.area, INT = { road: `suppress the assembly area along ${A.road} before it moves out`, rows: 'suppress the attack position before it crosses the line of departure', coil: 'suppress the laagered company before it can disperse', junction: 'suppress the resupply point and stop the refuel' };
     sys(`Intent: ${INT[A.scn]} (at least half the vehicles suppressed).`);
@@ -105,7 +104,7 @@ function checkVShift(m, vs) {
   if (vs && +vs[2] % 5) addError('Express the vertical shift to the nearest 5 m');
   if (need && !vs) {
     addError(`Vertical shift missing: the target is about ${near5(Math.abs(dh))} m ${dh < 0 ? 'below' : 'above'} you`);
-    const hideHint = appState.course?.n === 4 && !appState.prog.polarStage && dh < 0;
+    const hideHint = firstMissionStage() && dh < 0;
     if (!hideHint) coach(`The target is 35 m or more ${dh < 0 ? 'below' : 'above'} your ${OP_ALT} m OP. Read its altitude off the map and send ${dh < 0 ? 'DOWN' : 'UP'} the difference, to the nearest 5 m.`);
   }
   else if (vs && (Math.sign(sent) !== Math.sign(dh) || Math.abs(sent - dh) > 10)) addError(`Vertical shift ${vs[1]} ${vs[2]}: the target is about ${near5(Math.abs(dh))} m ${dh < 0 ? 'below' : 'above'} you`);

@@ -22,6 +22,8 @@ appState.prog = { locationVersion: 2, rangeVersion: 2, rangeStage: 0, passed: {}
       adjustmentStage: [1, 2].includes(p.adjustmentStage) ? p.adjustmentStage : 0,
       polarStage: p.polarStage === 1 || (p.polarStage == null && p.streak?.[4] > 0 && !p.passed?.[4]) ? 1 : 0,
       polarReview: readReview(p.polarReview),
+      gridStage: p.gridStage === 1 || (p.gridStage == null && [1,2].includes(p.streak?.[5]) && !p.passed?.[5]) ? 1 : 0,
+      gridReview: readReview(p.gridReview),
       adjustmentReview: readReview(p.adjustmentReview),
       review: readReview(p.review).map(r => p.rangeVersion === 2 ? r : {...r, stage:r.stage+2}), locationReview: readReview(p.locationReview).map(r => p.locationVersion === 2 ? r : {...r, stage:r.stage+1}),
       passed: obj(p.passed), best: obj(p.best), streak: obj(p.streak), all: p.all === true, v: p.v

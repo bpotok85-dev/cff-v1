@@ -1,3 +1,4 @@
+import { firstMissionStage } from './stages.js';
 import { appState } from './session.js';
 import { $ } from './state.js';
 import { LIN_COVER } from '../levels/linear.js';
@@ -54,9 +55,9 @@ function finish(fired) {
       ok = fired && m.clean && !!m.adjDone;
       why = m.firstFault || 'The mission ended before the adjustment was finished.';
     }
-    else if (appState.course.n === 4 && !appState.prog.polarStage) {
+    else if (firstMissionStage()) {
       ok = fired && meetsStage41Standard(m);
-      why = { reasons: ok ? [] : ['Stage 4.1 requires at least 1 of 12 rounds within 50 m in the latest completed volley.'], noted: m.errors.slice() };
+      why = { reasons: ok ? [] : [`Stage ${appState.course.n}.1 requires at least 1 of 12 rounds within 50 m in the latest completed volley.`], noted: m.errors.slice() };
     }
     else {
       const want = LEVELS[appState.course.n - 1].method || null;

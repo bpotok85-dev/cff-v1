@@ -1,3 +1,4 @@
+import { firstMissionStage } from './stages.js';
 import { appState } from './session.js';
 import { AGENCIES, OBS_CS, PAN_LIMIT, SECTOR, TYPES, clamp, elOf, fmtAz, magOf, milToRad, polarToXY, posreps, xyToPolar } from './core.js';
 import { TOWNS, ground, groundXY } from './terrain.js';
@@ -118,7 +119,7 @@ function newTarget() {
     band = appState.course.n === 2 ? Math.max(0, stageOf(2) - 1)
       : rangeStep == null ? stageOf(appState.course.n) : Math.max(0, rangeStep - 2);
     [lo, hi] = STAGE_BANDS[band];
-  } else if (appState.course?.n === 4 && stageOf(4) === 0) {
+  } else if (firstMissionStage()) {
     [lo, hi] = [750, 1500];
   } else if (appState.course && LV_BANDS[appState.course.n]) {
     const B = LV_BANDS[appState.course.n], opts = B.map((_, i) => i).filter(i => i !== appState.course.prev.band);

@@ -1,5 +1,11 @@
 # Development handoff
 
+Orchard graphics update. Run node tests/graphics/orchard.cjs for the 90-second smoke, volley transition, orchard burst and reset checks. These passed along with module checks. The full-app effects test had a sheet load error and stalled on retry. All 21 sheets and 1,032 frames passed separately in an isolated browser. Recheck the full app under normal memory load.
+
+Stage 5.1 now has one Grid field. Focused Chrome checks at 1280 and 520 pixels verified the light-gray placeholder, incomplete input rejection, automatic spacing and submission. Stage 5.2 still uses the message box.
+
+Level 5 now uses gridStage and gridReview. Existing passes stay saved and an unfinished positive streak credits 5.1. Checked module linking, developer selection and migration. Focused Level 4–5 browser checks with simulated outcomes passed at 1280 and 520 pixels. The narrow run needed a fresh browser after a reload timeout. Next verify a full manually played run before release.
+
 Bridge update uses Tunisian Studio artwork/models/light/bridge-multi.glb with one cached view per site. The original bridge remains a fallback. Module checks and 36 Stage 2.1 scenery checks passed, including explicit model load verification. Review the local preview before publishing.
 
 Graphics refresh on development. The new gravel files come from Tunisian Environment Studio v1 artwork/textures/512 (gravel_color and r_gravel_color). Run node tests/graphics/wadi.cjs with an optional screenshot prefix. All three Stage 2.1 sites passed in Eye, Full Field and True Scale at the opening, both pan limits and the bridge. The nearer bank obscures much of the bed from the lower sites. Module checks, scenery clearance and VFX passed. Graphics regression passed all five display profiles, then timed out on navigation. Resize, randomness and cache tests passed separately. Earlier Chrome resource errors did not recur in the final graphics runs. The broader tests/browser.cjs timed out reloading Level 1 even with a 90-second navigation timeout. Next check reload behavior on a less memory-constrained machine before release.

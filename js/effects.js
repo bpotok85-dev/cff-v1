@@ -61,10 +61,10 @@ function impact(p, kind) {
   const big = appState.M81.burst; laterMs(() => crump(pol.R, big), soundDelay);
   const dT = Math.hypot(p.x - appState.target.x, p.y - appState.target.y);
   appState.target.impacts.push({ d: dT, ffe: kind === 'ffe' });
-  if (dT <= appState.M81.ecr) appState.target.lastEcrHit = performance.now();         // inside the ECR: the vehicle smokes for a while
+  if (dT <= appState.M81.ecr) appState.target.lastEcrHit ||= performance.now();
   if (appState.target.group) for (const el of appState.target.group) {
     const d = Math.hypot(p.x - el.x, p.y - el.y); el.impacts.push({ d, ffe: kind === 'ffe' });
-    if (d <= appState.M81.ecr) el.lastEcrHit = performance.now();
+    if (d <= appState.M81.ecr) el.lastEcrHit ||= performance.now();
   }
   if (appState.target.linear) for (const sg of appState.target.linear.segs) (sg.impacts = sg.impacts || []).push({ d: Math.hypot(p.x - sg.x, p.y - sg.y), ffe: kind === 'ffe' });
   evalEffects(); appState.staticKey = '';
@@ -98,8 +98,6 @@ function areaOffset(A, q, N, i, n) {
 }
 function fireFFE() {
   const m = appState.mission; m.phase = 'ffe'; m.ffeVolleys++;
-  // Only the current volley can activate the Stage 4.1 vehicle smoke cue.
-  if (appState.course?.n === 4 && !appState.prog.polarStage) appState.target.lastEcrHit = 0;
   const pts = [];
   const n = appState.M81.tubes;
   const gx = m.ap.x - appState.GUN.x, gy = m.ap.y - appState.GUN.y, gR = Math.hypot(gx, gy), u = [gx / gR, gy / gR], rt = [u[1], -u[0]];

@@ -1,3 +1,4 @@
+import { firstMissionStage, isMissionLevel } from '../js/stages.js';
 import { meetsStage41Standard } from '../levels/level-4.js';
 import { finish } from '../js/completion.js';
 import { plotSVG } from './review.js';
@@ -65,16 +66,17 @@ function showEffectsReview(m, target) {
   $('effectsOutcome').textContent = title;
   $('effectsSummary').textContent = summary;
   const standard = $('effectsStandard');
-  standard.hidden = !!appState.prog.polarStage;
+  const levelNo = appState.course.n;
+  standard.hidden = !firstMissionStage();
   const advance = !standard.hidden && meetsStage41Standard(m);
   if (!standard.hidden) {
-    $('effectsOutcome').textContent = advance ? 'Stage 4.1 Passed' : 'Stage 4.1 Standard Not Met';
+    $('effectsOutcome').textContent = advance ? `Stage ${levelNo}.1 Passed` : `Stage ${levelNo}.1 Standard Not Met`;
     $('effectsSummary').textContent = target.state === 'INTACT'
       ? 'Target condition unchanged. This stage is scored on proximity.'
       : 'Target status: ' + title + '. ' + summary;
   }
   const dialog = $('effectsReview');
-  dialog.querySelector('button').textContent = advance ? 'Continue To Stage 4.2' : 'Continue';
+  dialog.querySelector('button').textContent = advance ? `Continue To Stage ${levelNo}.2` : 'Continue';
   dialog.addEventListener('close', () => {
     if (advance && appState.mission === m && appState.course?.pending && m.phase === 'ffe') {
       m.effectsReviewed = true;
@@ -82,7 +84,7 @@ function showEffectsReview(m, target) {
     }
   }, { once: true });
   standard.textContent = advance
-    ? 'At least 1 of 12 rounds landed within 50 m. Continue to Stage 4.2.'
+    ? `At least 1 of 12 rounds landed within 50 m. Continue to Stage ${levelNo}.2.`
     : 'At least 1 of 12 rounds must land within 50 m.';
   const {inside, n, where} = m.sheaf;
   $('effectsCount').textContent = `${inside} of ${n}`;
@@ -113,7 +115,7 @@ function checkFFE() {
   if (!m) return;
   const st = appState.target.state, S = sheafReport(m);
   if (S) m.sheaf = { ...S, volley: m.ffeVolleys };
-  if (appState.course?.n === 4) {
+  if (isMissionLevel()) {
     if (S && !m.inFlight && m.phase === 'ffe') showEffectsReview(m, appState.target);
     return;
   }
