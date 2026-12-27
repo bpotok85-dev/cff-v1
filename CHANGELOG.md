@@ -2,6 +2,7 @@
 
 ## Development
 
+- Show the WARN-O note in both Level 4 stages, hide the Input selector and remove coach and POSREP messages.
 - Blend smoke and dust frames on a transparent buffer to remove regular opacity pulses.
 
 - Replace the narrow village cypress with the broad variety at its front-view aspect ratio.

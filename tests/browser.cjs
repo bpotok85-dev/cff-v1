@@ -379,12 +379,14 @@ async function check(browser,width,route,expected) {
         return appState.mission.errors.some(msg => msg.startsWith('Vertical shift missing'));
       });
       assert.equal(hintCheck,true);
-      assert.equal(await page.locator('#log .coach').filter({hasText:'Read its altitude'}).count(),stage===1 ? 0 : 1);
-      assert.match(await page.textContent('#polarExample'),/SCORPION DE/);
-      assert.equal(await page.locator('#polarExample .entry:visible').count(),stage===1 ? 1 : 0);
-      assert.equal(await page.locator('#polarExample strong').textContent(),'WARN-O Example Only');
-      assert.equal(await page.locator('#polarExample .fdc').count(),0);
-      assert.equal(await page.locator('#log #polarExample').count(),0);
+      assert.equal(await page.locator('#log .coach').count(),0);
+      assert.doesNotMatch(await page.textContent('#log'),/POSREP/);
+      const example = page.locator('#log .sys').filter({hasText:'WARN-O Example Only'});
+      assert.equal(await example.count(),1);
+      assert.equal(await page.locator('#inputMode').isVisible(),false);
+      assert.equal(await page.locator('#tempo').isVisible(),true);
+      assert.equal(await page.locator('#mute').isVisible(),true);
+      assert.match(await example.textContent(),/NOTE.*SCORPION DE APACHE FIST, ADJUST FIRE POLAR, OVER/);
       assert.equal(await page.locator('#polarInputs input:visible').count(), stage===1 ? 2 : 0);
       if (stage===1) {
         await page.fill('#polarDistance','600');
@@ -397,7 +399,7 @@ async function check(browser,width,route,expected) {
         Object.assign(appState.mission,{phase:'call',stage:1,method:'POLAR'});
         refreshChips(true);
       });
-      assert.equal(await page.locator('#polarExample').isVisible(),false);
+      assert.equal(await example.count(),1);
       assert.equal(await page.locator('#polarInputs input:visible').count(), stage===1 ? 2 : 0);
       if (stage===1) {
         assert.equal(await page.inputValue('#polarDistance'),'600');

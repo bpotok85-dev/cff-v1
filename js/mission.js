@@ -40,7 +40,7 @@ function log(who, text, cls) {
 }
 const fdc = text => log(appState.FDC_CS, text, 'fdc');
 const sys = text => log('NOTE', text, 'sys');
-const coach = text => { if (level() === 'basic') log('COACH', text, 'coach'); };
+const coach = text => { if (appState.course?.n !== 4 && level() === 'basic') log('COACH', text, 'coach'); };
 function addError(msg) { if (appState.mission && !appState.mission.errors.includes(msg)) appState.mission.errors.push(msg); }
 function sayAgain(what, hint) { fdc(`${OBS_CS} DE ${appState.FDC_CS}, SAY AGAIN ${what}, OVER`); addError(`Unclear transmission: ${what.toLowerCase()}`); if (hint) coach(hint); }
 
@@ -64,7 +64,7 @@ function startMission() {
   }
   renderReport();                                   // the spot report shows the POSREPs as they now stand
   sys(appState.free ? 'Free play: scan for contacts, identify, locate, call for fire.' : 'New target.');
-  if (appState.course && appState.course.n === 4) sys('POSREP is in with SCORPION. Send a polar mission, with the vertical shift if the target is 35 m or more below you.');
+  if (appState.course?.n === 4) sys('WARN-O Example Only — SCORPION DE APACHE FIST, ADJUST FIRE POLAR, OVER');
   if (appState.course && appState.course.n === 5) sys('POSREP is in with RED CLOUD. Send a grid mission; give your OT direction with the MTO readback.');
   if (appState.course && appState.course.n === 7) {
     const A = appState.target.area, INT = { road: `suppress the assembly area along ${A.road} before it moves out`, rows: 'suppress the attack position before it crosses the line of departure', coil: 'suppress the laagered company before it can disperse', junction: 'suppress the resupply point and stop the refuel' };

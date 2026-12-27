@@ -1,5 +1,7 @@
 # Development handoff
 
+Level 4 chat omits coach messages and the opening POSREP note. Both stages hide the Input selector, keep FDC and Mute, and log the example once per target as a NOTE.
+
 Smoke interpolation updated. Browser VFX checks passed for 21 sheets and 1,032 frames. Mean midpoint opacity error stayed below 0.4% for the tested smoke and sand variants including compact sheets. Module linking passed. Next review the local preview.
 
 Broad cypress preview verified at the three-tree cluster near Sage Flat. Module and scenery clearance checks passed. Local review pending.

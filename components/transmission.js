@@ -113,11 +113,11 @@ function polarEntryReady(m) {
 }
 function refreshChips(force) {
   const m = appState.mission;
+  ui.inputMode.closest('label').hidden = appState.course?.n === 4;
   const polar = polarEntryReady(m);
   const draft = appState.course?.n === 4 && !appState.prog.polarStage && m?.phase === 'call' && m.stage === 0;
   $('polarInputs').hidden = !draft && !polar;
   $('polarDraftHint').hidden = !draft;
-  $('polarExample').hidden = !draft;
   const list = polar ? [] : chipList(), key = list.map(c => c.label).join('|') + '|' + placeholderFor();
   if (!force && key === chipKey) return;
   chipKey = key;
