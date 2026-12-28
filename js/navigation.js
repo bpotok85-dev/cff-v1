@@ -30,6 +30,8 @@ function setMode(m) {
   $('radioHeading').textContent = adjustment ? 'Corrections' : 'Fire direction net';
   $('workflow').hidden = ![3,4,5].includes(appState.course?.n);
   $('workflowHelp').open = false;
+  $('messageReplay').hidden = adjustment;
+  $('introLesson').hidden = appState.course?.n !== 4;
   $('board').hidden = adjustment;
   $('radioCard').querySelector('.toolbar').hidden = adjustment;
   // Move the shared controls out before rebuilding the reference on a restart.

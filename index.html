@@ -35,6 +35,11 @@
   <p id="positionDetail"></p>
   <form method="dialog"><button class="primary" id="positionNext" autofocus>Try Again</button></form>
 </dialog>
+<dialog id="lesson" class="studyDialog" aria-labelledby="lessonTitle">
+  <h2 id="lessonTitle" tabindex="-1"></h2>
+  <div id="lessonBody"></div>
+  <button id="lessonExit" type="button">Skip Tutorial</button>
+</dialog>
 <dialog id="levelIntro" aria-labelledby="introTitle">
   <h2 id="introTitle"></h2>
   <p id="introStage"></p>
@@ -81,6 +86,7 @@
     <p>Pass once per stage. If you miss, retry the current stage. You keep completed stages.</p>
   </div>
   <form method="dialog"><button class="primary" autofocus>Continue</button></form>
+  <input type="button" id="introLesson" value="Try Message Tutorial" hidden>
 </dialog>
 <dialog id="debrief" aria-labelledby="debriefTitle">
   <h2 id="debriefTitle">Level 1 passed</h2>
@@ -132,6 +138,7 @@
         <button type="button" class="primary" id="hFree">Start Free Play</button>
       </div>
     </div>
+    <div id="studyLinks"><button id="messageLesson" type="button">Message Tutorial</button></div>
     <details class="home-settings">
       <summary>Settings</summary>
       <fieldset id="readingOptions">
@@ -304,6 +311,7 @@
           <p role="status" id="workflowState"></p>
           <details id="workflowHelp"><summary>Control Help</summary>
             <p id="workflowText"></p>
+            <button id="messageReplay" type="button">Replay Message Tutorial</button>
           </details>
         </div>
         <div class="corr" id="adjustmentReference" hidden></div>

@@ -325,3 +325,10 @@ html.lessMotion,html.lessMotion * {scroll-behavior:auto!important;animation:none
   #adjustmentReference #sendForm {position:sticky;bottom:0;z-index:2;background:var(--panel);padding-block:6px}
   #adjustmentInputs button {padding-inline:0}
 }
+
+.studyDialog {width:min(490px,94vw);max-height:88dvh;box-sizing:border-box;background:var(--panel);color:var(--fg);border:1px solid var(--line-2);border-top:3px solid var(--accent);padding:20px;overflow:auto;line-height:1.5}
+.studyDialog::backdrop {background:#080a06cf}
+.studyDialog h2 {margin:0 0 12px}
+.studyDialog :is(input,button,select),#studyLinks button,#introLesson {min-height:44px;max-width:100%;box-sizing:border-box;margin-block:5px;white-space:normal}
+.studyDialog input {display:block;width:100%}
+#studyLinks {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}

@@ -1,3 +1,4 @@
+import '../components/lesson.js';
 // Load shared state and UI event bindings before starting the page.
 import { appState } from './session.js';
 import './core.js';
