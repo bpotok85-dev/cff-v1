@@ -1,5 +1,9 @@
 # Development handoff
 
+Session 1 ready for local review. See docs/SESSION-1-HANDOFF.md. Backup at 891a495 on local backup/pre-curriculum-refresh. Home and the normal picker use ACTIVE_LEVELS. Keep archival slots intact. Check the introduction via Help & Tutorials or demo/index.html. Local-only review, no pushes.
+
+Module links passed (65 modules and 168 unique IDs). Chrome tests/home.cjs passed eight widths, developer selection of all 18 stages, five resume profiles and four demos. tests/browser.cjs passed at 1280 and 520 with 58/58 startup checks and all seven registered levels opened and reset. Earlier runs timed out during reload or concurrent browser work. Wait for Home after DOMContentLoaded and run suites sequentially. Historical pixel comparisons, real phones, other browsers and a manual playthrough remain unverified. Next review locally and await publication approval.
+
 Orchard graphics update. Run node tests/graphics/orchard.cjs for the 90-second smoke, volley transition, orchard burst and reset checks. These passed along with module checks. The full-app effects test had a sheet load error and stalled on retry. All 21 sheets and 1,032 frames passed separately in an isolated browser. Recheck the full app under normal memory load.
 
 Stage 5.1 now has one Grid field. Focused Chrome checks at 1280 and 520 pixels verified the light-gray placeholder, incomplete input rejection, automatic spacing and submission. Stage 5.2 still uses the message box.

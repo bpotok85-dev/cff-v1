@@ -25,6 +25,10 @@ From the repository root, run `python -m http.server 8000 --bind 127.0.0.1`. Ope
 
 Level definitions contain data only. Levels 4 and 5 share the same runtime. Change their definitions separately, and check both if shared behavior changes. Mutable runtime fields live on appState. Their owning modules initialize the fields. Keep cross-module reads inside functions when possible, because some controllers call each other.
 
+## Home and introduction
+
+The [profile demo](demo/index.html) runs independently of player storage when served over HTTP. The trainer loads the same Home components. See [UI integration](docs/UI-INTEGRATION.md), [curriculum](docs/CURRICULUM.md), [learning objectives](docs/LEARNING-OBJECTIVES.md) and the [review checklist](docs/TEST-CHECKLIST.md).
+
 ## Checks
 
 Use Node 24 from the repository root. The module check requires no packages.
@@ -41,9 +45,10 @@ The optional browser suite uses Chrome and playwright-core. The following PowerS
 npm.cmd install --prefix ../cff-test-tools --ignore-scripts playwright-core@1
 $env:NODE_PATH = (Resolve-Path ../cff-test-tools/node_modules).Path
 node tests/browser.cjs
+node tests/home.cjs
 ```
 
-Run the command above first for the seven-level smoke test. Then set `$env:COMPARE_BACKUP = '1'` and run it again for visual comparison mode. This second mode needs the original Git history and compares the first three level screens against the original release. Home intentionally differs from the backup, so the suite checks the level list, progress counter and replay behavior separately. Clear the flag with `Remove-Item Env:COMPARE_BACKUP` to return to smoke mode.
+Run browser.cjs for the seven-level smoke test and home.cjs for the Home checks. For the historical baseline set `$env:COMPARE_BACKUP = '1'` and run it again for visual comparison mode. This second mode needs the original Git history and compares the first three level screens against the original release. Home intentionally differs from the backup, so the suite checks the level list, progress counter and replay behavior separately. Clear the flag with `Remove-Item Env:COMPARE_BACKUP` to return to smoke mode.
 
 The suite uses disposable profiles, a loopback server under /cff-v1/ and blocked external fonts. It tests startup, navigation, saved state, map controls and target resets at two widths. It does not play every mission to completion.
 

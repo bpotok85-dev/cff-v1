@@ -2,6 +2,11 @@
 
 ## Development
 
+- Keep five Home rows and five normal Levels entries. Retain developer access to both archives and all 18 active stages.
+- Add a skippable first-use introduction, Help & Tutorials, progress bars, responsive layout and an isolated four-profile preview. Continue recognizes partial Level 1 progress.
+- Register stable curriculum IDs, derive counts from stage definitions and validate saved indices while retaining existing storage keys.
+- Add curriculum and review documentation and Home tests. Browser reload checks now wait for rendered rows after module startup.
+
 - Layer smoke and bursts behind nearer orchard trees. Keep vehicle smoke across volleys until the target changes.
 
 - Split Grid Mission into two saved SCORPION stages with one formatted Grid field in 5.1, full text in 5.2, and a final debrief that returns Home.

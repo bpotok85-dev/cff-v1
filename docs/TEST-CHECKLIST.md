@@ -1,0 +1,22 @@
+# Session 1 verification
+
+Run from cff-v1 with Node 24 and Chrome. Set NODE_PATH as described in README.md. Use disposable profiles.
+
+| Check | Evidence |
+|---|---|
+|Backup|git archive of 891a495 extracted. ZIP integrity and 229 tracked files verified. Five text files differed only in line endings. Booted the extracted app on a separate local port.|
+|Baseline|Desktop 1366×768 and phone 390×844. New, partial, returning, completed and developer states. Baseline showed seven in-activity rows and Start for saved 1.3.|
+|Modules|node --experimental-vm-modules tests/check.cjs checks module links, unique HTML IDs, archive registration, active stage keys and the end of the sequence.|
+|Home|node tests/home.cjs exercises six tour steps, Back, Skip, Escape, replay, help, focus restoration and horizontal fit. It checks saved profiles, developer isolation, all 18 selections and four demo states. Set SHOTS to a local output directory for screenshots.|
+|Viewport sizes|1920×1080, 1366×768, 1280×720, 1024×768, 768×1024, 390×844, 360×800 and 320×600 using Chrome emulation.|
+|Legacy regression|node tests/browser.cjs exercises both player and developer paths, resets, migration, dialogs and simulated results. See the session handoff for run status.|
+
+## Reviewer walk-through
+
+- [ ] Open demo/index.html. Compare all four profiles and check that the progress fractions and primary action agree.
+- [ ] Select New. Start the tour, go back, skip, then replay from Help. Check it with keyboard and touch.
+- [ ] Open the trainer in the usual browser. Confirm the expected saved progress. Resist clearing site data while testing.
+- [ ] Check mobile wrapping, browser zoom, focus visibility and text contrast on the intended hardware.
+- [ ] Confirm publication separately after review. No live deployment is part of Session 1.
+
+Browser emulation does not cover real touch hardware, assistive technology, other engines or a manual end-to-end course run.

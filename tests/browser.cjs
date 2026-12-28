@@ -22,6 +22,12 @@ const server = http.createServer((req,res) => {
 });
 async function check(browser,width,route,expected) {
   const page = await browser.newPage({viewport:{width,height:900}});
+  // Module boot completes before DOMContentLoaded. Wait for the actual home rows
+  // instead of waiting for every unrelated image and font to finish loading.
+  async function reloadApp() {
+    await page.reload({waitUntil:'domcontentloaded',timeout:60000});
+    await page.waitForSelector('#hLadder button',{timeout:60000});
+  }
   const snapshots = [];
   async function capture(name) {
     if (!original) return;
@@ -71,7 +77,7 @@ async function check(browser,width,route,expected) {
       seen.add(key);
       await page.selectOption('#dtype',key);
       await page.click('#estGo');
-      if(i===0){await page.reload();await enter();}
+      if(i===0){await reloadApp();await enter();}
       else {
         await page.waitForSelector('#modelCorrect:visible',{timeout:2000});
         await page.waitForSelector('#modelCorrect',{state:'hidden',timeout:4000});
@@ -125,7 +131,7 @@ async function check(browser,width,route,expected) {
     await page.fill('#rng',String(await page.evaluate(()=>Math.round(window.__cffTest().target.R*0.88))));
     await page.click('#estGo');
     assert.match(await page.innerText('#result'),/FAIL[\s\S]*within 7%[\s\S]*short[\s\S]*outside the limit/);
-    await page.reload();
+    await reloadApp();
     await enter();
     assert.match(await page.innerText('#rangeProgress'),/1\/3/);
     await passEstimate(2);
@@ -140,11 +146,11 @@ async function check(browser,width,route,expected) {
     saved.rangeStage=1; delete saved.rangeVersion;
     localStorage.setItem('cff-trainer-levels-v1',JSON.stringify(saved));
   });
-  await page.reload();
+  await reloadApp();
   assert.equal(await page.evaluate(()=>window.__cffTest().prog.rangeStage),baselinePage?1:3);
   await page.locator('.home-settings summary').click();
   await page.locator('#devAll').check();
-  await page.reload();
+  await reloadApp();
   assert.equal(await page.locator('#devAll').isChecked(),true);
   if (!original) {
     assert.equal(await page.locator('#hLadder [data-stage]').count(),18);
@@ -308,7 +314,7 @@ async function check(browser,width,route,expected) {
   if (!baselinePage) {
     assert.deepEqual(await homeIds(),[1,2,3,4,5]);
     if (!original) {
-      await page.reload();
+      await reloadApp();
       assert.equal(await page.evaluate(()=>window.__cffTest().prog.locationStage),0);
       await page.click('.home-settings summary');
       await page.uncheck('#devAll');
@@ -320,7 +326,7 @@ async function check(browser,width,route,expected) {
         for(let n=1;n<=3;n++) save.passed[n]={at:1,diff:'basic'};
         localStorage.setItem(key,JSON.stringify(save));
       });
-      await page.reload();
+      await reloadApp();
       await page.click('#hLadder [data-lv="2"]');
       await page.click('#levelIntro button');
       for(let i=0;i<3;i++){
@@ -333,13 +339,13 @@ async function check(browser,width,route,expected) {
   });
   await page.click('#checkPosition');
   if(i<2){
-  await page.reload();
+  await reloadApp();
   assert.equal(await page.evaluate(()=>window.__cffTest().prog.locationsDone.length),i+1);
   await page.click('#hLadder [data-lv="2"]');
   await page.click('#levelIntro button');
   }
       }
-      await page.reload();
+      await reloadApp();
       assert.equal(await page.evaluate(()=>window.__cffTest().prog.locationStage),1);
       await page.click('#hLadder [data-lv="2"]');
       assert.match(await page.innerText('#introStage'),/Stage 2[.]2/);
@@ -353,7 +359,7 @@ async function check(browser,width,route,expected) {
         save.locationReview=[{stage:2,summary:'Saved',notes:[]}];
         localStorage.setItem(key,JSON.stringify(save));
       });
-      await page.reload();
+      await reloadApp();
       assert.deepEqual(await page.evaluate(()=>{
         const {prog}=window.__cffTest();
         return [prog.locationStage,prog.locationReview[0].stage];
@@ -461,7 +467,7 @@ async function check(browser,width,route,expected) {
           else await page.click('#effectsReview button');
           await page.waitForSelector('#levelIntro[open]',{timeout:4000});
           assert.match(await page.innerText('#introStage'),new RegExp('Stage '+levelNo+'[.]2'));
-          await page.reload();
+          await reloadApp();
           assert.match(await missionRow.textContent(), /Stage 1\/2/i);
           await missionRow.click();
           continue;
@@ -499,7 +505,7 @@ async function check(browser,width,route,expected) {
       for(let i=1;i<=7;i++) saved.passed[i]={diff:'basic',at:1};
       localStorage.setItem(key,JSON.stringify(saved));
     });
-    await page.reload();
+    await reloadApp();
     assert.equal(await page.locator('#homeProgress').textContent(),'5 of 5 levels completed');
     assert.equal(await page.evaluate(()=>window.__cffTest().prog.passed[7].at),1);
     await page.locator('#hContinue').click();
