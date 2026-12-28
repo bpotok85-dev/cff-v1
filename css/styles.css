@@ -278,3 +278,20 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
 #debriefBody p{margin:4px 0}
 #debriefBody ul{margin:4px 0 12px;padding-left:20px}
 #debrief form{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
+
+/* Level 1 stage progress and review */
+#rangeLevel {color:#c4bda6;font:12px var(--mono);margin:4px 0 10px}
+#rangeProgress progress {margin:5px 0}
+#drillCard :is(button,select,input,summary) {min-height:42px;box-sizing:border-box}
+#drillCard :is(input,select):disabled {opacity:1;color:var(--fg)}
+#result details {margin:10px 0}
+#result summary,#debriefBody summary {cursor:pointer;padding:10px 0;color:var(--accent)}
+#result .verdict {flex-wrap:wrap}
+#result .verdict .big {flex:1 1 185px}
+#levelIntro:has(#intro1:not([hidden])),#debrief:has(#debriefBody details) {box-sizing:border-box;overflow-wrap:anywhere}
+#debriefBody details {border-top:1px solid var(--line);margin-top:8px}
+#debriefBody details ul {margin-top:6px}
+#modelCorrect {width:max-content;max-width:85vw;box-sizing:border-box}
+#result :focus-visible,#debriefBody summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+#result details {scroll-margin-block:85px}
+#drillCard #estGo:disabled {background:var(--panel-2);border-color:var(--line-2);color:#c4bda6;cursor:default}

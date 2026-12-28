@@ -20,3 +20,12 @@ Run from cff-v1 with Node 24 and Chrome. Set NODE_PATH as described in README.md
 - [ ] Confirm publication separately after review. No live deployment is part of Session 1.
 
 Browser emulation does not cover real touch hardware, assistive technology, other engines or a manual end-to-end course run.
+
+## Session 2 · Level 1
+
+- Confirm each stage opens its own introduction. A retry within a stage should keep the activity visible.
+- Check a blank submission and confirm that completed fields remain editable and credit does not change.
+- Check the success confirmation and leave Home open beyond its timer. It must not reopen the exercise.
+- For 1.3 submit correct, incorrect, correct and correct attempts. Expect 1/3, 1/3, 2/3 and 3/3 with one transition to 1.4.
+- Open the final review, expand details, close with Escape and reopen from the result. Check the handoff to 2.1.
+- Run tests/range-ui.cjs, tests/browser.cjs and tests/home.cjs sequentially with the optional browser dependency.

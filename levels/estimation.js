@@ -2,13 +2,18 @@ import { appState } from '../js/session.js';
 import { TYPES, apparentWidth, exactMils, gradeOf, rangeTol, wormRange } from '../js/core.js';
 import { orientInfo } from '../js/models.js';
 import { $, ui } from '../js/state.js';
-import { showParts } from '../js/stages.js';
+import { rangeParts, rangeVerdict } from '../components/range-ui.js';
+import { stageCounts } from '../js/stages.js';
 import { saveProg } from '../js/storage.js';
 import { newTarget } from '../js/targets.js';
 import { levelResult } from '../js/progression.js';
 import { fmtN, renderStats, saveStats } from '../js/stats.js';
 
 /* ================= Range drill grading ================= */
+function lockResponse() {
+  for (const control of $('estForm').querySelectorAll('input,select,button')) control.disabled = true;
+}
+
 function checkPractice({item, span, total}) {
   if (!appState.course.pending) return;
   const input = span ? ui.mils : ui.dtype;
@@ -26,8 +31,8 @@ function checkPractice({item, span, total}) {
   const stage = appState.prog.rangeStage;
   (appState.prog.review ||= []).push({stage, summary: answer, notes: ok ? [] :
     ['Your answer was ' + (span ? input.value + ' mils' : TYPES[input.value].name) + '.']});
-  showParts($('rangeProgress'),span ? 'Measurements' : 'Models',done.length,total);
-  $('estGo').disabled = true;
+  rangeParts(stage,done.length,total);
+  lockResponse();
   if (complete) {
     appState.prog.practiceDone = [];
     levelResult(true, '');
@@ -38,26 +43,30 @@ function checkPractice({item, span, total}) {
   if (ok && !span) {
     const target = appState.target, course = appState.course;
     ui.result.hidden = true;
-    $('modelCorrect').textContent = '✓ Correct · ' + answer;
+    $('modelCorrect').textContent = '✓ Correct · ' + answer + (complete ? ' · Stage 1.1 Passed' : '');
     $('modelCorrect').hidden = false;
     setTimeout(() => {
       if (appState.course === course && appState.target === target) newTarget();
-    }, 850);
+    }, 1500);
     return;
   }
   ui.result.hidden = false;
   ui.result.innerHTML = '<div class="big"></div><button type="button" id="nextBtn" class="primary"></button>';
-  ui.result.firstChild.textContent = (ok ? 'Correct. ' : 'Try again. Correct answer: ') + answer;
+  ui.result.firstChild.textContent = (ok ? 'Correct · ' : 'Incorrect · Correct answer: ') + answer;
+  rangeVerdict(stage,complete);
   $('nextBtn').textContent = complete ? 'Continue To Stage 1.' + (stage + 2) : span ? 'Next Reading' : 'Next Model';
   $('nextBtn').addEventListener('click', newTarget);
+  $('nextBtn').focus();
 }
 
 function checkEstimate() {
+  if (appState.course?.n === 1 && (!appState.course.pending || appState.target.scored)) return;
   if (appState.target.practice) return checkPractice(appState.target.practice);
   const typeKey = ui.dtype.value, dimKey = ui.dim.value, M = parseFloat(ui.mils.value), U = parseFloat(ui.rng.value);
   if (!typeKey || !dimKey || !(M > 0) || !(U > 0)) {
     ui.result.hidden = false;
     ui.result.innerHTML = `<div class="big">Enter all four: target type, the dimension you measured, your mil reading, and your computed range.</div>`;
+    (!typeKey ? ui.dtype : !dimKey ? ui.dim : !(M > 0) ? ui.mils : ui.rng).focus();
     return;
   }
   const CT = TYPES[typeKey], W = CT[{ length: 'L', width: 'W', height: 'H' }[dimKey]];
@@ -88,20 +97,29 @@ function checkEstimate() {
       ? `The vehicle was angled approximately ${o.off}° from broadside, making its apparent ${dimKey} unreliable. Use the vehicle’s height instead for a more accurate range estimate.`
       : `The vehicle was ${o.label}. The selected dimension (${dimKey}) did not match this view.`;
   }
+  const stage = appState.prog.rangeStage;
+  const passed = grade === 'GO' && (stage !== 2 || (appState.prog.rangeCorrect || 0) + 1 === 3);
+  const final = passed && stage === stageCounts[1]-1;
+  if (appState.course?.n === 1) lockResponse();
   ui.result.hidden = false;
   ui.result.innerHTML = `
-    <div class="verdict"><span class="chip ${cls}">${grade}</span>
+    <div class="verdict"><span class="chip ${cls}">${grade === 'GO' ? 'Correct' : 'Failed'}</span>
       <div class="big">Called <b>${fmtN(failed ? U : Math.round(U / 10) * 10)} m</b> · actual <b>${fmtN(Math.round(T))} m</b><br>
       ${feedback} · ${fmtN(secs)} s</div></div>
+    <details><summary>Review Answer Details</summary>
     <ul class="checks">
       ${li(idOK ? 'ok' : bias < 0.10 ? 'warn' : 'bad', idTxt)}
       ${li(dimSt, dimTxt)}
       ${li(readErr <= 0.10 ? 'ok' : readErr <= 0.20 ? 'warn' : 'bad', `Mil read ${fmtN(M, 1)} vs true ${fmtN(trueM, 2)} mils for the ${dimKey === 'height' || appState.target.type === 'inf' ? 'height' : 'visible width'} (${(100 * readErr).toFixed(0)}% off).`)}
       ${li(arithOK ? 'ok' : 'bad', arithOK ? 'Math done correctly.' : `Arithmetic: your numbers give ${fmtN(expected)} m, not ${fmtN(U)} m.`)}
     </ul>
-    <div class="solution">R = W ÷ m = ${W} ÷ ${fmtN(M, 1)} = ${fmtN(expected / 1000, 2)} km = ${fmtN(expected)} m · expressed ${fmtN(Math.round(expected / 100) * 100)} m</div>
-    <button type="button" class="primary" id="nextBtn">Next Target</button>`;
-  $('nextBtn').addEventListener('click', newTarget);
+    <div class="solution">R = W ÷ m = ${W} ÷ ${fmtN(M, 1)} = ${fmtN(expected / 1000, 2)} km = ${fmtN(expected)} m · expressed ${fmtN(Math.round(expected / 100) * 100)} m</div></details>
+    <button type="button" class="primary" id="nextBtn"></button>`;
+  if (appState.course?.n === 1) rangeVerdict(stage,passed);
+  $('nextBtn').textContent = final ? 'View Level Review' : passed ? 'Continue To Stage 1.' + (stage+2) :
+    grade === 'GO' ? 'Next Estimate' : 'Try Again';
+  $('nextBtn').addEventListener('click', final ? () => $('debrief').showModal() : newTarget);
+  ui.result.querySelector('summary').focus();
   if (!appState.target.scored) {
     appState.target.scored = true;
     appState.stats.n++; if (grade === 'GO') appState.stats.go++; appState.stats.errSum += err; saveStats(); renderStats();
@@ -109,10 +127,10 @@ function checkEstimate() {
       const notes = Array.from(ui.result.querySelectorAll('.checks li'), item =>
         item.querySelector('.ok') ? '' : item.textContent.slice(1).trim()).filter(Boolean);
       if (grade !== 'GO') notes.unshift(`Estimated ${fmtN(U)} m. Actual ${fmtN(T)} m. Error ${(100 * err).toFixed(1)}%.`);
-      (appState.prog.review ||= []).push({ stage: appState.prog.rangeStage, summary: TT.name + ' · ' + grade, notes });
+      (appState.prog.review ||= []).push({ stage: appState.prog.rangeStage, summary: TT.name + ' · ' + (grade === 'GO' ? 'Correct' : 'Failed'), notes });
       if (appState.prog.rangeStage === 2 && grade === 'GO') {
         const count = (appState.prog.rangeCorrect || 0) + 1;
-        showParts($('rangeProgress'),'Stage 1.3 · Correct Estimates',count,3);
+        rangeParts(2,count,3);
         if (count < 3) {
           appState.prog.rangeCorrect = count;
           appState.course.pending = false;

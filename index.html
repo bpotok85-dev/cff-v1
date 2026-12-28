@@ -39,11 +39,11 @@
   <h2 id="introTitle"></h2>
   <p id="introStage"></p>
   <div id="intro1" hidden>
+    <p id="rangeGoal"></p>
     <h3>What To Do</h3>
-    <p id="rangeIntro">Select the target type and the dimension you measured. Enter your mil reading and estimated range, then select <b>Check Estimate</b>.</p>
-    <p>Identify five models, then complete three reference measurements. Stage 1.3 requires three correct estimates. Stages 1.4–1.6 require one each.</p>
+    <p id="rangeIntro"></p>
     <h3>How To Pass</h3>
-    <p>Misses keep you on the current stage. You keep credit for each correct answer.</p>
+    <p id="rangePass"></p>
   </div>
   <div id="intro2" hidden>
     <h3>What To Do</h3>
@@ -310,6 +310,7 @@
 
       <div class="card" id="drillCard" hidden>
         <h2>Range Estimate</h2>
+        <p id="rangeLevel"></p>
         <div id="rangeProgress" class="partProgress" role="status" hidden></div>
         <p id="practiceHint" hidden></p>
         <div id="estForm" class="estform">
@@ -348,7 +349,7 @@
           <div class="formula">WeRM: W = R × m · R (km) = W ÷ m</div>
           <button type="button" class="primary" id="estGo">Check Estimate</button>
         </div>
-        <div class="result" id="result" hidden></div>
+        <div class="result" id="result" aria-live="polite" hidden></div>
       </div>
 
       <div class="card" id="aarCard" hidden>

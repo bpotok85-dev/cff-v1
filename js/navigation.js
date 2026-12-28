@@ -87,12 +87,8 @@ function startLevel(n) {
   appState.opPlot = TRUE_OP();
   showList(false); renderLevelList();
   setMode(levelBySlot(n).mode);
-  if (staged(n)) {
+  if (staged(n) && n !== 1) {
     $('terrainIntro').hidden = n !== 2 || stageOf(2) !== 0;
-    if (n === 1) $('rangeIntro').textContent = [
-      'Choose the model you see from Target type, then select Check Answer. Missed models return later.',
-      'Read the highlighted edge of each reference shape in Binocular view. Enter its span in mils and select Check Reading.'
-    ][stageOf(1)] || 'Select the target type and dimension. Enter your mil reading and estimated range, then select Check Estimate.';
     $('introTitle').textContent = `Level ${n} · ${levelBySlot(n).name}`;
     $('introStage').textContent = appState.prog.all ? 'Stage ' + n + '.' + (stageOf(n)+1) + ' · Developer Mode' : `Stage ${n}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;
     for (const section of $('levelIntro').querySelectorAll('div')) section.hidden = section.id !== 'intro' + n;

@@ -1,5 +1,9 @@
 # Development handoff
 
+Session 2 ready for local review on development. Session 1 reached origin/development at e69c634, also the local backup/pre-session-2 checkpoint. See docs/SESSION-2-HANDOFF.md. Added stage-specific introductions, separate progress counts, input guards, grouped feedback and the ability to reopen the final Level 1 review.
+
+Passed module link checks (66 modules, 171 IDs), tests/browser.cjs at 1280 and 520 with 58/58 startup checks, tests/range-ui.cjs at 1280 and 390, and tests/home.cjs with eight viewport widths and all 18 stage entries. Desktop and phone screenshots in the sibling Session2 directory. Developer-mode progress labels and focus refinements were covered by focused checks. Final disabled-button color was adjusted after screenshots. Tests used disposable Chrome profiles and simulated screen sizes. Physical phones and other engines remain untested. Await local review before publication.
+
 Session 1 ready for local review. See docs/SESSION-1-HANDOFF.md. Backup at 891a495 on local backup/pre-curriculum-refresh. Home and the normal picker use ACTIVE_LEVELS. Keep archival slots intact. Check the introduction via Help & Tutorials or demo/index.html. Local-only review, no pushes.
 
 Module links passed (65 modules and 168 unique IDs). Chrome tests/home.cjs passed eight widths, developer selection of all 18 stages, five resume profiles and four demos. tests/browser.cjs passed at 1280 and 520 with 58/58 startup checks and all seven registered levels opened and reset. Earlier runs timed out during reload or concurrent browser work. Wait for Home after DOMContentLoaded and run suites sequentially. Historical pixel comparisons, real phones, other browsers and a manual playthrough remain unverified. Next review locally and await publication approval.

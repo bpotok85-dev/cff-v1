@@ -2,6 +2,9 @@
 
 ## Development
 
+- Give each Level 1 stage a dedicated introduction and distinguish stage progress from credited items.
+- Keep submitted feedback consistent with saved credit, preserve invalid entries for editing and group Level 1 review notes by stage. Keep automatic model advancement with a 1.5 second confirmation.
+
 - Keep five Home rows and five normal Levels entries. Retain developer access to both archives and all 18 active stages.
 - Add a skippable first-use introduction, Help & Tutorials, progress bars, responsive layout and an isolated four-profile preview. Continue recognizes partial Level 1 progress.
 - Register stable curriculum IDs, derive counts from stage definitions and validate saved indices while retaining existing storage keys.

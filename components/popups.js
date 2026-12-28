@@ -1,3 +1,4 @@
+import { rangeReview } from './range-ui.js';
 import { nextActive } from '../levels/index.js';
 import { appState } from '../js/session.js';
 import { $ } from '../js/state.js';
@@ -20,19 +21,24 @@ function showDebrief(n, defer = false) {
   const nextSlot = nextActive(n)?.n;
   dialog.querySelector('[value="next"]').textContent = !nextSlot ? 'Return Home' : `Start Level ${nextSlot}`;
   dialog.dataset.next = nextSlot ?? 'home';
-  add('p', !nextSlot ? 'All stages complete.' : `All ${stageCounts[n]} stages complete. Level ${nextSlot} is unlocked.`);
-  Array.from({length: stageCounts[n]}).forEach((_, stage) => {
-    const rows = attempts.filter(r => r.stage === stage);
-    add('h3', `Stage ${n}.${stage + 1}`);
-    if (!rows.length) add('p', 'No saved feedback for this stage.');
-    else if (rows.every(r => !r.notes.length)) add('p', 'All checks passed.');
-    rows.forEach((row, i) => {
-      if (!row.notes.length) return;
-      add('p', 'Attempt ' + (i + 1) + ' · ' + row.summary);
-      const list = add('ul', '');
-      row.notes.forEach(text => add('li', text, list));
+  if (n === 1) {
+    $('debriefTitle').textContent = appState.prog.all ? 'Level 1 Review' : 'Level 1 Complete';
+    rangeReview(body,attempts);
+  } else {
+    add('p', !nextSlot ? 'All stages complete.' : `All ${stageCounts[n]} stages complete. Level ${nextSlot} is unlocked.`);
+    Array.from({length: stageCounts[n]}).forEach((_, stage) => {
+      const rows = attempts.filter(r => r.stage === stage);
+      add('h3', `Stage ${n}.${stage + 1}`);
+      if (!rows.length) add('p', 'No saved feedback for this stage.');
+      else if (rows.every(r => !r.notes.length)) add('p', 'All checks passed.');
+      rows.forEach((row, i) => {
+        if (!row.notes.length) return;
+        add('p', 'Attempt ' + (i + 1) + ' · ' + row.summary);
+        const list = add('ul', '');
+        row.notes.forEach(text => add('li', text, list));
+      });
     });
-  });
+  }
   appState.prog[key] = [];
   dialog.returnValue = '';
   if (!defer) dialog.showModal();

@@ -6,6 +6,7 @@ import { orientInfo, pickHeading } from './models.js';
 import { $, canvas, level, mapView, ui, view } from './state.js';
 import { buildTrench, pickRoadSpot } from '../levels/linear.js';
 import { JUNCTION, buildArea } from '../levels/area.js';
+import { rangeParts, showRangeStage } from '../components/range-ui.js';
 import { showParts, LV_BANDS, STAGE_BANDS, stageOf } from './stages.js';
 import { requestDraw } from '../components/canvas.js';
 import { resize, syncViewButtons } from '../components/viewport.js';
@@ -207,11 +208,12 @@ function newTarget() {
   }
   $('estForm').querySelector('.formula').hidden = !!practice;
   $('rangeProgress').hidden = !practice && rangeStep !== 2;
-  if (rangeStep === 2) showParts($('rangeProgress'),'Stage 1.3 · Correct Estimates',appState.prog.rangeCorrect || 0,3);
-  if (practice) showParts($('rangeProgress'), identify ? 'Models' : 'Measurements',appState.prog.practiceDone.length,practice.total);
+  if (rangeStep === 2) rangeParts(2,appState.prog.rangeCorrect || 0,3);
+  if (practice) rangeParts(rangeStep,appState.prog.practiceDone.length,practice.total);
   $('practiceHint').hidden = !practice;
   if (practice) $('practiceHint').textContent = (identify ? 'Select the model shown.' :
     'Read the gold ' + practice.item + ' in Binocular view. Within 0.25 mil counts.');
+  for (const field of $('estForm').querySelectorAll('input,select')) field.disabled = false;
   $('estGo').disabled = false;
   $('estGo').textContent = identify ? 'Check Answer' : measure ? 'Check Reading' : 'Check Estimate';
   const wasHeight = appState.target?.practice?.item === 'height';
@@ -230,6 +232,7 @@ function newTarget() {
   if (appState.mode === 'cff') startMission(); else if (appState.mode === 'adj') startPresetMission(); else stopMission();
   if (appState.course) appState.course.pending = true;
   renderLevelBar();
+  if (rangeStep !== null) showRangeStage(rangeStep);
   appState.staticKey = ''; requestDraw();
 }
 // Track marks: two parallel ruts running back from a vehicle target the way it came, true width and gauge.

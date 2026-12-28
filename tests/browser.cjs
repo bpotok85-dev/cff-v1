@@ -83,6 +83,11 @@ async function check(browser,width,route,expected) {
         await page.waitForSelector('#modelCorrect',{state:'hidden',timeout:4000});
       }
     }
+    const nextIntro = async stage => {
+      assert.match(await page.innerText('#introStage'),new RegExp('Stage 1[.]'+stage));
+      await page.click('#levelIntro button');
+    };
+    await nextIntro(2);
     for(const item of ['length','length','width','height']){
       const p = await page.evaluate(()=>window.__cffTest().target.practice);
       assert.equal(p.item,item);
@@ -112,6 +117,7 @@ async function check(browser,width,route,expected) {
       await page.click('#estGo');
       await page.click('#nextBtn');
     }
+    await nextIntro(3);
     assert.equal(await page.evaluate(()=>window.__cffTest().prog.rangeStage),2);
     assert.equal(await page.locator('#estForm :is(input,select):visible').count(),4);
     assert.match(await page.innerText('#rangeProgress'),/0\/3/);
@@ -130,12 +136,13 @@ async function check(browser,width,route,expected) {
     await page.fill('#mils','3');
     await page.fill('#rng',String(await page.evaluate(()=>Math.round(window.__cffTest().target.R*0.88))));
     await page.click('#estGo');
-    assert.match(await page.innerText('#result'),/FAIL[\s\S]*within 7%[\s\S]*short[\s\S]*outside the limit/);
+    assert.match(await page.innerText('#result'),/Failed[\s\S]*within 7%[\s\S]*short[\s\S]*outside the limit/);
     await reloadApp();
     await enter();
     assert.match(await page.innerText('#rangeProgress'),/1\/3/);
     await passEstimate(2);
     await passEstimate(3);
+    await nextIntro(4);
     assert.equal(await page.evaluate(()=>window.__cffTest().prog.rangeStage),3);
     assert.equal(await page.isVisible('#rangeProgress'),false);
     await page.click('#mHome');
