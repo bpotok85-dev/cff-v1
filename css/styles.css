@@ -352,3 +352,32 @@ html.lessMotion,html.lessMotion * {scroll-behavior:auto!important;animation:none
 #studyPanel #studyClose {position:sticky;bottom:0;background:var(--panel-2);border-color:var(--accent)}
 #workflow summary {min-height:40px;box-sizing:border-box}
 #radioCard :is(input,button):focus-visible,#locCard :focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+
+dialog.mapLessonDialog[open] {display:flex;flex-direction:column;width:100%;height:100%;max-width:100%;max-height:100%;padding:0;border:0;background:#151711}
+.mapLessonDialog button {align-self:flex-end;min-height:44px;margin:0 8px}
+.mapLessonDialog iframe {width:100%;flex:1;min-height:0;border:0}
+
+dialog.fundamentals {width:min(1020px,95vw)}
+.mfGrid {display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.mfGrid > * {min-width:0}
+.mfGrid .log {height:260px}
+.mfGrid .entry,.formatChat .entry,#lesson .entry {grid-template-columns:40px 12ch minmax(0,1fr);overflow-wrap:anywhere}
+@media(max-width:540px){
+  .mfGrid .entry,.formatChat .entry,#lesson .entry {grid-template-columns:42px 1fr;gap:2px 8px}
+  .mfGrid .entry .x,.formatChat .entry .x,#lesson .entry .x {grid-column:1/-1}
+}
+.mfGrid summary {cursor:pointer;padding:10px 0;color:var(--accent)}
+.mfGrid button,.mfActions button {margin-right:6px}
+.mfGrid small,.fundamentals [role=status] {overflow-wrap:anywhere}
+.fundamentals [role=status] {color:var(--accent)}
+@media(max-width:680px){.mfGrid{grid-template-columns:1fr;gap:4px}.mfGrid .log{height:175px}}
+
+dialog.formatChat {width:min(880px,96vw);max-height:96dvh}
+.formatChat .log {height:clamp(180px,40dvh,480px);margin:12px 0}
+.formatChat .entry {flex:none}
+.formatChat .formatTask {padding:8px 12px;border-left:3px solid var(--accent);background:var(--bg)}
+.formatChat footer {display:flex;gap:10px;flex-wrap:wrap}
+.formatChat mark {background:#efc56c;color:#151711}
+.formatChat .bad {color:#ff9980}
+.formatChat [aria-invalid=true] {border-color:#ff9980}
+@media(max-width:540px){dialog.formatChat {padding:12px}.formatChat .log {height:34dvh}}

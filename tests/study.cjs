@@ -14,7 +14,7 @@ async function test(b,url,width){
   await load();
   const first=await stored();
   await c('#practiceOpen');assert.equal(await p.locator('#studyBody > div').count(),1);await c('#studyClose');
-  await c('#summaryOpen');assert.equal(await p.locator('#studyBody > div').count(),18);await shot('summary');await c('#studyClose');
+  await c('#summaryOpen');assert.equal(await p.locator('#studyBody > div').count(),21);await shot('summary');await c('#studyClose');
   await c('#interfaceCheck');await c('#lessonBody summary');await btn('Pickup');await btn('Submit Sample');
   assert(await p.isVisible('#lessonDraft[aria-invalid=true]'));
   await p.fill('#lessonDraft','1234');await btn('Submit Sample');await btn('Review Reply');
@@ -30,15 +30,20 @@ async function test(b,url,width){
   await shot('history');await c('#studyClose');
   await p.evaluate(()=>{
     const k='cff-trainer-levels-v1',data=JSON.parse(localStorage.getItem(k));
-    data.passed={1:true,2:true,3:true,4:true};localStorage.setItem(k,JSON.stringify(data));
+    data.passed={1:true,2:true,3:true,4:true,8:true};localStorage.setItem(k,JSON.stringify(data));
   });
   await load();
   const saved=await stored();
   async function practice(id){
-    await c('#practiceOpen');assert.equal(await p.locator('#studyBody > div').count(),17);
+    await c('#practiceOpen');assert.equal(await p.locator('#studyBody > div').count(),20);
     await btn('Practice '+id);
-    if(id==='4.1'){
-      await c('#introLesson');await p.fill('#lessonDraft','1234');await btn('Submit Sample');
+    if(id==='5.1'){
+      await c('#introLesson');
+      const draft=p.locator('#lessonDraft');
+      assert.equal(await draft.inputValue(),'SCORPION DE APACHE FIST, ADJUST FIRE POLAR, OVER');
+      await p.click('#lessonBody button');
+      await p.waitForSelector('#lessonBody .fdc');
+      assert.equal(await p.textContent('#lessonBody .fdc .x'),'APACHE FIST DE SCORPION, ADJUST FIRE, POLAR, OUT');
       await btn('Replay Tutorial');await c('#lessonExit');assert(await p.isVisible('#levelIntro[open]'));
     }
     await c('#levelIntro button');
@@ -57,14 +62,14 @@ async function test(b,url,width){
   assert(await p.isVisible('#board'));await p.fill('#locGrid','0123456');await c('#locGo');
   assert.equal(await p.inputValue('#locGrid'),'0123 456');assert(await p.isVisible('#locGrid[aria-invalid=true]'));
   await p.fill('#locGrid','00000000');await c('#locGo');assert(await p.isDisabled('#locGo'));await shot('location');await c('#mHome');
-  await practice('3.1');assert(await p.isDisabled('#txSend'));
+  await practice('4.1');assert(await p.isDisabled('#txSend'));
   await p.locator('#firstRound').scrollIntoViewIfNeeded();await shot('controls');
   await c('#firstRound');assert(await p.isDisabled('#txSend'));await c('#mHome');
-  await practice('4.1');assert.match(await p.innerText('#workflowTitle'),/Guided/);
+  await practice('5.1');assert.match(await p.innerText('#workflowTitle'),/Guided/);
   await c('#workflowHelp summary');await c('#messageReplay');await p.keyboard.press('Escape');await c('#mHome');
-  await practice('5.1');await p.locator('#missionGrid').scrollIntoViewIfNeeded();await shot('grid');await c('#mHome');
+  await practice('6.1');await p.locator('#missionGrid').scrollIntoViewIfNeeded();await shot('grid');await c('#mHome');
   await p.reload({waitUntil:'domcontentloaded'});await p.waitForSelector('#hContinue');
-  assert.deepEqual(await stored(),saved);assert.match(await p.innerText('#hContinue'),/Level 5/);
+  assert.deepEqual(await stored(),saved);assert.match(await p.innerText('#hContinue'),/Level 6/);
   await c('#historyOpen');await btn('Clear History');await btn('Confirm Clear');
   assert.match(await p.innerText('#studyBody'),/No mistakes/);
   assert.deepEqual((await stored()).slice(0,2),saved.slice(0,2));assert.deepEqual(errors,[]);

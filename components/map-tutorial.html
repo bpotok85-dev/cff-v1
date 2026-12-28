@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map Controls Tutorial</title>
+<style>
+/* Demo page only: the page behind the tutorial. */
+html, body { margin: 0; background: #14160f; }
+</style>
+<style>
+/*
+ * Map Controls Tutorial 1.1. Every rule starts with .mct, so nothing outside the tutorial is styled.
+ * The first rule undoes the page's own element styles (button, p, header...) inside the tutorial.
+ */
+.mct :not(svg, svg *) { all: revert; box-sizing: border-box; }
+
+.mct {
+  --mct-bg: #14160f; --mct-panel: #1c1f16; --mct-text: #e6e1cf; --mct-gold: #c6a873;
+  --mct-soft: #b9b49f; --mct-line: #6f6d58; --mct-good: #b7cf8e;
+  box-sizing: border-box; max-width: 70rem; margin: 0 auto; padding: 1rem;
+  background: var(--mct-bg); color: var(--mct-text);
+  font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: normal; word-spacing: normal; text-transform: none; text-align: left; text-shadow: none; white-space: normal;
+}
+.mct [hidden] { display: none !important; }
+.mct h1, .mct h2, .mct h3, .mct p, .mct ul, .mct dl, .mct dd { margin: 0; padding: 0; }
+.mct h1 { font-size: 1rem; font-weight: 600; color: var(--mct-soft); }
+.mct h2 { font-size: 1.375rem; line-height: 1.25; font-weight: 650; }
+.mct h2:focus { outline: none; }
+.mct h2:focus-visible { outline: 2px solid var(--mct-gold); outline-offset: 4px; }
+
+.mct .mct-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; margin-bottom: .75rem; min-height: 2.75rem; }
+.mct .mct-top div { display: flex; flex-wrap: wrap; gap: .5rem; }
+.mct .mct-card { background: var(--mct-panel); border: 1px solid #34382a; border-radius: .5rem; padding: 1rem; }
+.mct .mct-screen > * + * { margin-top: .75rem; }
+.mct .mct-screen > p { max-width: 38rem; }
+.mct .mct-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+.mct button {
+  appearance: none; min-height: 2.75rem; min-width: 2.75rem; margin: 0; padding: .5rem 1rem;
+  font: inherit; font-weight: 600; line-height: 1.2; cursor: pointer;
+  color: var(--mct-text); background: #2a2e21; border: 1px solid var(--mct-line); border-radius: .375rem;
+  touch-action: manipulation;
+}
+.mct button:hover { border-color: var(--mct-gold); }
+.mct button:focus-visible, .mct .mct-map:focus-visible { outline: 3px solid var(--mct-gold); outline-offset: 3px; }
+.mct button[aria-disabled="true"] { color: var(--mct-soft); background: transparent; border-style: dashed; cursor: default; }
+.mct button.mct-primary { color: #14160f; background: var(--mct-gold); border-color: var(--mct-gold); }
+.mct button.mct-primary:hover { background: #d8bd8b; }
+.mct button.mct-quiet { background: transparent; border-color: transparent; font-weight: 500; padding: .5rem .75rem; text-decoration: underline; text-underline-offset: .2em; }
+.mct button.mct-quiet:hover { border-color: var(--mct-gold); }
+.mct button.mct-now { border-color: var(--mct-gold); box-shadow: 0 0 0 1px var(--mct-gold); }   /* the control this step is about */
+.mct button.mct-press { color: #14160f; background: var(--mct-gold); border-style: solid; }        /* pressed by the demonstration */
+
+/* guidance */
+.mct .mct-guide { margin-bottom: .75rem; }
+.mct .mct-guide > p { max-width: 44rem; margin-top: .375rem; }
+.mct .mct-step-count { display: block; font-size: .9375rem; font-weight: 600; color: var(--mct-gold); margin-bottom: .125rem; }
+.mct .mct-guide-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .5rem 1rem; }
+.mct .mct-other { color: var(--mct-soft); font-size: .9375rem; }
+.mct .mct-bar { display: flex; gap: .25rem; margin-bottom: .75rem; }
+.mct .mct-bar i { flex: 1; height: .3125rem; border-radius: .2rem; background: #3a3e2f; }
+.mct .mct-bar i.mct-seen { background: #84724f; }
+.mct .mct-bar i.mct-here { background: var(--mct-gold); }
+
+/* map and controls */
+.mct .mct-stage { display: grid; gap: .75rem; }
+.mct .mct-stage:focus { outline: none; }
+.mct .mct-frame { display: flex; flex-direction: column; min-width: 0; }
+.mct .mct-map {
+  position: relative; flex: none; height: clamp(15rem, 48vh, 27rem); overflow: hidden;
+  border: 1px solid var(--mct-line); border-radius: .5rem; background: #1a1c15;
+  touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.mct .mct-map.mct-now { border-color: var(--mct-gold); }
+.mct .mct-map.mct-placing { cursor: crosshair; }
+.mct .mct-map.mct-dragging { cursor: grabbing; }
+.mct .mct-map svg { display: block; width: 100%; height: 100%; }
+.mct .mct-map text { font: 600 .875rem system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; fill: #f3efdf; stroke: #14160f; stroke-width: 4px; paint-order: stroke; stroke-linejoin: round; text-anchor: middle; }
+.mct .mct-pin { pointer-events: none; }
+.mct .mct-pin.mct-ghost { opacity: .75; }
+.mct .mct-ring { opacity: 0; }
+.mct .mct-tag { position: absolute; top: .5rem; left: .5rem; padding: .125rem .625rem; border-radius: 1rem; font-size: .875rem; font-weight: 600; pointer-events: none; background: #14160f; color: var(--mct-text); border: 1px solid var(--mct-line); }
+.mct .mct-tag.mct-done { left: auto; right: .5rem; color: var(--mct-good); border-color: var(--mct-good); }
+.mct .mct-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.mct .mct-toolbar button { padding: .5rem .75rem; }
+.mct .mct-toolbar .mct-sign { padding: 0; font-size: 1.25rem; }
+.mct .mct-status { min-height: 1.5rem; margin-top: .5rem; font-weight: 600; }
+.mct .mct-readout { color: var(--mct-soft); font-size: .9375rem; }
+.mct .mct-list { min-height: 15rem; }
+.mct .mct-list h3 { font-size: 1.125rem; margin-bottom: .5rem; }
+.mct .mct-list dt { font-weight: 650; margin-top: .625rem; }
+.mct .mct-list dd { color: var(--mct-soft); }
+
+/* controls that exist only in the tutorial */
+.mct .mct-extras { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-self: start; align-content: flex-start; align-items: flex-start; padding: .75rem; border: 1px dashed var(--mct-line); border-radius: .5rem; }
+.mct .mct-extras .mct-extras-title { flex-basis: 100%; font-size: .9375rem; font-weight: 600; color: var(--mct-soft); }
+.mct .mct-pad { display: grid; grid-template-columns: repeat(3, 2.75rem); gap: .25rem; }
+.mct .mct-pad button { padding: 0; font-size: 1.25rem; }
+.mct .mct-pad [data-pan="up"] { grid-area: 1 / 2; }
+.mct .mct-pad [data-pan="left"] { grid-area: 2 / 1; }
+.mct .mct-pad [data-pan="right"] { grid-area: 2 / 3; }
+.mct .mct-pad [data-pan="down"] { grid-area: 3 / 2; }
+.mct .mct-stack { display: grid; gap: .5rem; justify-items: start; }
+
+.mct .mct-nav { display: flex; justify-content: space-between; gap: .5rem; margin-top: 1rem; }
+.mct .mct-nav .mct-primary { min-width: 7rem; margin-left: auto; }
+
+/* summary */
+.mct .mct-summary { list-style: none; border-top: 1px solid #34382a; }
+.mct .mct-summary li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .125rem 1rem; padding: .5rem 0; border-bottom: 1px solid #34382a; }
+.mct .mct-summary b { font-weight: 650; margin-right: .5rem; }
+.mct .mct-summary small { display: block; font-size: .9375rem; color: var(--mct-soft); }
+.mct .mct-mark { display: inline-block; font-size: .9375rem; color: var(--mct-soft); }
+.mct .mct-mark.mct-tried { color: var(--mct-good); font-weight: 600; }
+
+/* Full Window: covers the page without changing the page's own styles */
+.mct .mct-stage.mct-full { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; padding: .75rem; background: var(--mct-bg); overflow: auto; overscroll-behavior: contain; }
+.mct .mct-full .mct-frame { flex: 1 0 auto; }
+.mct .mct-full .mct-extras { align-self: stretch; }
+.mct .mct-full .mct-map { flex: 1 0 auto; height: auto; min-height: max(15rem, 55vh); }
+
+@media (min-width: 44rem) {
+  .mct { padding: 1rem 1.5rem; }
+  .mct .mct-stage { grid-template-columns: minmax(0, 1fr) 14.5rem; gap: 1.25rem; }
+  .mct .mct-stage.mct-full { flex-direction: row; }
+  .mct .mct-full .mct-frame { flex: 1 1 0; }
+  .mct .mct-full .mct-extras { width: 14.5rem; align-self: flex-start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mct .mct-drop { animation: mct-drop .22s ease-out; }
+  .mct .mct-drop + .mct-ring { animation: mct-ring .5s ease-out; }
+}
+@keyframes mct-drop { from { transform: translateY(-14px); } }
+@keyframes mct-ring { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.3); } }
+@media (forced-colors: active) {
+  .mct button.mct-primary, .mct button.mct-now { border-width: 3px; }
+  .mct .mct-bar i.mct-here { background: Highlight; }
+}
+</style>
+</head>
+<body>
+<main id="map-tutorial"></main>
+<noscript><p style="color:#e6e1cf;padding:1rem">This tutorial needs JavaScript.</p></noscript>
+<script>
+/*
+ * Map Controls Tutorial 1.1: optional, ungraded practice with map controls.
+ *   const tutorial = MapTutorial.create(element, { onComplete(state) {}, onClose(state) {} });
+ * Needs map-tutorial.css. All state is held in memory. Nothing is stored or sent.
+ */
+(function () {
+  'use strict';
+
+  var WORLD = { w: 1200, h: 900 };                       // park units
+  var CENTER_LIMITS = { x: [250, 950], y: [190, 710] };  // the view center stays inside these
+  var HOME = { x: 600, y: 450, zoom: 1 };
+  var SAMPLE = { x: 560, y: 400 };                       // marker supplied when a step needs one
+  var FIT_ZOOM = 2 / 3;                                  // the whole park fits at this zoom in any frame
+  var MIN_ZOOM = FIT_ZOOM, MAX_ZOOM = 3, ZOOM_FACTOR = 1.25;
+  var DRAG_THRESHOLD = 4;                                // moving further than this many CSS pixels is a drag
+  var DIRECTIONS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+  var PLACES = [
+    { name: 'visitor center', x: 340, y: 235 },
+    { name: 'pond', x: 800, y: 330 },
+    { name: 'picnic area', x: 380, y: 670 }
+  ];
+
+  // One step for each interaction in the summary, in the same order.
+  var STEPS = [
+    { key: 'pan', title: 'Move the map', recall: 'Drag anywhere on the map, or press the arrow keys.',
+      text: 'Dragging shows a different part of the map.',
+      attempt: 'Drag the map in any direction.',
+      other: 'Keyboard: move focus to the map, then press the arrow keys.', done: 'Map moved' },
+    { key: 'zoom', title: 'Zoom in and out', recall: 'Select + or \u2212.',
+      text: 'Zoom in to see detail. Zoom out to see more of the map.',
+      attempt: 'Select +, then \u2212.',
+      other: 'Mouse: turn the wheel over the map. Keyboard: press + or \u2212 on the map.', done: 'Zoomed in and out' },
+    { key: 'place', title: 'Place a marker', recall: 'Click or tap a spot.',
+      text: 'A marker shows the spot you chose.',
+      attempt: 'Click or tap any spot in the park.',
+      other: 'Dragging moves the map. It does not place a marker.', done: 'Marker placed' },
+    { key: 'reposition', title: 'Reposition the marker', recall: 'Click or tap a different spot.',
+      text: 'There is only one marker. Choosing a new spot moves it there.',
+      attempt: 'Click or tap a different spot.',
+      other: 'Dragging always moves the map, even when you start on the marker.', done: 'Marker repositioned' },
+    { key: 'reset', title: 'Reset the view', recall: 'Select Fit Map or Fill.',
+      text: 'Fit Map shows the whole park. Fill covers the frame. Your marker stays in place.',
+      attempt: 'Select Fit Map or Fill.',
+      other: 'Full Window makes the map larger. Exit Full Window or the Escape key brings it back.', done: 'View reset' },
+    { key: 'clear', title: 'Clear the marker', recall: 'Select Clear Marker.',
+      text: 'Clear Marker removes the marker. The view stays the same.',
+      attempt: 'Select Clear Marker.', other: '', done: 'Marker cleared' }
+  ];
+
+  var TEMPLATE = [
+    '<header class="mct-top"><h1>Map controls tutorial</h1>',
+    '  <div data-el="topActions"><button type="button" class="mct-quiet" data-act="replay">Replay</button>',
+    '  <button type="button" class="mct-quiet" data-act="skip" data-el="skipTop">Skip Tutorial</button></div></header>',
+
+    '<section class="mct-card mct-screen" data-el="intro">',
+    '  <h2 tabindex="-1">Practice using the map</h2>',
+    '  <p>Six short steps on a made-up park map. Watch each control, then try it.</p>',
+    '  <p>This is optional. There is no score and no time limit. You can move on, go back or skip whenever you like.</p>',
+    '  <div class="mct-row"><button type="button" class="mct-primary" data-act="start">Start Tutorial</button>',
+    '  <button type="button" data-act="skip">Skip Tutorial</button></div></section>',
+
+    '<section class="mct-card mct-screen" data-el="end">',
+    '  <h2 tabindex="-1" data-el="endTitle"></h2><p data-el="endText"></p>',
+    '  <ul class="mct-summary" data-el="summary">' + STEPS.map(function (s, i) {
+      return '<li><div><b>' + s.title + '</b><span class="mct-mark" data-mark="' + s.key + '"></span><small>' + s.recall + '</small></div>' +
+        '<button type="button" data-revisit="' + (i + 1) + '" aria-label="Revisit: ' + s.title + '">Revisit</button></li>';
+    }).join('') + '</ul>',
+    '  <div class="mct-row"><button type="button" class="mct-primary" data-act="close" data-el="close">Close</button>',
+    '  <button type="button" data-act="replay">Replay Tutorial</button></div></section>',
+
+    '<div data-el="steps">',
+    '  <section class="mct-card mct-guide" data-el="guide"><div class="mct-bar" aria-hidden="true" data-el="bar">' + STEPS.map(function () { return '<i></i>'; }).join('') + '</div>',
+    '    <div class="mct-guide-top"><h2 tabindex="-1" data-el="stepHeading">',
+    '    <span class="mct-step-count" data-el="stepCount"></span> <span data-el="stepTitle"></span></h2>',
+    '    <button type="button" data-act="demo" data-el="demoButton">Show Me</button></div>',
+    '    <p data-el="stepText"></p><p data-el="stepTry"></p><p class="mct-other" data-el="stepOther"></p></section>',
+    '  <div class="mct-stage" data-el="stage"><div class="mct-frame">',
+    '    <div class="mct-map" data-el="map" tabindex="0" role="application" aria-label="Park map">',
+    '      <svg aria-hidden="true" focusable="false"><g data-el="world">',
+    '        <rect width="1200" height="900" fill="#34402a" stroke="#8a8a6c" stroke-width="6"/>',
+    '        <path d="M600 900 C600 800 560 760 470 740 C300 700 200 620 210 480 C220 330 420 380 520 300 C640 200 640 110 810 110 C1000 110 1070 230 1040 370 C1010 520 820 520 740 600 C680 660 640 740 600 800" fill="none" stroke="#14160f" stroke-width="30" stroke-linecap="round"/>',
+    '        <path d="M600 900 C600 800 560 760 470 740 C300 700 200 620 210 480 C220 330 420 380 520 300 C640 200 640 110 810 110 C1000 110 1070 230 1040 370 C1010 520 820 520 740 600 C680 660 640 740 600 800" fill="none" stroke="#c9b68f" stroke-width="20" stroke-linecap="round"/>',
+    '        <path d="M690 330 C680 240 770 200 850 225 C940 250 960 340 915 400 C860 465 700 440 690 330Z" fill="#3f6b7c" stroke="#8fb4c0" stroke-width="5"/>',
+    '        <path d="M745 300q20-14 40 0t40 0M790 370q20-14 40 0t40 0" fill="none" stroke="#8fb4c0" stroke-width="5" stroke-linecap="round"/>',
+    '        <g fill="#8b6b4d" stroke="#e6d2b0" stroke-width="5" stroke-linejoin="round"><rect x="270" y="190" width="140" height="90"/><path d="M255 195 L340 130 L425 195Z"/></g>',
+    '        <rect x="322" y="230" width="36" height="50" fill="#e6d2b0"/>',
+    '        <rect x="270" y="590" width="220" height="110" rx="24" fill="#4f5d35" stroke="#a3ad7c" stroke-width="5" stroke-dasharray="16 10"/>',
+    '        <g stroke="#e6d2b0" stroke-width="9" stroke-linecap="round"><path d="M305 640h60M312 622h46M312 658h46M395 640h60M402 622h46M402 658h46"/></g>',
+    '        <g fill="#50663c" stroke="#25301d" stroke-width="4"><circle cx="110" cy="130" r="38"/><circle cx="150" cy="180" r="28"/><circle cx="1090" cy="640" r="42"/><circle cx="1040" cy="710" r="30"/><circle cx="930" cy="790" r="36"/><circle cx="120" cy="790" r="40"/><circle cx="560" cy="90" r="30"/></g>',
+    '        <g data-label="340 318"><text>Visitor center</text></g><g data-label="810 480"><text>Pond</text></g>',
+    '        <g data-label="380 740"><text>Picnic area</text></g><g data-label="775 690"><text>Walking path</text></g>',
+    '        <g data-el="pin" class="mct-pin"><g data-el="pinShape">',
+    '          <path d="M0 0 C-5 -11 -15 -17 -15 -28 A15 15 0 0 1 15 -28 C15 -17 5 -11 0 0Z" fill="#f3efdf" stroke="#14160f" stroke-width="2.5"/>',
+    '          <circle cx="0" cy="-28" r="6" fill="#8a5a1c"/></g>',
+    '          <circle class="mct-ring" r="26" fill="none" stroke="#f3efdf" stroke-width="3"/></g>',
+    '      </g><g data-el="cross" stroke-linecap="round"><path d="M-11 0H11M0 -11V11" stroke="#14160f" stroke-width="5"/><path d="M-11 0H11M0 -11V11" stroke="#f3efdf" stroke-width="2"/></g>',
+    '      <g data-el="hand"><circle r="17" fill="#c6a873" fill-opacity=".25" stroke="#14160f" stroke-width="5"/><circle r="17" fill="none" stroke="#c6a873" stroke-width="2.5"/><circle data-el="handDot" r="6" fill="#c6a873" stroke="#14160f" stroke-width="1.5"/></g></svg>',
+    '      <span class="mct-tag" aria-hidden="true" data-el="demoTag">Demonstration</span>',
+    '      <span class="mct-tag mct-done" aria-hidden="true" data-el="doneTag"></span>',
+    '    </div>',
+    '    <section class="mct-card mct-list" data-el="list"><h3>Park features</h3><dl>',
+    '      <dt>Visitor center</dt><dd>Upper left of the map, beside the walking path.</dd>',
+    '      <dt>Pond</dt><dd>Upper right of the map. The walking path goes around it.</dd>',
+    '      <dt>Picnic area</dt><dd>Lower left of the map, with two tables.</dd>',
+    '      <dt>Walking path</dt><dd>A loop that joins all three areas. It starts at the bottom edge.</dd>',
+    '      <dt>Your marker</dt><dd data-el="listMarker"></dd></dl></section>',
+    '    <div class="mct-toolbar" role="group" aria-label="Map controls" data-el="toolbar">',
+    '      <button type="button" class="mct-sign" data-act="zoomOut" data-el="zoomOut" data-from="2" data-map-only aria-label="Zoom Out">\u2212</button>',
+    '      <button type="button" class="mct-sign" data-act="zoomIn" data-el="zoomIn" data-from="2" data-map-only aria-label="Zoom In">+</button>',
+    '      <button type="button" data-act="fit" data-el="fit" data-from="5" data-map-only>Fit Map</button>',
+    '      <button type="button" data-act="fill" data-el="fill" data-from="5" data-map-only>Fill</button>',
+    '      <button type="button" data-act="full" data-el="full" data-from="5" data-map-only>Full Window</button>',
+    '      <button type="button" data-act="clear" data-el="clear" data-from="6">Clear Marker</button></div>',
+    '    <p class="mct-status" role="status" data-el="status"></p>',
+    '    <p class="mct-readout" data-el="readout"></p></div>',
+    '  <div class="mct-extras" role="group" data-el="extras"><p class="mct-extras-title" data-el="extrasTitle">Extra help, only in this tutorial</p>',
+    '    <div class="mct-pad" role="group" aria-label="Move the view" data-from="1" data-map-only>',
+    '      <button type="button" data-pan="up" aria-label="Move View Up">\u2191</button><button type="button" data-pan="left" aria-label="Move View Left">\u2190</button>',
+    '      <button type="button" data-pan="right" aria-label="Move View Right">\u2192</button><button type="button" data-pan="down" aria-label="Move View Down">\u2193</button></div>',
+    '    <div class="mct-stack">',
+    '      <button type="button" data-act="center" data-el="centerButton" data-from="3" data-map-only></button>',
+    '      <button type="button" data-act="toggle" data-el="toggle" data-from="5"></button>',
+    '      <p class="mct-other" data-el="pinchNote" data-from="2" data-to="2" data-map-only>Pinching with two fingers also zooms here.</p>',
+    '      <p class="mct-other" data-from="3" data-to="4" data-map-only>The small cross marks the center. Enter on the map does the same.</p></div></div>',
+    '  </div>',
+    '  <nav class="mct-nav" aria-label="Tutorial steps" data-el="nav"><button type="button" data-act="back" data-el="back">Back</button>',
+    '  <button type="button" class="mct-primary" data-act="next" data-el="next">Next</button></nav></div>'
+  ].join('\n');
+
+  var instances = new WeakMap();
+  var counter = 0;
+
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function copy(o) { return o ? Object.assign({}, o) : null; }
+  function mix(a, b, t) { return a + (b - a) * t; }
+  function reducedMotion() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  function create(root, options) {
+    if (!root) throw new Error('MapTutorial.create needs an element.');
+    if (instances.has(root)) return instances.get(root); // never build the controls twice
+
+    options = options || {};
+    var uid = 'mct-' + (++counter);
+    var listeners = new AbortController();
+    var el = {};
+    var status = 'intro';          // intro | active | skipped | completed
+    var phase = null;              // guided | practice | revisit, while active
+    var step = 0;                  // 1 to 6 while active
+    var endedAs = null;            // how this run ended, so each run reports its end once
+    var mode = 'map';              // map | list
+    var layout = 'manual';         // fit | fill | manual
+    var full = false;              // Full Window is on
+    var view = copy(HOME);         // where the view is going
+    var shown = copy(HOME);        // what is drawn now, differs during a glide or a demonstration
+    var marker = null;             // { x, y } in park units
+    var sample = false;            // the marker was supplied, not placed by the person
+    var tried = {};                // actions tried in the current step
+    var attempted = {};            // interactions tried in this run
+    var size = { w: 0, h: 0, scale: 1 };
+    var demo = null;               // { frame, pin, hand } while a demonstration plays
+    var glide = 0, wheelTimer = 0;
+    var opener = null;             // where focus returns on closing
+    var gone = false;
+
+    rememberOpener();
+    root.classList.add('mct');
+    root.innerHTML = TEMPLATE;
+    root.querySelectorAll('[data-el]').forEach(function (n) { el[n.dataset.el] = n; });
+    var svg = el.map.querySelector('svg');
+    var labels = Array.from(root.querySelectorAll('[data-label]'));
+    el.readout.id = uid + '-readout';
+    el.map.setAttribute('aria-describedby', el.readout.id);
+    el.extrasTitle.id = uid + '-extras';
+    el.extras.setAttribute('aria-labelledby', el.extrasTitle.id);
+    el.close.hidden = typeof options.onClose !== 'function';
+
+    function on(target, type, fn, extra) {
+      target.addEventListener(type, fn, Object.assign({ signal: listeners.signal }, extra));
+    }
+    function rememberOpener() {
+      var a = document.activeElement;
+      if (a && a !== document.body && !root.contains(a)) opener = a;
+    }
+    function getState() {
+      var done = {};
+      STEPS.forEach(function (s) { done[s.key] = !!attempted[s.key]; });
+      return { status: status, step: status === 'active' ? step : null, totalSteps: STEPS.length,
+        mode: mode, view: copy(view), marker: copy(marker),
+        phase: status === 'active' ? phase : null, attempted: done };
+    }
+    function notify(name) {
+      if (typeof options[name] !== 'function') return;
+      try { options[name](getState()); } catch (e) { console.error('MapTutorial ' + name + ':', e); }
+    }
+    function placing() { return status === 'active' && step >= 3; } // clicks place or reposition the marker
+
+    /* ---------- drawing ---------- */
+    function draw() {
+      var k = size.scale * shown.zoom, inv = 'scale(' + (1 / k) + ')';
+      var pin = demo && demo.pin !== undefined ? demo.pin : marker;
+      el.world.setAttribute('transform', 'translate(' + (size.w / 2 - shown.x * k) + ' ' + (size.h / 2 - shown.y * k) + ') scale(' + k + ')');
+      labels.forEach(function (n) { n.setAttribute('transform', 'translate(' + n.dataset.label + ') ' + inv); });
+      el.pin.toggleAttribute('hidden', !pin);
+      el.pin.classList.toggle('mct-ghost', !!(demo && demo.pin !== undefined));
+      if (pin) el.pin.setAttribute('transform', 'translate(' + pin.x + ' ' + pin.y + ') ' + inv);
+      el.cross.setAttribute('transform', 'translate(' + size.w / 2 + ' ' + size.h / 2 + ')');
+      el.hand.toggleAttribute('hidden', !(demo && demo.hand));
+      if (demo && demo.hand) {
+        el.hand.setAttribute('transform', 'translate(' + demo.hand.x + ' ' + demo.hand.y + ')');
+        el.handDot.setAttribute('r', demo.hand.down ? 12 : 5);
+      }
+    }
+    function measure() {
+      var w = el.map.clientWidth, h = el.map.clientHeight;
+      if (!w || !h) return; // hidden: keep the last size
+      if (w === size.w && h === size.h) return;
+      stopDemo();
+      size = { w: w, h: h, scale: Math.min(w / 800, h / 600) };
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      if (layout === 'fill') { view = layoutView('fill'); shown = copy(view); }
+      draw(); refresh();
+    }
+    function toPark(clientX, clientY) {
+      var r = svg.getBoundingClientRect(), k = size.scale * shown.zoom;
+      return { x: shown.x + (clientX - r.left - size.w / 2) / k, y: shown.y + (clientY - r.top - size.h / 2) / k };
+    }
+    function toScreen(p, v) {
+      var k = size.scale * v.zoom;
+      return { x: size.w / 2 + (p.x - v.x) * k, y: size.h / 2 + (p.y - v.y) * k };
+    }
+    function nearest(p) {
+      return PLACES.slice().sort(function (a, b) {
+        return Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y);
+      })[0].name;
+    }
+    function inView(p) {
+      var s = toScreen(p, view);
+      return s.x >= 0 && s.y >= 0 && s.x <= size.w && s.y <= size.h;
+    }
+    function refresh() {
+      el.cross.toggleAttribute('hidden', !placing());
+      el.map.classList.toggle('mct-placing', placing());
+      var where = marker ? 'closest to the ' + nearest(marker) : '';
+      el.listMarker.textContent = marker ? 'Placed, ' + where + '.' : 'Not placed.';
+      el.readout.textContent = mode === 'list' ? 'Zoom and map position are kept while you read the list.' :
+        'Zoom ' + Math.round(view.zoom * 100) + '%. View center: closest to the ' + nearest(view) + '. Marker: ' +
+        (marker ? where + (inView(marker) ? '' : ', outside the current view') : 'none') + '.';
+      el.centerButton.textContent = marker ? 'Move Marker to Center' : 'Place Marker at Center';
+      el.toggle.textContent = mode === 'map' ? 'Show List' : 'Show Map';
+      el.full.textContent = full ? 'Exit Full Window' : 'Full Window';
+      el.zoomIn.setAttribute('aria-disabled', view.zoom >= MAX_ZOOM);
+      el.zoomOut.setAttribute('aria-disabled', view.zoom <= MIN_ZOOM);
+      el.clear.setAttribute('aria-disabled', !marker);
+    }
+    function say(text) {
+      // A trailing space that alternates makes a repeated message count as new.
+      el.status.textContent = text && el.status.textContent === text ? text + '\u00a0' : text;
+    }
+
+    /* ---------- view ---------- */
+    function setView(next, animate) {
+      stopDemo();
+      view = {
+        x: clamp(next.x, CENTER_LIMITS.x[0], CENTER_LIMITS.x[1]),
+        y: clamp(next.y, CENTER_LIMITS.y[0], CENTER_LIMITS.y[1]),
+        zoom: clamp(next.zoom, MIN_ZOOM, MAX_ZOOM)
+      };
+      cancelAnimationFrame(glide);
+      if (!animate || reducedMotion()) { shown = copy(view); draw(); }
+      else {
+        var from = copy(shown), t0 = performance.now();
+        glide = requestAnimationFrame(function frame(now) {
+          var t = clamp((now - t0) / 180, 0, 1), e = 1 - Math.pow(1 - t, 3);
+          ['x', 'y', 'zoom'].forEach(function (p) { shown[p] = mix(from[p], view[p], e); });
+          draw();
+          if (t < 1) glide = requestAnimationFrame(frame);
+        });
+      }
+      refresh();
+    }
+    function pan(name) {
+      var d = DIRECTIONS[name], before = view, distance = 150 / view.zoom;
+      layout = 'manual';
+      setView({ x: view.x + d[0] * distance, y: view.y + d[1] * distance, zoom: view.zoom }, true);
+      if (view.x === before.x && view.y === before.y) return say('The view cannot move further ' + name + '.');
+      progress('pan', 'View moved ' + name + '.');
+    }
+    function zoomTo(z, at) {
+      // Keep the park point under the pointer still when one is given.
+      z = clamp(z, MIN_ZOOM, MAX_ZOOM);
+      layout = 'manual';
+      var c = at ? { x: at.x - (at.x - view.x) * view.zoom / z, y: at.y - (at.y - view.y) * view.zoom / z } : view;
+      setView({ x: c.x, y: c.y, zoom: z }, !at);
+    }
+    function zoomStep(direction) {
+      if (direction > 0 ? view.zoom >= MAX_ZOOM : view.zoom <= MIN_ZOOM) {
+        return say(direction > 0 ? 'This is the closest zoom.' : 'This is the widest zoom.');
+      }
+      zoomTo(view.zoom * (direction > 0 ? ZOOM_FACTOR : 1 / ZOOM_FACTOR));
+      zoomed(direction);
+    }
+    function zoomed(direction) {
+      progress(direction > 0 ? 'in' : 'out', 'Zoom ' + Math.round(view.zoom * 100) + '%.');
+    }
+    function layoutView(kind) {
+      var fill = Math.max(size.w / WORLD.w, size.h / WORLD.h) / size.scale;
+      return { x: WORLD.w / 2, y: WORLD.h / 2, zoom: kind === 'fill' ? clamp(fill, MIN_ZOOM, MAX_ZOOM) : FIT_ZOOM };
+    }
+    function setLayout(kind) {
+      setView(layoutView(kind), true);
+      layout = kind;
+      progress('reset', (kind === 'fit' ? 'The whole park is shown.' : 'The park covers the frame.') + (marker ? ' Your marker has not changed.' : ''));
+    }
+    function setFull(next) {
+      if (full === next) return;
+      full = next;
+      el.stage.classList.toggle('mct-full', full);
+      // What Full Window covers should not take focus.
+      [el.guide, el.nav, el.topActions].forEach(function (n) { n.toggleAttribute('inert', full); });
+      if (full) el.stage.setAttribute('tabindex', '-1'); else el.stage.removeAttribute('tabindex');
+      measure(); refresh();
+    }
+
+    /* ---------- marker ---------- */
+    function putMarker(p) {
+      if (p.x < 0 || p.y < 0 || p.x > WORLD.w || p.y > WORLD.h) return say('Choose a spot inside the park.');
+      var had = !!marker;
+      stopDemo();
+      marker = { x: p.x, y: p.y }; sample = false;
+      el.pinShape.classList.remove('mct-drop');
+      void root.offsetWidth; // restarts the drop animation
+      el.pinShape.classList.add('mct-drop');
+      draw(); refresh();
+      progress(had ? 'reposition' : 'place', (had ? 'Marker repositioned' : 'Marker placed') + ', closest to the ' + nearest(marker) + '.');
+    }
+    function centerMarker() {
+      if (marker && Math.hypot(marker.x - view.x, marker.y - view.y) < 0.5) return say('The marker is already at the center. Move the map first.');
+      putMarker({ x: view.x, y: view.y });
+    }
+
+    /* ---------- guidance: suggests what is next, never blocks ---------- */
+    function isDone() {
+      return !!{ 1: tried.pan, 2: tried.in && tried.out, 3: tried.place || tried.reposition, 4: tried.reposition, 5: tried.reset, 6: tried.clear }[step];
+    }
+    function progress(action, message) {
+      var before = isDone();
+      tried[action] = true;
+      attempted[action === 'in' || action === 'out' ? 'zoom' : action] = true;
+      if (phase === 'practice') return say(message);
+      var cue = '';
+      if (isDone() && !before) {
+        el.doneTag.textContent = '\u2713 ' + STEPS[step - 1].done;
+        el.doneTag.hidden = false;
+        cue = ' Step done. Select ' + el.next.textContent + ' when you are ready.';
+      } else if (!isDone() && step === 2 && action === 'in') cue = ' Now try \u2212.';
+      else if (!isDone() && step === 2 && action === 'out') cue = ' Now try +.';
+      say(message + cue);
+    }
+
+    /* ---------- demonstrations: drawn over the map, never change the person's view or marker ---------- */
+    function demoFrames() {
+      // Each frame: [milliseconds to reach it, what is shown]. Anything left out carries over.
+      var w = size.w, h = size.h, v = copy(view), k = size.scale * v.zoom;
+      var side = v.x > WORLD.w / 2 ? 1 : -1; // demonstrate toward the side with more park
+      var dx = side * w * 0.28, a = { x: w / 2 - dx / 2, y: h * 0.55 }, b = { x: w / 2 + dx / 2, y: h * 0.45 };
+      var rest = [350, { hand: null, view: v, press: null }];
+      if (step === 1) {
+        var moved = { x: v.x - dx / k, y: v.y + h * 0.1 / k, zoom: v.zoom };
+        return [[0, { hand: { x: a.x, y: a.y } }], [350, {}], [150, { hand: { x: a.x, y: a.y, down: true } }],
+          [900, { hand: { x: b.x, y: b.y, down: true }, view: moved }], [150, { hand: b }], [600, {}], rest];
+      }
+      if (step === 2) {
+        return [[250, { press: 'zoomIn' }], [450, { view: { x: v.x, y: v.y, zoom: v.zoom * 1.4 } }], [450, { press: null }],
+          [250, { press: 'zoomOut' }], [450, { view: v }], [350, { press: null }]];
+      }
+      if (step === 3 || step === 4) {
+        var first = step === 4 ? marker : null, spot = { x: w * 0.62, y: h * 0.6 };
+        if (first && Math.hypot(toScreen(first, v).x - spot.x, toScreen(first, v).y - spot.y) < 90) spot = { x: w * 0.3, y: h * 0.6 };
+        var park = { x: v.x + (spot.x - w / 2) / k, y: v.y + (spot.y - h / 2) / k };
+        return [[0, { hand: { x: w / 2, y: h * 0.8 }, pin: first }], [600, { hand: spot }], [150, { hand: { x: spot.x, y: spot.y, down: true } }],
+          [120, { hand: spot, pin: park }], [900, {}], [0, { hand: null, pin: marker }]];
+      }
+      if (step === 5) return [[300, { press: 'fit' }], [500, { view: layoutView('fit') }], [900, { press: null }], rest];
+      return [[500, { press: 'clear', pin: marker }], [250, { pin: null }], [900, { press: null }], [0, { pin: marker }]];
+    }
+    function playDemo() {
+      stopDemo();
+      cancelAnimationFrame(glide); shown = copy(view);
+      if (mode === 'list') setMode('map');
+      if (!size.w) return;
+      var still = reducedMotion(), frames = demoFrames(), i = 0, t0 = performance.now(), from = null;
+      demo = { frame: 0, pin: undefined, hand: null };
+      el.demoTag.hidden = false;
+      function press(name) {
+        root.querySelectorAll('.mct-press').forEach(function (n) { n.classList.remove('mct-press'); });
+        if (name) el[name].classList.add('mct-press');
+      }
+      function tick(now) {
+        while (demo) {
+          var target = frames[i][1];
+          // With reduced motion each picture changes at once and is held longer.
+          var time = still ? Math.max(700, frames[i][0]) : frames[i][0];
+          if (!from) {
+            from = { view: copy(shown), hand: copy(demo.hand) };
+            if ('press' in target) press(target.press);
+            if ('pin' in target) demo.pin = target.pin;
+            if ('hand' in target && (!target.hand || !from.hand)) demo.hand = copy(target.hand);
+          }
+          var t = time ? clamp((now - t0) / time, 0, 1) : 1, e = still ? 1 : t * t * (3 - 2 * t);
+          if (target.view) ['x', 'y', 'zoom'].forEach(function (p) { shown[p] = mix(from.view[p], target.view[p], e); });
+          if (target.hand && from.hand) demo.hand = { x: mix(from.hand.x, target.hand.x, e), y: mix(from.hand.y, target.hand.y, e), down: target.hand.down };
+          draw();
+          if (t < 1) { demo.frame = requestAnimationFrame(tick); return; }
+          i++; t0 += time; from = null;
+          if (i === frames.length) stopDemo();
+        }
+      }
+      demo.frame = requestAnimationFrame(tick);
+    }
+    function stopDemo() {
+      if (!demo) return;
+      cancelAnimationFrame(demo.frame);
+      demo = null;
+      shown = copy(view);
+      el.demoTag.hidden = true;
+      root.querySelectorAll('.mct-press').forEach(function (n) { n.classList.remove('mct-press'); });
+      draw();
+    }
+
+    /* ---------- screens ---------- */
+    function setMode(next) {
+      mode = next;
+      if (mode === 'list') stopDemo();
+      el.map.hidden = mode !== 'map';
+      el.list.hidden = mode !== 'list';
+      el.stage.querySelectorAll('[data-from]').forEach(function (n) {
+        var to = +(n.dataset.to || STEPS.length);
+        n.hidden = step < +n.dataset.from || step > to || (phase === 'practice' && !!n.dataset.to) || (mode === 'list' && 'mapOnly' in n.dataset);
+      });
+      el.toolbar.hidden = !el.toolbar.querySelector('button:not([hidden])');
+      refresh();
+      if (mode === 'map') measure();
+    }
+    function showScreen(focusTarget) {
+      el.intro.hidden = status !== 'intro';
+      el.steps.hidden = status !== 'active';
+      el.topActions.hidden = status !== 'active';
+      el.end.hidden = status !== 'skipped' && status !== 'completed';
+      if (focusTarget) focusTarget.focus();
+    }
+    function settle() { // leave nothing running from the last screen
+      cancelGesture(); clearTimeout(wheelTimer); wheelTimer = 0; stopDemo(); setFull(false);
+      cancelAnimationFrame(glide); shown = copy(view);
+    }
+    function highlight(names) {
+      root.querySelectorAll('.mct-now').forEach(function (n) { n.classList.remove('mct-now'); });
+      names.forEach(function (n) { el[n].classList.add('mct-now'); });
+    }
+    function open(n, nextPhase) {
+      settle();
+      step = n; phase = nextPhase; tried = {}; status = 'active';
+      var practice = phase === 'practice', s = STEPS[n - 1];
+      if (!practice) {
+        if (n === 3 && sample) { marker = null; sample = false; }
+        if ((n === 4 || n === 6) && !marker) { marker = copy(SAMPLE); sample = true; }
+        if ((n === 4 || n === 6) && !inView(marker)) { layout = 'manual'; view = Object.assign(copy(HOME), { x: marker.x, y: marker.y }); setView(view, false); }
+      }
+      el.stepCount.textContent = practice ? 'Last part' : 'Step ' + n + ' of ' + STEPS.length;
+      el.stepTitle.textContent = practice ? 'Practice on your own' : s.title;
+      el.stepText.textContent = practice ? 'All the controls are on. Use any of them, in any order.' : s.text;
+      el.stepTry.textContent = '';
+      var lead = document.createElement('b');
+      lead.textContent = practice ? 'One idea: ' : 'Try it: ';
+      el.stepTry.append(lead, practice ? 'place a marker, look closely at it, then show the whole park.' : s.attempt);
+      el.stepOther.textContent = practice ? 'Select Finish whenever you like.' : s.other;
+      el.stepOther.hidden = !el.stepOther.textContent;
+      el.demoButton.hidden = practice;
+      el.doneTag.hidden = true;
+      Array.from(el.bar.children).forEach(function (n2, i) {
+        n2.className = practice || i < n - 1 ? 'mct-seen' : i === n - 1 ? 'mct-here' : '';
+      });
+      el.back.hidden = phase === 'revisit' || (n === 1 && !practice);
+      el.skipTop.hidden = phase === 'revisit';
+      el.next.textContent = phase === 'revisit' ? 'Back to Summary' : practice ? 'Finish' : 'Next';
+      highlight(practice ? [] : [['map'], ['zoomIn', 'zoomOut'], ['map'], ['map'], ['fit', 'fill'], ['clear']][n - 1]);
+      say(sample && !practice ? 'A sample marker is on the map for this step.' : n === 3 && marker && !practice ? 'Your marker is already placed. A new spot moves it.' : '');
+      showScreen();
+      setMode('map');
+      draw();
+      el.stepHeading.focus();
+      if (!practice) notify('onStepChange');
+      if (!practice && !gone && !reducedMotion()) playDemo();
+    }
+    function begin(callback) {
+      settle();
+      status = 'active'; step = 1; phase = 'guided'; endedAs = null;
+      marker = null; sample = false; attempted = {}; layout = 'manual';
+      view = copy(HOME); shown = copy(HOME);
+      notify(callback);
+      if (!gone) open(1, 'guided');
+    }
+    function start() { // a second start changes nothing
+      if (gone || status === 'active') return;
+      rememberOpener(); begin('onStart');
+    }
+    function replay() {
+      if (gone) return;
+      rememberOpener(); begin('onReplay');
+    }
+    function finish(how) {
+      if (gone || (status !== 'active' && status !== 'intro')) return;
+      if (phase === 'revisit' && endedAs) how = endedAs;
+      settle();
+      status = how; phase = null;
+      if (sample) { marker = null; sample = false; }
+      var anything = STEPS.some(function (s) { return attempted[s.key]; });
+      var marks = options.showSummary !== false && (how === 'completed' || anything);
+      el.endTitle.textContent = how === 'completed' ? 'Tutorial finished' : 'Tutorial skipped';
+      el.endText.textContent = marks ? 'Here is what you tried. Trying everything is optional. Select Revisit to open any step.' :
+        'Here is a reminder of the controls.';
+      STEPS.forEach(function (s) {
+        var m = el.summary.querySelector('[data-mark="' + s.key + '"]');
+        m.hidden = !marks;
+        m.textContent = attempted[s.key] ? '\u2713 Tried' : '\u25cb Not tried';
+        m.classList.toggle('mct-tried', !!attempted[s.key]);
+      });
+      el.summary.querySelectorAll('[data-revisit]').forEach(function (b) { b.hidden = options.showSummary === false; });
+      showScreen(el.endTitle);
+      if (!endedAs) { endedAs = how; notify(how === 'completed' ? 'onComplete' : 'onSkip'); }
+    }
+    function revisit(n) {
+      open(n, 'revisit');
+    }
+    function backToSummary(n) {
+      finish(endedAs);
+      el.summary.querySelector('[data-revisit="' + n + '"]').focus();
+    }
+
+    /* ---------- pointer: any one-pointer drag pans, wherever it starts ---------- */
+    var pointers = new Map(), gesture = null;
+    function cancelGesture() {
+      pointers.clear(); gesture = null;
+      el.map.classList.remove('mct-dragging');
+    }
+    function pinchInfo() {
+      var p = Array.from(pointers.values());
+      return { d: Math.max(1, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)), x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 };
+    }
+    on(el.map, 'pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (pointers.size >= 2) return;
+      el.map.focus({ preventScroll: true });
+      try { el.map.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        setView(view, false); // finish any glide or demonstration first
+        gesture = { kind: 'press', startX: e.clientX, startY: e.clientY, view: copy(view) };
+      } else {
+        var i = pinchInfo();
+        gesture = { kind: 'pinch', d: i.d, zoom: view.zoom, anchor: toPark(i.x, i.y) };
+      }
+    });
+    on(el.map, 'pointermove', function (e) {
+      if (!pointers.has(e.pointerId) || !gesture) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (gesture.kind === 'pinch') {
+        if (pointers.size < 2) return;
+        var i = pinchInfo(), r = svg.getBoundingClientRect(), z = clamp(gesture.zoom * i.d / gesture.d, MIN_ZOOM, MAX_ZOOM), k = size.scale * z;
+        layout = 'manual';
+        setView({ x: gesture.anchor.x - (i.x - r.left - size.w / 2) / k, y: gesture.anchor.y - (i.y - r.top - size.h / 2) / k, zoom: z }, false);
+        return;
+      }
+      var dx = e.clientX - gesture.startX, dy = e.clientY - gesture.startY;
+      if (gesture.kind === 'press' && Math.hypot(dx, dy) > DRAG_THRESHOLD) {
+        gesture.kind = 'pan';
+        layout = 'manual';
+        el.map.classList.add('mct-dragging');
+      }
+      if (gesture.kind === 'pan') {
+        var scale = size.scale * view.zoom;
+        setView({ x: gesture.view.x - dx / scale, y: gesture.view.y - dy / scale, zoom: view.zoom }, false);
+      }
+    });
+    on(el.map, 'pointerup', function (e) {
+      if (!pointers.delete(e.pointerId) || !gesture) return;
+      var g = gesture;
+      if (g.kind === 'pinch') {
+        // Whichever finger lifts first, the rest of this touch can never place a marker.
+        gesture = pointers.size ? { kind: 'spent' } : null;
+        if (Math.abs(view.zoom - g.zoom) > 0.01) zoomed(view.zoom > g.zoom ? 1 : -1);
+        return;
+      }
+      if (pointers.size) return;
+      gesture = null;
+      el.map.classList.remove('mct-dragging');
+      if (g.kind === 'pan') {
+        if (view.x === g.view.x && view.y === g.view.y) say('The view cannot move further that way.');
+        else progress('pan', 'View moved.');
+      } else if (g.kind === 'press') {
+        if (placing()) putMarker(toPark(e.clientX, e.clientY));
+        else say('Markers come in Step 3.');
+      }
+    });
+    on(el.map, 'pointercancel', cancelGesture);
+    // Without this, a browser can treat a quick drag as a fling and swallow the next tap on a button.
+    on(el.map, 'touchstart', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    on(el.map, 'wheel', function (e) {
+      if (e.ctrlKey || e.metaKey || !e.deltaY) return; // leave browser zoom alone
+      e.preventDefault(); e.stopPropagation();
+      if (gesture) return;
+      var z = view.zoom, delta = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+      setView(view, false);
+      zoomTo(z * Math.exp(-delta * 0.0015), toPark(e.clientX, e.clientY));
+      if (view.zoom === z) return;
+      var direction = view.zoom > z ? 1 : -1;
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(function () { zoomed(direction); }, 250); // one message per turn of the wheel
+    }, { passive: false });
+
+    /* ---------- keyboard ---------- */
+    function mapKey(e) {
+      if (e.target !== el.map) return false;
+      var arrow = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+      if (arrow) pan(arrow);
+      else if (e.key === '+' || e.key === '=') zoomStep(1);
+      else if (e.key === '-' || e.key === '_') zoomStep(-1);
+      else if (e.key === 'Enter' && placing()) { if (!e.repeat) centerMarker(); }
+      else return false;
+      return true;
+    }
+    function isPlainKey(e) { // letters, digits, symbols, arrows and the like, with no Ctrl, Alt or Command
+      return !e.ctrlKey && !e.metaKey && !e.altKey &&
+        (e.key.length === 1 || /^(Arrow|Page|Home$|End$|Enter$|Backspace$|Delete$)/.test(e.key));
+    }
+    on(root, 'keydown', function (e) {
+      if (full && e.key === 'Escape') {
+        actions.full(); el.full.focus();
+        e.preventDefault(); e.stopPropagation();
+        return;
+      }
+      if (full && e.key === 'Tab') return keepFocusInside(e);
+      if (!isPlainKey(e)) return;              // Tab, Escape, function keys and browser shortcuts pass through
+      if (mapKey(e)) e.preventDefault();
+      e.stopPropagation();                     // the page's own shortcuts do not hear keys typed in the tutorial
+    });
+    on(root, 'keyup', function (e) { if (isPlainKey(e)) e.stopPropagation(); });
+    on(root, 'keypress', function (e) { if (isPlainKey(e)) e.stopPropagation(); });
+    function keepFocusInside(e) { // in Full Window, Tab goes round the visible controls
+      var items = Array.from(el.stage.querySelectorAll('button, [tabindex="0"]')).filter(function (n) { return n.getClientRects().length; });
+      var last = items[items.length - 1], at = document.activeElement;
+      if (e.shiftKey ? at === items[0] || at === el.stage : at === last) {
+        (e.shiftKey ? last : items[0]).focus();
+        e.preventDefault(); e.stopPropagation();
+      }
+    }
+
+    /* ---------- buttons ---------- */
+    var actions = {
+      start: start, replay: replay,
+      skip: function () { finish('skipped'); },
+      back: function () { if (phase === 'practice') open(STEPS.length, 'guided'); else if (step > 1) open(step - 1, 'guided'); },
+      next: function () {
+        if (phase === 'revisit') backToSummary(step);
+        else if (phase === 'practice') finish('completed');
+        else if (step < STEPS.length) open(step + 1, 'guided');
+        else open(STEPS.length, 'practice');
+      },
+      demo: function () { playDemo(); say('Showing how. Your map and marker do not change.'); },
+      zoomIn: function () { zoomStep(1); },
+      zoomOut: function () { zoomStep(-1); },
+      fit: function () { setLayout('fit'); },
+      fill: function () { setLayout('fill'); },
+      full: function () { setFull(!full); say(full ? 'Full Window is on. Select Exit Full Window or press Escape to leave.' : 'Full Window is off.'); },
+      center: centerMarker,
+      toggle: function () {
+        setMode(mode === 'map' ? 'list' : 'map');
+        say(mode === 'list' ? 'List shown. Select Show Map to go back.' : 'Map shown. View and marker are unchanged.');
+      },
+      clear: function () {
+        if (!marker) return say('There is no marker to clear.');
+        stopDemo();
+        marker = null; sample = false;
+        draw(); refresh();
+        progress('clear', 'Marker cleared. The view has not changed.');
+      },
+      close: close
+    };
+    on(root, 'click', function (e) {
+      var b = e.target.closest('button');
+      if (!b || !root.contains(b)) return;
+      if (b.dataset.pan) pan(b.dataset.pan);
+      else if (b.dataset.revisit) revisit(+b.dataset.revisit);
+      else if (actions[b.dataset.act]) actions[b.dataset.act]();
+    });
+
+    var observer = new ResizeObserver(measure);
+    observer.observe(el.map);
+
+    /* ---------- closing ---------- */
+    function destroy() {
+      if (gone) return;
+      settle();
+      gone = true;
+      var at = document.activeElement, target = options.returnFocus || opener;
+      var hadFocus = root.contains(at);
+      listeners.abort(); observer.disconnect();
+      root.innerHTML = ''; root.classList.remove('mct');
+      instances.delete(root);
+      // Return focus only if the tutorial had it, so focus is never taken from elsewhere.
+      if (hadFocus && target && target.isConnected && typeof target.focus === 'function') target.focus();
+      opener = null;
+    }
+    function close() {
+      if (gone) return;
+      destroy();
+      notify('onClose');
+    }
+
+    var api = {
+      start: start, replay: replay, skip: actions.skip, getState: getState,
+      close: close, destroy: destroy
+    };
+    instances.set(root, api);
+    el.demoTag.hidden = true; el.doneTag.hidden = true;
+    showScreen(); // the tutorial opens without moving focus
+    return api;
+  }
+
+  window.MapTutorial = { create: create, version: '1.1.0' };
+})();
+</script>
+<script>
+const exit = () => window.frameElement?.closest('dialog')?.close();
+MapTutorial.create(document.getElementById('map-tutorial'), {onClose: exit});
+window.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !event.defaultPrevented) exit();
+});
+</script>
+</body>
+</html>

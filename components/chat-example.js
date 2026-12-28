@@ -1,0 +1,2 @@
+export const sample = 'SCORPION DE APACHE FIST, ADJUST FIRE POLAR, OVER';
+export const reply = 'APACHE FIST DE SCORPION, ADJUST FIRE, POLAR, OUT';

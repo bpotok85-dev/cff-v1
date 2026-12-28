@@ -36,6 +36,14 @@ appState.prog = { locationVersion: 2, rangeVersion: 2, rangeStage: 0, passed: {}
     if (raw !== null && (!p || typeof p !== 'object' || Array.isArray(p))) throw new Error('Invalid save');
     if (p && typeof p === 'object' && !Array.isArray(p)) appState.prog = {
       rangeVersion: 2,
+      formattingVersion: p.formattingVersion,
+      formatStage: validStage(8,p.formatStage),
+      messagePart: Number.isInteger(p.messagePart) && p.messagePart >= 0 && p.messagePart <= 4 ? p.messagePart : 0,
+      messageIssues: Array.from({length:4}, (_,i) => {
+        const value = p.messageIssues?.[i];
+        return Number.isSafeInteger(value) && value > 0 ? value : 0;
+      }),
+      messageRetries: Number.isSafeInteger(p.messageRetries) && p.messageRetries > 0 ? p.messageRetries : 0,
       rangeStage: p.rangeVersion === 2 ? validStage(1, p.rangeStage)
         : ([1,2,3].includes(p.rangeStage) ? p.rangeStage + 2 : 0),
       rangeCorrect: [1,2].includes(p.rangeCorrect) && p.rangeVersion === 2 && p.rangeStage === 2 ? p.rangeCorrect : 0,
@@ -58,6 +66,17 @@ appState.prog = { locationVersion: 2, rangeVersion: 2, rangeStage: 0, passed: {}
     readBlocked = true;
     warn('Saved progress could not be read. The original save is untouched. New progress lasts only in this tab.');
   }
+}
+// Old later-level credit does not carry over to the revised sequence.
+if (appState.prog.formattingVersion !== 1) {
+  const p = appState.prog;
+  for (const k of ['passed','best','streak']) for (const n of [3,4,5,8]) delete p[k][n];
+  for (const k of ['adjustment','polar','grid','format']) {
+    p[k+'Stage'] = 0;
+    delete p[k+'Review'];
+  }
+  p.formattingVersion = 1;
+  if (p.v) storeProgress(p);
 }
 if (!appState.prog.v) {                                      // v2 (6 Nov): Full mission dropped as a level; Linear target moves from 7 to 6
   for (const k of ['passed', 'best', 'streak']) { delete appState.prog[k][6]; if (appState.prog[k][7] != null) { appState.prog[k][6] = appState.prog[k][7]; delete appState.prog[k][7]; } }
@@ -83,7 +102,7 @@ function setDeveloperMode(on) {
 function resetProgress() {
   if (player.all) return;
   for (const key of Object.keys(player)) delete player[key];
-  Object.assign(player,{v:2,locationVersion:2,rangeVersion:2,rangeStage:0,passed:{},best:{},streak:{},all:false});
+  Object.assign(player,{formattingVersion:1,v:2,locationVersion:2,rangeVersion:2,rangeStage:0,passed:{},best:{},streak:{},all:false});
   saveProg();
 }
 

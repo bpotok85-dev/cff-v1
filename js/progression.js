@@ -1,9 +1,10 @@
+import { numberOf, FORMAT } from '../levels/index.js';
 import { finishPractice, recordIssue } from './study.js';
 import { appState } from './session.js';
 import { $, level } from './state.js';
 import { developerRow, stageCounts, stageKey, stageOf, staged } from './stages.js';
 import { selectLevel, newScore, startLevel } from './navigation.js';
-import { LEVELS, ACTIVE_LEVELS, levelBySlot } from '../levels/index.js';
+import { nextActive, LEVELS, ACTIVE_LEVELS, levelBySlot } from '../levels/index.js';
 import { resetProgress, NEED, saveProg, creditLocation } from './storage.js';
 import { openStageReview, showDebrief } from '../components/popups.js';
 import { notify } from '../components/feedback.js';
@@ -55,15 +56,15 @@ function levelResult(ok, why) {
   if (aar && !$('aarCard').hidden && n >= 3) {
     const v = document.createElement('div');
     v.className = 'lvVerdict ' + (ok ? 'ok' : 'bad');
-    const rule = n === 3 ? 'Level 3 counts a mission when every correction is right the first time and you call fire for effect when the adjustment is good.'
-      : n >= 6 ? `Level ${n} counts a mission when the intent is met, the target's size and shape are within limits, and danger close is handled. Format and rounding slips are listed but don't fail it.`
-      : `Level ${n} counts a mission only with effect on the target and no procedural errors.`;
+    const rule = n === 3 ? 'Level 4 counts a mission when every correction is right the first time and you call fire for effect when the adjustment is good.'
+      : n >= 6 ? `Level ${numberOf(n)} counts a mission when the intent is met, the target's size and shape are within limits, and danger close is handled. Format and rounding slips are listed but don't fail it.`
+      : `Level ${numberOf(n)} counts a mission only with effect on the target and no procedural errors.`;
     const list = a => `<ul>${a.map(r => `<li>${r}</li>`).join('')}</ul>`;
     v.innerHTML = staged(n)
-      ? (ok ? `<b>Stage ${n}.${stage + 1} passed</b>` : `<b>Retry Stage ${n}.${stage + 1}</b> ${list(reasons)}`)
+      ? (ok ? `<b>Stage ${numberOf(n)}.${stage + 1} passed</b>` : `<b>Retry Stage ${numberOf(n)}.${stage + 1}</b> ${list(reasons)}`)
       : (ok
-      ? `<b>Counts toward Level ${n}</b> · ${appState.prog.passed[n] && !passedNow ? `level already passed, current run ${s}` : `${Math.min(s, NEED)} of ${NEED} in a row`}`
-      : `<b>Doesn't count toward Level ${n}</b> · streak reset to 0. ${reasons.length > 1 ? 'Reasons:' : 'Reason:'}${list(reasons)}`)
+      ? `<b>Counts toward Level ${numberOf(n)}</b> · ${appState.prog.passed[n] && !passedNow ? `level already passed, current run ${s}` : `${Math.min(s, NEED)} of ${NEED} in a row`}`
+      : `<b>Doesn't count toward Level ${numberOf(n)}</b> · streak reset to 0. ${reasons.length > 1 ? 'Reasons:' : 'Reason:'}${list(reasons)}`)
       + (noted.length ? `<div class="dim">Noted, not counted against you at this level:</div>${list(noted.map(x => x + '.'))}` : '')
       + `<span class="dim">${rule}</span>`;
     aar.prepend(v);
@@ -71,11 +72,11 @@ function levelResult(ok, why) {
     v.scrollIntoView({ block: 'nearest' });
   }
   if (finalStage) return;
-  if (passedNow) { notify(`Level ${n} passed`, n < LEVELS.length ? `Level ${n + 1}, ${LEVELS[n].name}, is unlocked. Open the level list to start it.` : 'Every level passed.'); showList(true); }
-  else if (stageDone) notify(`Stage ${n}.${stage + 1} passed`, `Select Next target to start Stage ${n}.${stageOf(n) + 1}.`);
-  else if (staged(n)) notify(`Try Stage ${n}.${stageOf(n) + 1} again`, `Credit kept in ${creditLocation()}.`, 'warn');
+  if (passedNow) { notify(`Level ${numberOf(n)} passed`, nextActive(n) ? `Level ${numberOf(nextActive(n).n)}, ${nextActive(n).name}, is unlocked. Open the level list to start it.` : 'Every level passed.'); showList(true); }
+  else if (stageDone) notify(`Stage ${numberOf(n)}.${stage + 1} passed`, `Select Next target to start Stage ${numberOf(n)}.${stageOf(n) + 1}.`);
+  else if (staged(n)) notify(`Try Stage ${numberOf(n)}.${stageOf(n) + 1} again`, `Credit kept in ${creditLocation()}.`, 'warn');
   else if (ok) notify('Counts toward the streak', `${s} of ${NEED} in a row.${noted.length ? ` ${noted.length} minor slip${noted.length > 1 ? 's' : ''} noted in the review.` : ''}`);
-  else notify(`Doesn't count · Level ${n} streak reset`, reasons.join(' ') + (n >= 3 && !$('aarCard').hidden ? ' Details in the after-action review.' : ''), 'warn', true);
+  else notify(`Doesn't count · Level ${numberOf(n)} streak reset`, reasons.join(' ') + (n >= 3 && !$('aarCard').hidden ? ' Details in the after-action review.' : ''), 'warn', true);
 }
 function pips(s, unit = 'in a row', total = NEED) { let h = ''; for (let i = 0; i < total; i++) h += `<i class="${i < s ? 'on' : ''}"></i>`; return `<span class="pips" aria-label="${s} of ${total} ${unit}">${h}</span>`; }
 function renderLevelBar() {
@@ -84,7 +85,7 @@ function renderLevelBar() {
   if (appState.course) {
     const L = levelBySlot(appState.course.n), s = appState.prog.streak[appState.course.n] || 0;
     el.hidden = false;
-    el.innerHTML = `<b>Level ${L.n} · ${L.name}</b>${pips(Math.min(s, NEED))}<span>${Math.min(s, NEED)}/${NEED} in a row</span>${appState.prog.passed[L.n] ? '<span class="ok">Passed</span>' : ''}<span class="rule">${L.rule}</span><button type="button" data-act="list">All Levels</button>`;
+    el.innerHTML = `<b>Level ${numberOf(L.n)} · ${L.name}</b>${pips(Math.min(s, NEED))}<span>${Math.min(s, NEED)}/${NEED} in a row</span>${appState.prog.passed[L.n] ? '<span class="ok">Passed</span>' : ''}<span class="rule">${L.rule}</span><button type="button" data-act="list">All Levels</button>`;
   } else if (appState.free) {
     const f = appState.free.score, avg = f.shotN ? Math.round(f.shotSum / f.shotN) : null;
     el.hidden = false;
@@ -109,8 +110,8 @@ function renderLevelList() {
       ol.appendChild(li);
       continue;
     }
-    const st = P ? `<span class="st ok">Complete</span>` : open && staged(L.n) ? `<span class="st">${stageOf(L.n)} of ${stageCounts[L.n]} stages completed</span>` : open ? `<span class="st">Best streak ${appState.prog.best[L.n] || 0} of ${NEED}</span>` : `<span class="st">Locked · pass Level ${L.n - 1}</span>`;
-    li.innerHTML = `<span class="num">${L.n}</span><span class="nm">${L.name}${staged(L.n) && !P ? ` · Stage ${L.n}.${stageOf(L.n) + 1}` : ''}${st}</span><button type="button" data-lv="${L.n}" ${open ? '' : 'disabled'}>${appState.course && appState.course.n === L.n ? 'Restart' : 'Start'}</button><span class="rl">${L.rule}</span>`;
+    const st = P ? `<span class="st ok">Complete</span>` : open && staged(L.n) ? `<span class="st">${stageOf(L.n)} of ${stageCounts[L.n]} stages completed</span>` : open ? `<span class="st">Best streak ${appState.prog.best[L.n] || 0} of ${NEED}</span>` : `<span class="st">Locked · pass Level ${numberOf(L.n) - 1}</span>`;
+    li.innerHTML = `<span class="num">${numberOf(L.n)}</span><span class="nm">${L.name}${staged(L.n) && !P ? ` · Stage ${numberOf(L.n)}.${stageOf(L.n) + 1}` : ''}${st}</span><button type="button" data-lv="${L.n}" ${open ? '' : 'disabled'}>${appState.course && appState.course.n === L.n ? 'Restart' : 'Start'}</button><span class="rl">${L.rule}</span>`;
     ol.appendChild(li);
   }
 }

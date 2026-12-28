@@ -12,9 +12,12 @@ function course(definition, id, parts = []) {
   return { ...definition, id, stageIds: parts.map(part => id + '/' + part),
     ...(parts.length ? { stages: parts.length } : {}) };
 }
+export const FORMAT = 8;
+export const numberOf = slot => slot === FORMAT ? 3 : slot >= 3 ? slot + 1 : slot;
 export const ACTIVE_LEVELS = [
   course(level1, 'range', ['identify','measure','repeat','intermediate','advanced','independent']),
   course(level2, 'location', ['orient','near','intermediate','advanced','independent']),
+  course({n:FORMAT,name:'Message Formatting',progressKey:'formatStage',rule:'Complete one conversation per stage.'}, 'format', ['polar','grid','independent']),
   course(level3, 'adjustment', ['near','intermediate','advanced']),
   course(level4, 'polar', ['guided','independent']),
   course(level5, 'grid', ['guided','independent']),

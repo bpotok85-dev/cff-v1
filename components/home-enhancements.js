@@ -1,3 +1,4 @@
+import { numberOf, FORMAT } from '../levels/index.js';
 import { createGuide } from './onboarding.js';
 
 export function initializeHome({host, levels, progress, actions = {}, features = {}, onDismiss}) {
@@ -46,6 +47,6 @@ export function playerRow(level, open, passed, count) {
   const status = passed ? `Complete · ${level.stages}/${level.stages}`
     : open ? `In Progress · Stage ${count}/${level.stages} Complete` : `Locked · 0/${level.stages}`;
   return `<button type="button" data-lv="${level.n}" ${open ? '' : 'disabled'}>
-    <span class="num">${level.n}</span><span class="nm">${level.name}</span>
+    <span class="num">${numberOf(level.n)}</span><span class="nm">${level.name}</span>
     <span class="st${passed ? ' ok' : ''}">${status}</span></button>`;
 }

@@ -1,3 +1,5 @@
+import { numberOf, FORMAT } from '../levels/index.js';
+import { needsMessages } from '../components/fundamentals.js';
 import { appState } from './session.js';
 import { ACTIVE_LEVELS, levelBySlot } from '../levels/index.js';
 import { renderStats } from './stats.js';
@@ -59,6 +61,7 @@ panel.onclose = () => { const finish = onClose; onClose = null; finish?.(); };
 panel.onkeydown = event => event.stopPropagation();
 
 function available(level,index) {
+  if (level.n === FORMAT && needsMessages()) return false;
   const p = appState.prog;
   const pos = ACTIVE_LEVELS.indexOf(level);
   return !p.all && (p.passed[level.n] || ((pos===0 || p.passed[ACTIVE_LEVELS[pos-1].n]) &&
@@ -90,7 +93,7 @@ export function finishPractice() {
   const {level,index} = appState.practice;
   for (const id of ['nextBtn','locNext']) if ($(id)) $(id).hidden = true;
   openPanel('Practice Complete',showHome);
-  node('p','Stage '+level.n+'.'+(index+1)+' passed in practice. Your normal progress and scores are unchanged.');
+  node('p','Stage '+numberOf(level.n)+'.'+(index+1)+' passed in practice. Your normal progress and scores are unchanged.');
   action('Practice Again',()=>{
     onClose = null;
     panel.close();
@@ -106,14 +109,14 @@ function stages(summary) {
   node('p','Practice uses a temporary run. Home returns to your saved progress.');
   for (const l of ACTIVE_LEVELS) {
     if (!summary && !available(l,0)) continue;
-    node('h3',l.n+' · '+l.name+' · '+done(l)+'/'+l.stages);
+    node('h3',numberOf(l.n)+' · '+l.name+' · '+done(l)+'/'+l.stages);
     l.stageIds.forEach((id,i)=>{
       const ready = available(l,i);
       if (!summary && !ready) return;
       const row = node('div','');
       const status = i<done(l)?'Complete':ready?'Current':'Locked';
-      node('span',l.n+'.'+(i+1)+' · '+status+(history.some(x=>x.id===id&&!x.reviewed)?' · Review':'') ,row);
-      if (ready) action('Practice '+l.n+'.'+(i+1),()=>practice(l,i),row);
+      node('span',numberOf(l.n)+'.'+(i+1)+' · '+status+(history.some(x=>x.id===id&&!x.reviewed)?' · Review':'') ,row);
+      if (ready) action('Practice '+numberOf(l.n)+'.'+(i+1),()=>practice(l,i),row);
     });
   }
   action('Review Previous Mistakes',review);
@@ -128,7 +131,7 @@ function review() {
       const l = ACTIVE_LEVELS.find(l=>l.stageIds.includes(item.id));
       const i = l.stageIds.indexOf(item.id);
       const section = node('section','');
-      node('strong',l.n+'.'+(i+1)+' · '+l.name,section);
+      node('strong',numberOf(l.n)+'.'+(i+1)+' · '+l.name,section);
       node('p',item.issue+' · '+item.count+'× · '+new Date(item.date).toLocaleDateString(),section);
       const toggle = action('',()=>{
         item.reviewed = !item.reviewed;
@@ -141,7 +144,7 @@ function review() {
         toggle.setAttribute('aria-pressed',String(!!item.reviewed));
       }
       label();
-      if (available(l,i)) action('Practice '+l.n+'.'+(i+1),()=>practice(l,i),section);
+      if (available(l,i)) action('Practice '+numberOf(l.n)+'.'+(i+1),()=>practice(l,i),section);
     }
     action('Clear History',()=>{
       openPanel('Clear History?');

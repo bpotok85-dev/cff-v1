@@ -1,3 +1,5 @@
+import { numberOf, FORMAT } from '../levels/index.js';
+import { needsMessages } from '../components/fundamentals.js';
 import { rangeStageName } from './range-ui.js';
 import { ACTIVE_LEVELS, levelBySlot, nextActive } from '../levels/index.js';
 import { appState } from '../js/session.js';
@@ -19,11 +21,12 @@ function showDebrief(n, defer = false) {
   const attempts = appState.prog[key] || [];
   const nextSlot = nextActive(n)?.n;
   dialog.querySelector('[value="close"]').textContent = n === 1 ? 'Return To Review' : 'Close';
-  dialog.querySelector('[value="next"]').textContent = !nextSlot ? 'Return Home' : `Start Level ${nextSlot}`;
+  dialog.querySelector('[value="next"]').textContent = !nextSlot ? 'Return Home' : `Start Level ${numberOf(nextSlot)}`;
+  if (nextSlot === FORMAT && needsMessages()) dialog.querySelector('[value="next"]').textContent = 'Start Message Fundamentals';
   dialog.dataset.next = nextSlot ?? 'home';
   const developer = appState.prog.all;
   const flagged = attempts.filter(row => row.notes.length).length;
-  $('debriefTitle').textContent = 'Level ' + n + (developer ? ' Review' : ' Complete');
+  $('debriefTitle').textContent = 'Level ' + numberOf(n) + (developer ? ' Review' : ' Complete');
   add('p', (developer ? 'Developer Mode' : stageCounts[n] + '/' + stageCounts[n] + ' Stages Complete') +
     ' · ' + (flagged ? flagged + (flagged === 1 ? ' entry' : ' entries') + ' with feedback' : 'No recorded issues'));
   levelBySlot(n).stageIds.forEach((id, stage) => {
@@ -31,7 +34,7 @@ function showDebrief(n, defer = false) {
     if (developer && !history.length) return;
     const rows = history.filter(row => row.notes.length);
     const name = n === 1 ? rangeStageName(id) : levelBySlot(n).name;
-    const heading = n + '.' + (stage+1) + ' · ' + name + ' · Complete';
+    const heading = numberOf(n) + '.' + (stage+1) + ' · ' + name + ' · Complete';
     if (!rows.length) { add('p',heading); return; }
     const section = add('details','');
     add('summary',heading+' · Review ('+rows.length+')',section);
@@ -71,7 +74,7 @@ function openStageReview(ok, finalStage) {
   dialog.querySelector('footer').before($('aar'));
   $('reviewContinue').textContent = retry ? 'New Target' : finalStage ? 'View Level Debrief' : ok ? 'Next Stage' : 'Retry Stage';
   if ([4,5].includes(appState.course.n) && !finalStage) {
-    $('reviewContinue').textContent = ok ? `Continue To Stage ${appState.course.n}.2` : 'Retry Stage';
+    $('reviewContinue').textContent = ok ? `Continue To Stage ${numberOf(appState.course.n)}.2` : 'Retry Stage';
     $('reviewClose').hidden = true;
   }
   dialog.dataset.final = String(finalStage);

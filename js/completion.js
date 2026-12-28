@@ -1,3 +1,4 @@
+import { numberOf, FORMAT } from '../levels/index.js';
 import { firstMissionStage } from './stages.js';
 import { appState } from './session.js';
 import { $ } from './state.js';
@@ -57,11 +58,11 @@ function finish(fired) {
     }
     else if (firstMissionStage()) {
       ok = fired && meetsStage41Standard(m);
-      why = { reasons: ok ? [] : [`Stage ${appState.course.n}.1 requires at least 1 of 12 rounds within 50 m in the latest completed volley.`], noted: m.errors.slice() };
+      why = { reasons: ok ? [] : [`Stage ${numberOf(appState.course.n)}.1 requires at least 1 of 12 rounds within 50 m in the latest completed volley.`], noted: m.errors.slice() };
     }
     else {
-      const want = LEVELS[appState.course.n - 1].method || null;
-      if (want && m.method && m.method !== want) addError(`Level ${appState.course.n} is a ${want.toLowerCase()} mission; you sent ${m.method.toLowerCase()}`);
+      const want = LEVELS.find(l => l.n === appState.course.n).method || null;
+      if (want && m.method && m.method !== want) addError(`Level ${numberOf(appState.course.n)} is a ${want.toLowerCase()} mission; you sent ${m.method.toLowerCase()}`);
       // Levels 6–7 judge the end state: the intent met, with the target's size and shape right and no danger-close
       // fault. Radio-format and rounding slips are listed but not held against the mission. Levels 4–5 count all.
       const lenient = appState.course.n >= 6, held = lenient ? m.errors.filter(isCriticalError) : m.errors.slice(), noted = lenient ? m.errors.filter(e => !isCriticalError(e)) : [];

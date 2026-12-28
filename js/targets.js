@@ -237,7 +237,7 @@ function newTarget() {
   renderLevelBar();
   if (rangeStep !== null) showRangeStage(rangeStep);
   if (appState.course?.n === 3) {
-    $('workflowTitle').textContent = 'Stage 3.' + (stageOf(3)+1) + ' · Adjustment';
+    $('workflowTitle').textContent = 'Stage 4.' + (stageOf(3)+1) + ' · Adjustment';
     $('workflowText').textContent = 'Use only the fields you need. Leave the others blank. Send submits the entries together. Review the result before moving on.';
   }
   if (appState.course?.n === 2) {

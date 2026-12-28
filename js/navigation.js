@@ -1,3 +1,6 @@
+import { numberOf, FORMAT } from '../levels/index.js';
+import { openFormatting } from '../components/formatting.js';
+import { needsMessages, openMessages } from '../components/fundamentals.js';
 import { exitPractice } from './study.js';
 import { initializeHome, playerRow } from '../components/home-enhancements.js';
 import { appState } from './session.js';
@@ -86,8 +89,17 @@ export function selectLevel(e) {
 }
 function startLevel(n) {
   if (!unlocked(n)) return;
+  if (n === FORMAT && !appState.practice && needsMessages()) {
+    launchMessages();
+    return;
+  }
   endActivity(); appState.top = 'levels'; appState.free = null;
   appState.course = { n, prev: {}, pending: false };
+  if (n === FORMAT) {
+    showList(false);
+    openFormatting(showHome, startLevel);
+    return;
+  }
   if (n === 3) appState.course.previousZoom = view.zoom;
   appState.opPlot = TRUE_OP();
   showList(false); renderLevelList();
@@ -95,8 +107,8 @@ function startLevel(n) {
   if (staged(n) && n !== 1) {
     $('levelIntro').querySelector('button').textContent = 'Continue';
     $('terrainIntro').hidden = n !== 2 || stageOf(2) !== 0;
-    $('introTitle').textContent = `Level ${n} · ${levelBySlot(n).name}`;
-    $('introStage').textContent = appState.practice ? 'Stage ' + n + '.' + (stageOf(n)+1) + ' · Practice' : appState.prog.all ? 'Stage ' + n + '.' + (stageOf(n)+1) + ' · Developer Mode' : `Stage ${n}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;
+    $('introTitle').textContent = `Level ${numberOf(n)} · ${levelBySlot(n).name}`;
+    $('introStage').textContent = appState.practice ? 'Stage ' + numberOf(n) + '.' + (stageOf(n)+1) + ' · Practice' : appState.prog.all ? 'Stage ' + numberOf(n) + '.' + (stageOf(n)+1) + ' · Developer Mode' : `Stage ${numberOf(n)}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;
     for (const section of $('levelIntro').querySelectorAll('div')) section.hidden = section.id !== 'intro' + n;
     if (n === 4 || n === 5) {
       const guided = stageOf(n) === 0;
@@ -105,7 +117,7 @@ function startLevel(n) {
         ? (n === 4 ? 'Use the two labeled fields.' : 'Use one grid field with two groups of four digits, for example 1234 5678. Spacing is automatic.')
           + ' Drafts stay in place until the fields are active. Use the message box for other steps.'
         : 'Use the message box throughout. The guided fields are hidden. Control Help stays available.';
-      $('workflowTitle').textContent = 'Stage ' + n + '.' + (guided ? 1 : 2) + ' · ' + mode;
+      $('workflowTitle').textContent = 'Stage ' + numberOf(n) + '.' + (guided ? 1 : 2) + ' · ' + mode;
       $('workflowText').textContent = instructions;
       $('introStage').textContent += ' · ' + mode;
       $(n === 4 ? 'polarIntro' : 'gridIntro').textContent = instructions;
@@ -120,6 +132,8 @@ function enterLevels() {
   if (appState.practice) return;
   if (appState.course) { showList(true); return; }
   if (appState.prog.all) { $('main').classList.add('pickerOnly'); appState.top = 'levels'; $('home').hidden = true; $('main').hidden = false; $('mHome').setAttribute('aria-pressed','false'); $('mLevels').setAttribute('aria-pressed','true'); showList(true); return; }
+  if (nextLevel() === FORMAT && needsMessages()) return launchMessages();
+  if (nextLevel() === FORMAT) return startLevel(FORMAT);
   startLevel(nextLevel()); showList(!$('levelIntro').open);
 }
 const newScore = () => ({ engaged: 0, sup: 0, neut: 0, des: 0, missed: 0, rounds: 0, shotSum: 0, shotN: 0, errors: 0 });
@@ -160,9 +174,13 @@ function renderHome() {
       continue;
     }
     li.innerHTML = playerRow(L, open, P, stageOf(L.n));
+    if (L.n === FORMAT && open && needsMessages()) li.querySelector('.st').textContent = 'Message Fundamentals Required';
     ol.appendChild(li);
   }
   updateHomeTools();
+  const part = appState.prog.messagePart || 0;
+  $('fundamentalsOpen').textContent = part === 4 ? 'Replay Message Fundamentals' :
+    (part ? 'Resume ' : '') + 'Message Fundamentals · ' + part + '/4';
   for (const id of ['practiceOpen','summaryOpen','historyOpen']) $(id).hidden = appState.prog.all;
   $('hContinue').hidden = $('homeRules').hidden = appState.prog.all;
   if (appState.prog.all) {
@@ -172,7 +190,11 @@ function renderHome() {
   const completed = homeLevels.filter(L => appState.prog.passed[L.n]).length;
   $('homeProgress').textContent = `${completed} of ${homeLevels.length} levels completed`;
   const n = nextLevel(), all = completed === homeLevels.length;
-  $('hContinue').textContent = all ? `Replay Level ${n} · ${levelBySlot(n).name}` : `${completed || stageOf(n) || appState.prog.practiceDone?.length || appState.prog.best[1] ? 'Continue' : 'Start'}: Level ${n} · ${levelBySlot(n).name}`;
+  if (n === FORMAT && needsMessages()) {
+    $('hContinue').textContent = 'Before Level 3 · Message Fundamentals';
+    return;
+  }
+  $('hContinue').textContent = all ? `Replay Level ${numberOf(n)} · ${levelBySlot(n).name}` : `${completed || stageOf(n) || appState.prog.practiceDone?.length || appState.prog.best[1] ? 'Continue' : 'Start'}: Level ${numberOf(n)} · ${levelBySlot(n).name}`;
 }
 function showHome() {
   endActivity();
@@ -184,6 +206,10 @@ function showHome() {
   $('stepLabel').textContent = '';
   renderHome(); window.scrollTo(0, 0);
 }
+function launchMessages() {
+  openMessages(() => startLevel(FORMAT), showHome);
+}
+$('fundamentalsOpen').onclick = launchMessages;
 $('hLadder').addEventListener('click', selectLevel);
 $('hContinue').addEventListener('click', () => startLevel(nextLevel()));
 $('hFree').addEventListener('click', enterFree);
