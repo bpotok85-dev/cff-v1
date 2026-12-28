@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Levels 5 and 6 now select vehicles only in both stages.
+
 - Levels 5 and 6 use standard chat throughout. Stage 5.1 displays the commander’s intent.
 
 - Level 4 reviews count adjustments. Stage 4.4 samples the three existing bands and permits one adjustment before FFE.

@@ -329,11 +329,13 @@ function drawMap(c, W, H) {
   // left: cursor readout
   const lines = [];
   if (appState.mapHover) {
-    if (from) { const q = xyToPolar(appState.mapHover.x - from.x, appState.mapHover.y - from.y); const origin = appState.target?.terrainOnly ? 'MY MARK' : appState.opPlot ? 'FROM MY OP' : 'FROM OP';
-      lines.push(`${origin}  ${fmtAz(q.az)} GRID · BACK ${fmtAz((q.az+3200)%6400)} GRID · ${fmtN(Math.round(q.R))} m`); }
+    if (from) {
+      const q = xyToPolar(appState.mapHover.x - from.x, appState.mapHover.y - from.y);
+      lines.push(`Azimuth ${q.R ? fmtAz(Math.round(q.az)) : '—'} mils grid · ${fmtN(Math.round(q.R))} m`);
+    }
     if (basic) lines.push(`CURSOR  ${GZD} ${SQ} ${xyToGrid(appState.mapHover.x, appState.mapHover.y)} · ${altAt(appState.mapHover.x, appState.mapHover.y)} m`);
   }
-  if (!lines.length) lines.push(appState.target?.terrainOnly ? (from ? 'Point to a landmark for grid and back azimuths' : 'Click to place your mark') : appState.mapTool === 'op' ? 'Click to move my OP' : appState.mapTool === 'ends' ? `Click to mark ${PT[appState.endNext]}` : 'Click to place the target');
+  if (!lines.length) lines.push(appState.target?.terrainOnly ? (from ? 'Point to a landmark for its grid azimuth' : 'Click to place your mark') : appState.mapTool === 'op' ? 'Click to move my OP' : appState.mapTool === 'ends' ? `Click to mark ${PT[appState.endNext]}` : 'Click to place the target');
   c.fillStyle = '#2b2a24'; c.font = '500 11px "IBM Plex Mono", monospace';
   if (W < 640) {                                                   // phone: readout on top, map data underneath
     c.font = '500 10.5px "IBM Plex Mono", monospace'; c.fillText(lines[0], 8, my0 + 13, W-16);

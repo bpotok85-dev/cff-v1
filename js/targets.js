@@ -1,4 +1,4 @@
-import { firstMissionStage } from './stages.js';
+import { firstMissionStage, isMissionLevel } from './stages.js';
 import { appState } from './session.js';
 import { AGENCIES, OBS_CS, PAN_LIMIT, SECTOR, TYPES, clamp, elOf, fmtAz, magOf, milToRad, polarToXY, posreps, xyToPolar } from './core.js';
 import { TOWNS, ground, groundXY } from './terrain.js';
@@ -24,7 +24,14 @@ import { evalEffects } from './effects.js';
 
 /* ================= Target ================= */
 const TYPE_WEIGHTS = [['t72', 0.25], ['bmp2', 0.2], ['btr80', 0.2], ['ural', 0.15], ['inf', 0.2]];
-function pickType() { let r = Math.random(); for (const [k, w] of TYPE_WEIGHTS) if ((r -= w) <= 0) return k; return 't72'; }
+const VEHICLE_WEIGHTS = TYPE_WEIGHTS.filter(([type]) => type !== 'inf');
+const VEHICLE_TOTAL = VEHICLE_WEIGHTS.reduce((sum, [, weight]) => sum + weight, 0);
+function pickType() {
+  const vehiclesOnly = isMissionLevel();
+  let r = Math.random() * (vehiclesOnly ? VEHICLE_TOTAL : 1);
+  for (const [k, w] of vehiclesOnly ? VEHICLE_WEIGHTS : TYPE_WEIGHTS) if ((r -= w) <= 0) return k;
+  return 't72';
+}
 function makeSquad() {
   const n = 7 + Math.floor(Math.random() * 3), circle = Math.random() < 0.5, out = [];
   // Offset the ring and stagger the rows so figures don't line up in projection.

@@ -116,8 +116,10 @@ function startLevel(n) {
     if (n === 4 || n === 5) {
       const guided = stageOf(n) === 0;
       const instructions = 'Type each transmission in the message box and select Send.';
-      $('workflowTitle').textContent = 'Stage ' + numberOf(n) + '.' + (guided ? 1 : 2) + (n === 4 ? ' Polar Mission' : ' Grid Mission');
-      $('missionIntent').hidden = n !== 4 || !guided;
+      const method = n === 4 ? 'Polar' : 'Grid';
+      $('workflowTitle').textContent = `Stage ${numberOf(n)}.${guided ? 1 : 2} ${method} Mission`;
+      $('intentMethod').textContent = method.toLowerCase();
+      $('missionIntent').hidden = false;
       $('workflowText').textContent = instructions;
       $(n === 4 ? 'polarIntro' : 'gridIntro').textContent = instructions;
       $(n === 4 ? 'polarPass' : 'gridPass').textContent = guided
