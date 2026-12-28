@@ -79,7 +79,7 @@ function showEffectsReview(m, target) {
       : 'Target status: ' + title + '. ' + summary;
   }
   const dialog = $('effectsReview');
-  dialog.querySelector('button').textContent = advance ? `Continue To Stage ${levelNo}.2` : 'Return To Mission';
+  dialog.querySelector('button').textContent = advance && appState.practice ? 'Finish Practice' : advance ? `Continue To Stage ${levelNo}.2` : 'Return To Mission';
   dialog.addEventListener('close', () => {
     if (advance && appState.mission === m && appState.course?.pending && m.phase === 'ffe') {
       m.effectsReviewed = true;
@@ -87,7 +87,7 @@ function showEffectsReview(m, target) {
     }
   }, { once: true });
   standard.textContent = advance
-    ? `At least 1 of 12 rounds landed within 50 m. Continue to Stage ${levelNo}.2.`
+    ? (appState.practice ? 'Practice standard met.' : `At least 1 of 12 rounds landed within 50 m. Continue to Stage ${levelNo}.2.`)
     : 'At least 1 of 12 rounds must land within 50 m.';
   const {inside, n, where} = m.sheaf;
   $('effectsCount').textContent = `${inside} of ${n}`;

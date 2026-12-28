@@ -1,3 +1,4 @@
+import { recordIssue } from '../js/study.js';
 import { modelDelay } from '../js/preferences.js';
 import { appState } from '../js/session.js';
 import { TYPES, apparentWidth, exactMils, gradeOf, rangeTol, wormRange } from '../js/core.js';
@@ -28,6 +29,7 @@ function checkPractice({item, span, total}) {
   const answer = span ? item + ' · ' + span + ' mils' : TYPES[item].name;
   const done = appState.prog.practiceDone;
   if (ok) done.push(item);
+  else recordIssue(span ? 'Reference reading · '+item : 'Model identification · '+answer);
   const complete = done.length === total;
   const stage = appState.prog.rangeStage;
   (appState.prog.review ||= []).push({stage, summary: answer, notes: ok ? [] :
@@ -47,7 +49,7 @@ function checkPractice({item, span, total}) {
     $('modelCorrect').textContent = '✓ Correct · ' + answer + (complete ? ' · Stage 1.1 Passed' : '');
     $('modelCorrect').hidden = false;
     setTimeout(() => {
-      if (appState.course === course && appState.target === target) newTarget();
+      if (appState.course === course && appState.target === target && !(complete && appState.practice)) newTarget();
     }, modelDelay());
     return;
   }

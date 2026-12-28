@@ -1,3 +1,4 @@
+import { exitPractice } from './study.js';
 import { initializeHome, playerRow } from '../components/home-enhancements.js';
 import { appState } from './session.js';
 import { posrepPend, posreps, xyToGrid } from './core.js';
@@ -54,7 +55,7 @@ function setMode(m) {
   syncOverlay();
   syncInputMode();
   $('drillCard').hidden = m !== 'drill'; $('locCard').hidden = m !== 'loc'; $('aarCard').hidden = true;
-  $('stepLabel').textContent = appState.prog.all ? 'DEVELOPER' : '';
+  $('stepLabel').textContent = appState.practice ? 'PRACTICE' : appState.prog.all ? 'DEVELOPER' : '';
   selectTab({ cff: 'formatCard', drill: 'sizeCardAside', loc: 'sizeCardAside', adj: 'sizeCardAside' }[m]);
   newTarget();
 }
@@ -116,6 +117,7 @@ function startLevel(n) {
   }
 }
 function enterLevels() {
+  if (appState.practice) return;
   if (appState.course) { showList(true); return; }
   if (appState.prog.all) { $('main').classList.add('pickerOnly'); appState.top = 'levels'; $('home').hidden = true; $('main').hidden = false; $('mHome').setAttribute('aria-pressed','false'); $('mLevels').setAttribute('aria-pressed','true'); showList(true); return; }
   startLevel(nextLevel()); showList(!$('levelIntro').open);
@@ -161,6 +163,7 @@ function renderHome() {
     ol.appendChild(li);
   }
   updateHomeTools();
+  for (const id of ['practiceOpen','summaryOpen','historyOpen']) $(id).hidden = appState.prog.all;
   $('hContinue').hidden = $('homeRules').hidden = appState.prog.all;
   if (appState.prog.all) {
     $('homeProgress').textContent = 'Developer Mode · Select A Stage';
@@ -173,6 +176,7 @@ function renderHome() {
 }
 function showHome() {
   endActivity();
+  exitPractice();
   $('main').classList.remove('pickerOnly');
   appState.top = 'home'; appState.course = null; appState.free = null;
   $('main').hidden = true; $('home').hidden = false; $('levelsCard').hidden = true;

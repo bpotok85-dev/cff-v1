@@ -37,7 +37,7 @@ apply();
 export const modelDelay = () => byId('autoModel').checked ? Number(byId('modelDelay').value) : 0;
 export const toastDelay = () => Number(byId('toastDelay').value);
 export function fullIntroduction(id, developer) {
-  if (developer) return true;
+  if (developer || !byId('practiceNotice').hidden) return true;
   const first = !seen.has(id);
   if (first) { seen.add(id); save(); }
   return first || byId('fullIntro').checked;

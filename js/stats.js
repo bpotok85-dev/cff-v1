@@ -5,7 +5,7 @@ import { $, ui } from './state.js';
 const STORE = 'cff-trainer-stats-v2';
 appState.stats = { n: 0, go: 0, errSum: 0, missions: 0, effects: 0, adjSum: 0 };
 try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && typeof s === 'object') for (const k of Object.keys(appState.stats)) if (Number.isFinite(s[k]) && s[k] >= 0) appState.stats[k] = s[k]; } catch (_) {}   // numbers only
-function saveStats() { try { localStorage.setItem(STORE, JSON.stringify(appState.stats)); } catch (_) {} }
+function saveStats() { if (appState.practice) return; try { localStorage.setItem(STORE, JSON.stringify(appState.stats)); } catch (_) {} }
 function renderStats() {
   ui.stats.innerHTML = `<div><span>Range drills</span><b>${appState.stats.n}</b></div>
     <div><span>GO rate</span><b>${appState.stats.n ? Math.round(100 * appState.stats.go / appState.stats.n) + '%' : '—'}</b></div>

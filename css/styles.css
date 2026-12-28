@@ -341,3 +341,9 @@ html.lessMotion,html.lessMotion * {scroll-behavior:auto!important;animation:none
 #reviewProgress {margin:0;padding:4px 16px}
 #debrief,#stageReview {box-sizing:border-box;max-height:92dvh;overflow:auto}
 #debriefBody :focus-visible,.studyDialog :focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+
+#studyBody > div {display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+#studyBody section {border-top:1px solid var(--line);padding:12px 0}
+#studyBody button {margin-right:6px}
+#studyBody h3 {color:var(--accent);text-transform:capitalize}
+#practiceNotice {padding:10px;border:1px solid var(--accent)}

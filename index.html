@@ -36,6 +36,11 @@
   <p id="positionDetail"></p>
   <form method="dialog"><button class="primary" id="positionNext" autofocus>Try Again</button></form>
 </dialog>
+<dialog id="studyPanel" class="studyDialog" aria-labelledby="studyTitle">
+  <h2 id="studyTitle" tabindex="-1"></h2>
+  <div id="studyBody"></div>
+  <button id="studyClose" type="button">Close</button>
+</dialog>
 <dialog id="lesson" class="studyDialog" aria-labelledby="lessonTitle">
   <h2 id="lessonTitle" tabindex="-1"></h2>
   <div id="lessonBody"></div>
@@ -114,6 +119,7 @@
   </header>
   <p id="saveWarning" class="saveWarning" role="alert" hidden></p>
 
+  <p id="practiceNotice" class="courseStep" hidden>Practice · Scores and progress are unchanged. Select Home to exit.</p>
   <section class="home" id="home" aria-label="Home">
     <div class="home-intro" hidden>
       <h2>Choose How To Train</h2>
@@ -140,7 +146,10 @@
         <button type="button" class="primary" id="hFree">Start Free Play</button>
       </div>
     </div>
-    <div id="studyLinks"><button id="messageLesson" type="button">Message Tutorial</button></div>
+    <div id="studyLinks">
+      <button id="practiceOpen" type="button">Practice Stages</button>
+      <button id="historyOpen" type="button">Review Previous Mistakes</button>
+      <button id="summaryOpen" type="button">Learning Summary</button><button id="messageLesson" type="button">Message Tutorial</button></div>
     <details class="home-settings">
       <summary>Settings</summary>
       <fieldset id="readingOptions">

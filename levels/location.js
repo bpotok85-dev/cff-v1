@@ -1,3 +1,4 @@
+import { finishPractice, recordIssue } from '../js/study.js';
 import { appState } from '../js/session.js';
 import { GM, GZD, MIL, SQ, fmtAz, gridToXY, magOf, xyToGrid, xyToPolar } from '../js/core.js';
 import { showParts, stageCounts } from '../js/stages.js';
@@ -31,9 +32,10 @@ $('checkPosition').addEventListener('click', () => {
   $('positionDetail').textContent = ok
     ? done.length + '/3 Locations Complete. ' + (complete ? 'Stage 2.2 starts at the original position.' : 'Find the next location.')
     : done.length + '/3 Locations Complete. Your marker was outside the 250 m limit. Move it and try again. Earlier credit is unchanged.';
-  $('positionNext').textContent = complete ? 'Continue To Stage 2.2' : ok ? 'Next Location' : 'Try Again';
+  $('positionNext').textContent = complete && appState.practice ? 'Finish Practice' : complete ? 'Continue To Stage 2.2' : ok ? 'Next Location' : 'Try Again';
   dialog.showModal();
   if (!ok) {
+    recordIssue('Location outside the standard');
     $('positionFeedback').textContent = 'Outside 250 m. Move your marker and retry.';
     $('checkPosition').disabled = true;
     saveProg();
@@ -54,6 +56,7 @@ $('checkPosition').addEventListener('click', () => {
 $('positionResult').addEventListener('close', () => {
   if ($('positionResult').dataset.passed !== 'true') return;
   if ($('viewport').classList.contains('mapExpanded')) $('mapExpand').click();
+  if (appState.practice && !appState.prog.locationsDone.length) return finishPractice();
   newTarget();
 });
 

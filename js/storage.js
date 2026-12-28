@@ -23,7 +23,7 @@ function storeProgress(progress) {
   }
 }
 export function creditLocation() {
-  return appState.prog.all || readBlocked || writeFailed ? 'this session' : 'this browser';
+  return appState.practice || appState.prog.all || readBlocked || writeFailed ? 'this session' : 'this browser';
 }
 const readReview = rows => Array.isArray(rows) ? rows.filter(r => Number.isInteger(r?.stage) && typeof r.summary === 'string' && Array.isArray(r.notes) && r.notes.every(t => typeof t === 'string')) : [];
 appState.prog = { locationVersion: 2, rangeVersion: 2, rangeStage: 0, passed: {}, best: {}, streak: {}, all: false };

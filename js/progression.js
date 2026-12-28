@@ -1,3 +1,4 @@
+import { finishPractice, recordIssue } from './study.js';
 import { appState } from './session.js';
 import { $, level } from './state.js';
 import { developerRow, stageCounts, stageKey, stageOf, staged } from './stages.js';
@@ -29,6 +30,14 @@ function levelResult(ok, why) {
   let passedNow = false;
   if ((n === 3 || n === 4 || n === 5) && !$('aarCard').hidden) {
     (appState.prog[n === 5 ? "gridReview" : n === 4 ? "polarReview" : "adjustmentReview"] ||= []).push({ stage: stage, summary: ok ? 'Passed' : 'Failed', notes: ok ? noted : reasons });
+  }
+  if (!ok && why !== 'Target skipped before it was finished.') {
+    recordIssue(n === 1 ? 'Estimate outside the standard' : n === 2 ? 'Grid response outside the standard' :
+      appState.mission?.firstFault ? 'Entry needs review' : 'Stage completion standard missed');
+  }
+  if (ok && appState.practice) {
+    if (n !== 2 || stage !== 0) finishPractice();
+    return;
   }
   const stageDone = staged(n) && ok;
   const finalStage = stageDone && stage === stageCounts[n] - 1;
