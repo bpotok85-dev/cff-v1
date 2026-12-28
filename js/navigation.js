@@ -6,7 +6,7 @@ import { developerRow, stageKey, stageCounts, stageOf, staged } from './stages.j
 import { setZoom } from '../components/viewport.js';
 import { corrCardHTML, syncOverlay } from '../components/reference.js';
 import { syncInputMode } from '../components/settings.js';
-import { LEVELS } from '../levels/index.js';
+import { ACTIVE_LEVELS as homeLevels, levelBySlot } from '../levels/index.js';
 import { resetDeveloperRun, setDeveloperMode } from './storage.js';
 import { renderLevelList, showList, unlocked } from './progression.js';
 import { selectTab } from '../components/tabs.js';
@@ -85,14 +85,14 @@ function startLevel(n) {
   if (n === 3) appState.course.previousZoom = view.zoom;
   appState.opPlot = TRUE_OP();
   showList(false); renderLevelList();
-  setMode(LEVELS[n - 1].mode);
+  setMode(levelBySlot(n).mode);
   if (staged(n)) {
     $('terrainIntro').hidden = n !== 2 || stageOf(2) !== 0;
     if (n === 1) $('rangeIntro').textContent = [
       'Choose the model you see from Target type, then select Check Answer. Missed models return later.',
       'Read the highlighted edge of each reference shape in Binocular view. Enter its span in mils and select Check Reading.'
     ][stageOf(1)] || 'Select the target type and dimension. Enter your mil reading and estimated range, then select Check Estimate.';
-    $('introTitle').textContent = `Level ${n} · ${LEVELS[n - 1].name}`;
+    $('introTitle').textContent = `Level ${n} · ${levelBySlot(n).name}`;
     $('introStage').textContent = appState.prog.all ? 'Stage ' + n + '.' + (stageOf(n)+1) + ' · Developer Mode' : `Stage ${n}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;
     for (const section of $('levelIntro').querySelectorAll('div')) section.hidden = section.id !== 'intro' + n;
     if (n === 4) $('polarIntro').textContent = stageOf(n) === 0
@@ -124,7 +124,7 @@ function enterFree() {
 function clearFreeTimers() { if (appState.free) { appState.free.timers.forEach(clearTimeout); appState.free.timers = []; } }
 /* ---------- Home ---------- */
 // Keep the full registry and saved progress intact while Home focuses on Levels 1–5.
-const homeLevels = LEVELS.slice(0, 5);
+
 function nextLevel() {
   return (homeLevels.find(L => !appState.prog.passed[L.n]) || homeLevels.at(-1)).n;
 }
@@ -151,7 +151,7 @@ function renderHome() {
   const completed = homeLevels.filter(L => appState.prog.passed[L.n]).length;
   $('homeProgress').textContent = `${completed} of ${homeLevels.length} levels completed`;
   const n = nextLevel(), all = completed === homeLevels.length;
-  $('hContinue').textContent = all ? `Replay Level ${n} · ${LEVELS[n - 1].name}` : `${appState.prog.passed[1] || appState.prog.best[1] ? 'Continue' : 'Start'}: Level ${n} · ${LEVELS[n - 1].name}`;
+  $('hContinue').textContent = all ? `Replay Level ${n} · ${levelBySlot(n).name}` : `${completed || stageOf(n) || appState.prog.practiceDone?.length || appState.prog.best[1] ? 'Continue' : 'Start'}: Level ${n} · ${levelBySlot(n).name}`;
 }
 function showHome() {
   endActivity();

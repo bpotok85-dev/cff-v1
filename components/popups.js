@@ -1,3 +1,4 @@
+import { nextActive } from '../levels/index.js';
 import { appState } from '../js/session.js';
 import { $ } from '../js/state.js';
 import { newTarget } from '../js/targets.js';
@@ -16,9 +17,10 @@ function showDebrief(n, defer = false) {
   const key = { 1: 'review', 2: 'locationReview', 3: 'adjustmentReview', 4: 'polarReview', 5: 'gridReview' }[n];
   const attempts = appState.prog[key] || [];
   $('debriefTitle').textContent = `Level ${n} passed`;
-  dialog.querySelector('[value="next"]').textContent = n === 5 ? 'Return Home' : `Start Level ${n + 1}`;
-  dialog.dataset.next = n === 5 ? 'home' : n + 1;
-  add('p', n === 5 ? 'Both Grid Mission stages complete.' : `All ${stageCounts[n]} stages complete. Level ${n + 1} is unlocked.`);
+  const nextSlot = nextActive(n)?.n;
+  dialog.querySelector('[value="next"]').textContent = !nextSlot ? 'Return Home' : `Start Level ${nextSlot}`;
+  dialog.dataset.next = nextSlot ?? 'home';
+  add('p', !nextSlot ? 'All stages complete.' : `All ${stageCounts[n]} stages complete. Level ${nextSlot} is unlocked.`);
   Array.from({length: stageCounts[n]}).forEach((_, stage) => {
     const rows = attempts.filter(r => r.stage === stage);
     add('h3', `Stage ${n}.${stage + 1}`);

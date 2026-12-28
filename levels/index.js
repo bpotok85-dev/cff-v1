@@ -7,14 +7,18 @@ import { level6 } from './level-6.js';
 import { level7 } from './level-7.js';
 
 /* ================= Levels and free play ================= */
-const LEVELS = [
-  level1,
-  level2,
-  level3,
-  level4,
-  level5,
-  level6,
-  level7,
+// n remains the legacy save slot. Stable keys describe content, never its position.
+function course(definition, id, parts = []) {
+  return { ...definition, id, stageIds: parts.map(part => id + '/' + part),
+    ...(parts.length ? { stages: parts.length } : {}) };
+}
+export const ACTIVE_LEVELS = [
+  course(level1, 'range', ['identify','measure','repeat','intermediate','advanced','independent']),
+  course(level2, 'location', ['orient','near','intermediate','advanced','independent']),
+  course(level3, 'adjustment', ['near','intermediate','advanced']),
+  course(level4, 'polar', ['guided','independent']),
+  course(level5, 'grid', ['guided','independent']),
 ];
-
-export { LEVELS };
+export const LEVELS = [...ACTIVE_LEVELS, course(level6,'linear'), course(level7,'area')];
+export const levelBySlot = n => LEVELS.find(level => level.n === n);
+export const nextActive = n => ACTIVE_LEVELS.find((l,i) => ACTIVE_LEVELS[i-1]?.n === n);

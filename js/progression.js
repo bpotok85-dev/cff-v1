@@ -2,14 +2,18 @@ import { appState } from './session.js';
 import { $, level } from './state.js';
 import { developerRow, stageCounts, stageKey, stageOf, staged } from './stages.js';
 import { selectLevel, newScore, startLevel } from './navigation.js';
-import { LEVELS } from '../levels/index.js';
+import { LEVELS, ACTIVE_LEVELS, levelBySlot } from '../levels/index.js';
 import { resetProgress, NEED, saveProg } from './storage.js';
 import { openStageReview, showDebrief } from '../components/popups.js';
 import { notify } from '../components/feedback.js';
 
-const unlocked = n => n === 1 || !!appState.prog.passed[n - 1] || !!appState.prog.all;
+function unlocked(n) {
+  if (appState.prog.all) return !!levelBySlot(n);
+  const index = ACTIVE_LEVELS.findIndex(l => l.n === n);
+  return index === 0 || (index > 0 && !!appState.prog.passed[ACTIVE_LEVELS[index - 1].n]);
+}
 appState.top = 'levels'; appState.course = null; appState.free = null;
-const DIFF = { basic: 'Basic', int: 'Intermediate', adv: 'Advanced' };
+
 
 function levelResult(ok, why) {
   if (!appState.course || !appState.course.pending) return;
@@ -69,7 +73,7 @@ function renderLevelBar() {
   const el = $('levelBar');
   if (staged(appState.course?.n)) { el.hidden = true; el.replaceChildren(); return; }
   if (appState.course) {
-    const L = LEVELS[appState.course.n - 1], s = appState.prog.streak[appState.course.n] || 0;
+    const L = levelBySlot(appState.course.n), s = appState.prog.streak[appState.course.n] || 0;
     el.hidden = false;
     el.innerHTML = `<b>Level ${L.n} · ${L.name}</b>${pips(Math.min(s, NEED))}<span>${Math.min(s, NEED)}/${NEED} in a row</span>${appState.prog.passed[L.n] ? '<span class="ok">Passed</span>' : ''}<span class="rule">${L.rule}</span><button type="button" data-act="list">All Levels</button>`;
   } else if (appState.free) {
@@ -87,7 +91,7 @@ function renderLevelList() {
   $('levelsCard').querySelector('.hint').hidden = appState.prog.all;
   $('lvReset').hidden = appState.prog.all;
   const ol = $('lvList'); ol.innerHTML = '';
-  for (const L of LEVELS) {
+  for (const L of appState.prog.all ? LEVELS : ACTIVE_LEVELS) {
     const li = document.createElement('li'), open = unlocked(L.n), P = appState.prog.passed[L.n];
     li.className = (open ? '' : 'locked') + (appState.course && appState.course.n === L.n ? ' cur' : '');
     if (appState.prog.all) {
@@ -96,7 +100,7 @@ function renderLevelList() {
       ol.appendChild(li);
       continue;
     }
-    const st = P ? `<span class="st ok">Passed · ${DIFF[P.diff] || P.diff}</span>` : open && staged(L.n) ? `<span class="st">${stageOf(L.n)} of ${stageCounts[L.n]} stages completed</span>` : open ? `<span class="st">Best streak ${appState.prog.best[L.n] || 0} of ${NEED}</span>` : `<span class="st">Locked · pass Level ${L.n - 1}</span>`;
+    const st = P ? `<span class="st ok">Complete</span>` : open && staged(L.n) ? `<span class="st">${stageOf(L.n)} of ${stageCounts[L.n]} stages completed</span>` : open ? `<span class="st">Best streak ${appState.prog.best[L.n] || 0} of ${NEED}</span>` : `<span class="st">Locked · pass Level ${L.n - 1}</span>`;
     li.innerHTML = `<span class="num">${L.n}</span><span class="nm">${L.name}${staged(L.n) && !P ? ` · Stage ${L.n}.${stageOf(L.n) + 1}` : ''}${st}</span><button type="button" data-lv="${L.n}" ${open ? '' : 'disabled'}>${appState.course && appState.course.n === L.n ? 'Restart' : 'Start'}</button><span class="rl">${L.rule}</span>`;
     ol.appendChild(li);
   }

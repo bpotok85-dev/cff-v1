@@ -15,7 +15,7 @@ From the repository root, run `python -m http.server 8000 --bind 127.0.0.1`. Ope
 | Startup and module registration | js/app.js |
 | Shared runtime values and DOM references | js/session.js and js/state.js |
 | Home and level transitions | js/navigation.js |
-| Level names, descriptions, modes and stage counts | levels/level-1.js through levels/level-7.js, registered by levels/index.js |
+| Level names, descriptions, modes | levels/level-1.js through levels/level-7.js, with stable IDs and counts in levels/index.js |
 | Progress, stage selection and saved data | js/progression.js, js/stages.js, js/storage.js and js/stats.js |
 | Level-specific behavior | levels/estimation.js, location.js, adjustment-ui.js, linear.js and area.js |
 | Shared mission lifecycle for later levels | js/mission.js, js/calls.js and js/completion.js |
