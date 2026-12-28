@@ -233,6 +233,11 @@ function newTarget() {
   if (appState.course) appState.course.pending = true;
   renderLevelBar();
   if (rangeStep !== null) showRangeStage(rangeStep);
+  if (appState.course?.n === 2) {
+    $('locGrid').readOnly = $('locGo').disabled = false;
+    $('locGrid').removeAttribute('aria-invalid');
+    $('locationStage').textContent = 'Stage 2.' + (stageOf(2)+1) + ' · ' + (appState.course.prev.band === 3 ? 'Independent' : 'Grid Entry');
+  }
   appState.staticKey = ''; requestDraw();
 }
 // Track marks: two parallel ruts running back from a vehicle target the way it came, true width and gauge.

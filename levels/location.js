@@ -1,6 +1,6 @@
 import { appState } from '../js/session.js';
 import { GM, GZD, MIL, SQ, fmtAz, gridToXY, magOf, xyToGrid, xyToPolar } from '../js/core.js';
-import { showParts } from '../js/stages.js';
+import { showParts, stageCounts } from '../js/stages.js';
 import { camera, sites } from '../js/terrain-views.js';
 import { saveProg } from '../js/storage.js';
 import { setView } from '../components/viewport.js';
@@ -18,6 +18,7 @@ $('checkPosition').addEventListener('click', () => {
   const part = '2.1' + 'ABC'[done.length];
   const error = Math.hypot(appState.opPlot.x-site.x, appState.opPlot.y-site.y);
   const ok = error <= 250;
+  if (done.includes(site.id) || $('positionResult').open) return;
   if (ok) done.push(site.id);
   showParts($('terrainProgress'),'Stage '+part+' · Locations',done.length,sites.length);
   const complete = done.length === sites.length;
@@ -29,7 +30,7 @@ $('checkPosition').addEventListener('click', () => {
   $('positionTitle').className = ok ? 'ok' : 'bad';
   $('positionDetail').textContent = ok
     ? done.length + '/3 Locations Complete. ' + (complete ? 'Stage 2.2 starts at the original position.' : 'Find the next location.')
-    : 'Your marker was outside the 250 m limit. Move it on the map and check again.';
+    : done.length + '/3 Locations Complete. Your marker was outside the 250 m limit. Move it and try again. Earlier credit is unchanged.';
   $('positionNext').textContent = complete ? 'Continue To Stage 2.2' : ok ? 'Next Location' : 'Try Again';
   dialog.showModal();
   if (!ok) {
@@ -57,10 +58,18 @@ $('positionResult').addEventListener('close', () => {
 });
 
 function checkLoc() {
-  if (appState.target?.terrainOnly) return;
+  if (appState.course?.n !== 2 || appState.target?.terrainOnly || appState.target?.locChecked) return;
   const el = $('locResult'), raw = $('locGrid').value.toUpperCase().replace(/\b11S\b|\bNU\b/g, ''), dg = raw.replace(/\D/g, '');
   el.hidden = false;
-  if (dg.length !== 8) { el.innerHTML = `<div class="big">Send an 8-digit grid: four easting digits, then four northing (you entered ${dg.length}).</div>`; return; }
+  if (dg.length !== 8 || !/^\s*\d{4}\s*\d{4}\s*$/.test(raw)) {
+    el.textContent = !raw.trim() ? 'Enter a grid before checking.' : 'Use eight digits, for example 1234 5678. Your entry is unchanged.';
+    $('locGrid').setAttribute('aria-invalid','true');
+    $('locGrid').focus();
+    return;
+  }
+  const stage = appState.prog.locationStage;
+  $('locGrid').removeAttribute('aria-invalid');
+  $('locGrid').readOnly = $('locGo').disabled = true;
   const p = gridToXY(dg), T = tgtEls().reduce((a, e) => Math.hypot(p.x - e.x, p.y - e.y) < Math.hypot(p.x - a.x, p.y - a.y) ? e : a), err = Math.hypot(p.x - T.x, p.y - T.y);
   // Allowance grows with distance: a 1–2 mil target can't be read finer than a few tenths of a mil, so the
   // range error, and with it the grid error, grows with distance.
@@ -74,24 +83,37 @@ function checkLoc() {
     : 'Outside the grid tolerance. Both checks must pass for this grid to count.';
   const li = (st, txt) => `<li><span class="${st}">${st === 'ok' ? '✓' : '✗'}</span><span>${txt}</span></li>`;
   el.innerHTML = `
-    <div class="verdict"><span class="chip ${ok ? 'go' : 'nogo'}">${ok ? 'GO' : 'NO-GO'}</span>
+    <div class="verdict"><span class="chip ${ok ? 'go' : 'nogo'}">Stage 2.${stage+1} ${ok ? 'Passed' : 'Failed'}</span>
       <div class="big">Grid error <b>${fmtN(Math.round(err))} m</b> · grid tolerance ${fmtN(Math.round(tol))} m<br>${reason}<br>
       ${appState.target.group ? 'Nearest vehicle' : 'Target'} ${GZD} ${SQ} <b>${xyToGrid(T.x, T.y)}</b>${appState.target.group ? ` <span class="dim">(any of the 3 counts)</span>` : ''}</div></div>
-    <ul class="checks">
+    <details><summary>Review Answer Details</summary><ul class="checks">
       ${li(dirOK ? 'ok' : 'bad', `Direction from your OP: yours ${fmtAz(q.az)}, true ${fmtAz(T.az)} grid (${fmtAz(magOf(T.az))} mag). ${dirOK ? 'Within 10 mils.' : `${fmtN(Math.abs(Math.round(dAz)))} mils ${dAz > 0 ? 'right' : 'left'}. Check the GM conversion: grid = mag + ${GM}.`}`)}
       ${li(rngOK ? 'ok' : 'bad', `Distance: yours ${fmtN(Math.round(q.R))} m, true ${fmtN(Math.round(T.R))} m (${(100 * Math.abs(dR) / T.R).toFixed(1)}% ${dR > 0 ? 'over' : 'short'}).`)}
-    </ul>
+    </ul></details>
     <button type="button" class="primary" id="locNext">Next Target</button>`;
-  $('locNext').addEventListener('click', newTarget);
+  const final = ok && stage+1 === stageCounts[2];
+  $('locNext').textContent = !ok ? 'Try Again' : final ? 'View Level Review' : 'Continue To Stage 2.' + (stage+2);
+  $('locNext').addEventListener('click', final ? () => $('debrief').showModal() : newTarget);
+  el.querySelector('summary').focus();
   if (!appState.target.locChecked) {
     appState.target.locChecked = true;
     const notes = Array.from(el.querySelectorAll('.checks li'), item =>
       item.querySelector('.ok') ? '' : item.textContent.slice(1).trim()).filter(Boolean);
     if (!ok) notes.unshift(`Grid error ${fmtN(Math.round(err))} m. ${reason}`);
-    (appState.prog.locationReview ||= []).push({ stage: appState.prog.locationStage, summary: ok ? 'GO' : 'NO-GO', notes });
+    (appState.prog.locationReview ||= []).push({ stage: appState.prog.locationStage, summary: ok ? 'Passed' : 'Failed', notes });
     levelResult(ok, `Grid error ${fmtN(Math.round(err))} m. ${reason}`);
   }
   requestDraw();
 }
+$('locGrid').addEventListener('input', ({target}) => {
+  target.removeAttribute('aria-invalid');
+  $('locResult').hidden = true;
+  if (/^\d{5,8}$/.test(target.value)) {
+    const caret = target.selectionStart;
+    target.value = target.value.slice(0,4)+' '+target.value.slice(4);
+    const pos = caret > 4 ? caret+1 : caret;
+    target.setSelectionRange(pos,pos);
+  }
+});
 $('locGo').addEventListener('click', checkLoc);
 $('locGrid').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); checkLoc(); } });

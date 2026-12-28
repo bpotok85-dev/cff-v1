@@ -305,3 +305,10 @@ footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;bo
 .saveWarning {color:var(--fg);background:var(--panel-2);border-left:3px solid var(--marg);padding:10px}
 #debrief .saveWarning {margin:8px 20px}
 html.lessMotion,html.lessMotion * {scroll-behavior:auto!important;animation:none!important;transition:none!important}
+
+.courseStep,#locResult summary {color:var(--accent);font-weight:600}
+#locResult summary {cursor:pointer;padding:10px 0}
+#locResult .chip {white-space:normal}
+#locGrid[aria-invalid=true],#missionGrid[aria-invalid=true] {border-color:var(--nogo)}
+#locFormat {color:var(--fg)}
+#locGo:disabled {opacity:.6}

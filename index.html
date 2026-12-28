@@ -268,13 +268,15 @@
       </div>
       <div class="card" id="locCard" hidden>
         <h2>Target Location</h2>
+        <p id="locationStage" class="courseStep"></p>
         <p class="hint">Read the direction (compass is magnetic) and estimate range. Convert to grid, plot from your OP on the map (M), then report the target's 8-digit grid.</p>
         <div class="field">
-          <label for="locGrid">Target grid · 11S NU</label>
-          <input type="text" id="locGrid" inputmode="numeric" placeholder="#### ####" autocomplete="off" spellcheck="false">
+          <label for="locGrid">Target Grid · 11S NU</label>
+          <small id="locFormat">Two groups of four digits. Spacing is automatic.</small>
+          <input type="text" id="locGrid" inputmode="numeric" placeholder="1234 5678" aria-describedby="locFormat locResult" autocomplete="off" spellcheck="false">
         </div>
         <button type="button" class="primary" id="locGo">Check Grid</button>
-        <div class="result" id="locResult" hidden></div>
+        <div class="result" id="locResult" role="status" hidden></div>
       </div>
 
       <div class="card" id="radioCard">

@@ -220,6 +220,10 @@ async function check(browser,width,route,expected) {
         await page.click('#positionNext');
         assert.equal(await page.isVisible('#terrainBar'),true);
         assert.match(await page.innerText('#positionFeedback'),/Outside/);
+        const marker = await page.evaluate(()=>window.__cffTest().opPlot);
+        await page.click('#vEye');
+        await page.click('#vMap');
+        assert.deepEqual(await page.evaluate(()=>window.__cffTest().opPlot),marker);
         const visited = new Set();
         for(let i=0;i<3;i++){
           const id=await page.evaluate(()=>window.__cffTest().target.site);
@@ -276,6 +280,13 @@ async function check(browser,width,route,expected) {
         await page.waitForSelector('#locCard:visible',{timeout:4000});
         assert.equal(await page.evaluate(()=>window.__cffTest().prog.locationStage),1);
         assert.equal(await page.isVisible('#locCard'),true);
+        await page.fill('#locGrid','0123456');
+        await page.click('#locGo');
+        assert.equal(await page.inputValue('#locGrid'),'0123 456');
+        assert.equal(await page.getAttribute('#locGrid','aria-invalid'),'true');
+        assert.equal(await page.evaluate(()=>window.__cffTest().target.locChecked),false);
+        await page.fill('#locGrid','01234567');
+        assert.equal(await page.inputValue('#locGrid'),'0123 4567');
         await page.click('#vMap');
         assert.equal(await page.isVisible('#pbGo'),true);
         assert.equal(await page.evaluate(async()=>(await import('./js/terrain-views.js')).camera().id),0);
