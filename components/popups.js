@@ -1,5 +1,5 @@
 import { rangeReview } from './range-ui.js';
-import { nextActive } from '../levels/index.js';
+import { ACTIVE_LEVELS, nextActive } from '../levels/index.js';
 import { appState } from '../js/session.js';
 import { $ } from '../js/state.js';
 import { newTarget } from '../js/targets.js';
@@ -39,6 +39,12 @@ function showDebrief(n, defer = false) {
         row.notes.forEach(text => add('li', text, list));
       });
     });
+  }
+  if (!nextSlot && !appState.prog.all) {
+    const total = ACTIVE_LEVELS.reduce((sum,l)=>sum+l.stages,0);
+    const completed = ACTIVE_LEVELS.filter(l=>appState.prog.passed[l.n]).reduce((sum,l)=>sum+l.stages,0);
+    add('h3','Course Summary');
+    add('p',completed+' of '+total+' stages complete. Return Home for practice and review.');
   }
   appState.prog[key] = [];
   dialog.returnValue = '';

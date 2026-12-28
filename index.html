@@ -330,8 +330,9 @@
         </div>
         <div id="gridInputs" hidden role="group" aria-label="Stage 5.1 inputs">
           <label>Grid
-            <input id="missionGrid" inputmode="numeric" required pattern="[0-9]{4} [0-9]{4}" placeholder="1234 5678"
+            <input id="missionGrid" aria-describedby="gridEntryError" inputmode="numeric" required pattern="[0-9]{4} [0-9]{4}" placeholder="1234 5678"
               title="Enter two groups of four digits, e.g. 1234 5678" autocomplete="off"></label>
+          <small id="gridEntryError" role="alert" hidden></small>
           <small id="gridDraftHint" class="dim">Draft only · Your entries stay here.</small>
         </div>
         <div class="sendrow" id="sendForm">

@@ -156,7 +156,13 @@ function submitTx(message) {
   if (appState.mission?.phase === 'awaitStart') return;
   if (message == null && gridEntryReady(appState.mission)) {
     const grid = $('missionGrid');
-    if (!grid.reportValidity()) return;
+    if (!grid.validity.valid) {
+      grid.setAttribute('aria-invalid','true');
+      $('gridEntryError').textContent = grid.value ? 'Use two groups of four digits, for example 1234 5678.' : 'Enter a grid before sending.';
+      $('gridEntryError').hidden = false;
+      grid.focus();
+      return;
+    }
     const extra = ui.tx.value.trim();
     message = ['GRID ' + grid.value, extra && expandFull(extra) || 'OVER'].join(', ');
     if (!/\b(OVER|OUT)$/.test(message)) message += ', OVER';
@@ -187,6 +193,8 @@ ui.tx.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing
 ui.tx.addEventListener('input', updatePreview);
 // Numeric phone keyboards may not have a space key.
 $('missionGrid').addEventListener('input', ({target}) => {
+  target.removeAttribute('aria-invalid');
+  $('gridEntryError').hidden = true;
   if (/^[0-9]{5,8}$/.test(target.value)) {
     const caret = target.selectionStart;
     target.value = target.value.slice(0,4) + ' ' + target.value.slice(4);

@@ -427,6 +427,11 @@ async function check(browser,width,route,expected) {
               appState.tgtPlot={x:3000,y:0};
               (await import('./components/transmission.js')).refreshChips(true);
             });
+            await page.fill('#missionGrid','123');
+            await page.click('#txSend');
+            assert(await page.isVisible('#gridEntryError'));
+            assert.equal(await page.inputValue('#missionGrid'),'123');
+            await page.fill('#missionGrid','81309170');
             await page.click('#txSend');
             assert.match(await page.innerText('#log'),/GRID 8130 9170, OVER/);
             assert.equal(await page.isVisible('#gridInputs'),false);

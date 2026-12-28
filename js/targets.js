@@ -88,6 +88,8 @@ function visible(az, R, g, h) {
 const hasStageBands = () => [1, 2, 3].includes(appState.course?.n);
 function newTarget() {
   $('modelCorrect').hidden = true;
+  $('gridEntryError').hidden = true;
+  $('missionGrid').removeAttribute('aria-invalid');
   // A level target abandoned mid-attempt counts as a miss, so hard targets can't be skipped to protect a streak.
   if (appState.course && appState.course.pending) levelResult(false, 'Target skipped before it was finished.');
   clearFreeTimers();
