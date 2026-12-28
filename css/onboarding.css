@@ -1,0 +1,17 @@
+.cff-ui-home dialog {box-sizing:border-box}
+.cff-ui-home .cff-ui-welcome[open] {position:static;display:block;flex:1 0 100%;width:100%;max-width:100%;margin:4px 0 0;padding:14px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--fg)}
+.cff-ui-home .cff-ui-guide {background:var(--panel);color:var(--fg);padding:clamp(14px,3vw,24px);width:min(460px,94vw);max-height:90dvh;overflow:auto;border:1px solid var(--line-2);border-top:3px solid var(--accent)}
+.cff-ui-guide::backdrop {background:#080a06cf}
+.cff-ui-home .cff-ui-guide h2 {font:700 22px var(--display);margin:6px 0 14px;outline:none}
+.cff-ui-home :is(.cff-ui-guide,.cff-ui-welcome) p {margin:10px 0 16px;line-height:1.55;font-size:15px}
+.cff-ui-guide summary {cursor:pointer;padding:12px 0}
+.cff-ui-guide details {border-bottom:1px solid var(--line)}
+.cff-ui-guide>button {margin:8px 0}
+.cff-ui-guide small {font:13px var(--mono);color:var(--accent)}
+.cff-ui-example {padding:14px;border-left:3px solid var(--accent);background:var(--bg)}
+.cff-ui-example strong {display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}
+.cff-ui-actions {display:flex;gap:8px;flex-wrap:wrap}
+.cff-ui-actions button {flex:auto;white-space:normal}
+@media(forced-colors:active){.cff-ui-example{border:2px solid Highlight}}
+.cff-ui-example strong {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.cff-ui-example mark {padding:5px 9px;background:var(--accent);color:var(--accent-ink)}

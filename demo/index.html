@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home Preview · CFF Trainer</title>
+<link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="../css/responsive.css">
+<link rel="stylesheet" href="../css/home-enhancements.css">
+<link rel="stylesheet" href="../css/onboarding.css">
+</head><body>
+<main id="home" style="margin:2vw">
+<h1>Home Preview</h1>
+<label>Sample profile <select id="profile">
+<option>New</option><option>Partial</option><option>Returning</option><option>Complete</option></select></label>
+<p>Preview only. No progress is saved.</p>
+<div class="home-cards">
+<section class="hcard">
+<div class="level-heading"><h3>Levels</h3><span id="homeProgress"></span></div>
+<p id="homeRules">Complete each stage once to unlock the next level. Progress is saved in this browser.</p>
+<ol class="hladder" id="rows"></ol>
+<button class="primary" id="hContinue"></button>
+</section></div>
+<p id="choice" role="status"></p>
+</main>
+<script type="module">
+import { ACTIVE_LEVELS as levels } from '../levels/index.js';
+import { initializeHome,playerRow } from '../components/home-enhancements.js';
+const $ = id=>document.getElementById(id);
+let ui;
+function draw(){
+  ui?.destroy();
+  const i=$('profile').selectedIndex, completed=[0,0,2,levels.length][i];
+  const current=levels[completed]||levels.at(-1), counts={};
+  $('homeProgress').textContent=completed+' of '+levels.length+' levels completed';
+  $('rows').innerHTML=levels.map((l,j)=>{
+    counts[l.n]=j<completed?l.stages:j===completed?[0,2,1,0][i]:0;
+    return '<li>'+playerRow(l,j<=completed,j<completed,counts[l.n])+'</li>';
+  }).join('');
+  $('hContinue').textContent=['Start','Continue','Continue','Replay'][i]+': Level '+current.n+' · '+current.name;
+  $('choice').textContent='';
+  const select=n=>$('choice').textContent='Preview selection · Level '+n;
+  $('hContinue').onclick=()=>select(current.n);
+  $('rows').onclick=e=>{const row=e.target.closest('[data-lv]');if(row)select(row.dataset.lv)};
+  ui=initializeHome({host:$('rows').parentElement,levels,progress:{counts,started:i>0},features:{welcome:true}});
+}
+$('profile').onchange=draw;
+draw();
+</script>
+</body></html>

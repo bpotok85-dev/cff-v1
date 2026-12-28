@@ -1,3 +1,4 @@
+import { initializeHome, playerRow } from '../components/home-enhancements.js';
 import { appState } from './session.js';
 import { posrepPend, posreps, xyToGrid } from './core.js';
 import { $, TRUE_OP, mapView, ui, view } from './state.js';
@@ -128,6 +129,20 @@ function clearFreeTimers() { if (appState.free) { appState.free.timers.forEach(c
 function nextLevel() {
   return (homeLevels.find(L => !appState.prog.passed[L.n]) || homeLevels.at(-1)).n;
 }
+let enhancements;
+const welcomeKey = 'cff-home-introduction-v1';
+function updateHomeTools() {
+  const p = appState.prog;
+  const counts = Object.fromEntries(homeLevels.map(l => [l.n, p.passed[l.n] ? l.stages : stageOf(l.n)]));
+  const progress = {counts, developer:p.all, started:!!(Object.values(counts).some(Boolean) || p.practiceDone?.length)};
+  if (enhancements) return enhancements.update(progress);
+  let welcome = true;
+  try { welcome = !localStorage.getItem(welcomeKey); } catch {}
+  enhancements = initializeHome({
+    host:$('hLadder').parentElement, levels:homeLevels, progress, features:{welcome},
+    onDismiss() { try { localStorage.setItem(welcomeKey,'1'); } catch {} }
+  });
+}
 function renderHome() {
   const ol = $('hLadder'); ol.innerHTML = '';
   for (const L of homeLevels) {
@@ -138,11 +153,10 @@ function renderHome() {
       ol.appendChild(li);
       continue;
     }
-    const progress = staged(L.n) ? ` · Stage ${stageOf(L.n)}/${stageCounts[L.n]} complete` : '';
-    const st = P ? '<span class="st ok">Complete</span>' : open ? `<span class="st">In progress${progress}</span>` : '<span class="st">Locked</span>';
-    li.innerHTML = `<button type="button" data-lv="${L.n}" ${open ? '' : 'disabled'}><span class="num">${L.n}</span><span class="nm">${L.name}</span>${st}</button>`;
+    li.innerHTML = playerRow(L, open, P, stageOf(L.n));
     ol.appendChild(li);
   }
+  updateHomeTools();
   $('hContinue').hidden = $('homeRules').hidden = appState.prog.all;
   if (appState.prog.all) {
     $('homeProgress').textContent = 'Developer Mode · Select A Stage';

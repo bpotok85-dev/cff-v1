@@ -1,0 +1,29 @@
+#home .hcard:first-child { gap:12px; padding:clamp(12px,2vw,24px) }
+#home :is(#homeRules,#homeProgress,.st) {color:#c4bda6}
+#home .hladder button[data-lv]:not([data-stage]) {min-height:56px;padding:10px 8px; font-size:16px}
+#home .hladder button:disabled {opacity:1}
+#home .hladder button:disabled :is(.nm,.num,.st) {color:#afa994}
+#home .hladder .st {display:block;min-width:16em;font-size:12px;text-align:right}
+#home .hladder .st::after {content:"";display:block;height:3px;margin-top:6px;background:linear-gradient(to right,var(--accent) var(--cff-progress,0%),var(--line-2) 0)}
+#home .hladder .st.ok {color:var(--go)}
+#home .hladder .st.ok::after {background:var(--go)}
+#home .hladder button:enabled:not([data-stage]):has(.st:not(.ok)) {background:var(--panel-2);box-shadow:inset 3px 0 var(--accent)}
+#home .hladder button:enabled:hover {outline:1px solid var(--accent)}
+#home :is(button,summary):focus-visible {outline:2px solid #f9d78f;outline-offset:2px}
+#home :is(button,summary) {min-height:44px}
+#home .home-settings summary {padding:12px 0}
+#home #hContinue {max-width:100%;white-space:normal}
+.cff-ui-home {display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:620px){
+  #home .hladder button:not([data-stage]) {grid-template-columns:20px minmax(0,1fr);gap:4px}
+  #home .hladder .st {grid-column:2;min-width:0;text-align:left}
+  #home .level-heading {flex-wrap:wrap}
+  #home #hContinue,.cff-ui-home>button {width:100%}
+}
+
+@media(min-width:621px){
+  #home .hcard:first-child {display:grid;grid-template-columns:auto 1fr}
+  #home .hcard:first-child > :not(#hContinue),.cff-ui-welcome {grid-column:1/-1}
+  #home .cff-ui-home {display:contents}
+  #home .cff-ui-home>button {justify-self:start}
+}
