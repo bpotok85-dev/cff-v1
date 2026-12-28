@@ -312,3 +312,16 @@ html.lessMotion,html.lessMotion * {scroll-behavior:auto!important;animation:none
 #locGrid[aria-invalid=true],#missionGrid[aria-invalid=true] {border-color:var(--nogo)}
 #locFormat {color:var(--fg)}
 #locGo:disabled {opacity:.6}
+
+#workflow p {margin:4px 0;line-height:1.4}
+#workflow summary {cursor:pointer;color:var(--accent);padding:8px 0}
+#workflowState {min-height:1.4em}
+#adjustmentInputs > div {min-width:0}
+#adjustmentInputs :is(button,input),#sendForm button {min-height:40px;box-sizing:border-box}
+#sendForm button:disabled {opacity:.55;cursor:default}
+@media(max-width:640px) {
+  #radioCard :is(input,button),#locCard :is(input,button) {font-size:16px;min-height:44px;box-sizing:border-box}
+  #radioCard input {scroll-margin-block:100px}
+  #adjustmentReference #sendForm {position:sticky;bottom:0;z-index:2;background:var(--panel);padding-block:6px}
+  #adjustmentInputs button {padding-inline:0}
+}

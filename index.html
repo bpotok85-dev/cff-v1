@@ -299,8 +299,15 @@
             <label class="ctl" for="mute"><input type="checkbox" id="mute"> Mute</label>
           </div>
         </div>
+        <div id="workflow" hidden>
+          <p class="courseStep" id="workflowTitle"></p>
+          <p role="status" id="workflowState"></p>
+          <details id="workflowHelp"><summary>Control Help</summary>
+            <p id="workflowText"></p>
+          </details>
+        </div>
         <div class="corr" id="adjustmentReference" hidden></div>
-        <div id="adjustmentInputs" hidden role="group" aria-label="Corrections in meters"></div>
+        <div id="adjustmentInputs" aria-describedby="workflowState" hidden role="group" aria-label="Corrections in meters"></div>
         <div class="status" id="status"><i></i><span>Standing by</span></div>
         <div id="adjustmentFeedback" role="status" hidden></div>
         <div class="log" id="log" role="log" aria-live="polite"></div>

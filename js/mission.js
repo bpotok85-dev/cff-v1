@@ -78,6 +78,16 @@ function startMission() {
 }
 function setStatus(text, live) { ui.status.hidden = !text; ui.status.className = 'status' + (live ? ' live' : ''); ui.status.querySelector('span').textContent = text; }
 function refreshStatus() {
+  if (appState.course?.n === 3 && appState.mission) {
+    const m = appState.mission;
+    const waiting = m.inFlight > 0;
+    const text = m.phase === 'awaitStart' ? 'Select Fire First Round to enable the fields.' :
+      waiting ? 'Submitted · Waiting for the result.' :
+      m.phase === 'done' ? 'Attempt finished · Review your result.' : 'Ready · Leave unused fields blank.';
+    if ($('workflowState').textContent !== text) $('workflowState').textContent = text;
+    $('txSend').disabled = m.phase !== 'adjust' || waiting;
+    $('finishAdjustment').disabled = m.phase !== 'adjust' || waiting;
+  }
   refreshChips(); if (!ui.tx.value) updatePreview();
   if (!appState.mission || appState.mission.phase === 'done') return;
   const m = appState.mission;

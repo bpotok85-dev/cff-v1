@@ -233,6 +233,10 @@ function newTarget() {
   if (appState.course) appState.course.pending = true;
   renderLevelBar();
   if (rangeStep !== null) showRangeStage(rangeStep);
+  if (appState.course?.n === 3) {
+    $('workflowTitle').textContent = 'Stage 3.' + (stageOf(3)+1) + ' · Adjustment';
+    $('workflowText').textContent = 'Use only the fields you need. Leave the others blank. Send submits the entries together. Review the result before moving on.';
+  }
   if (appState.course?.n === 2) {
     $('locGrid').readOnly = $('locGo').disabled = false;
     $('locGrid').removeAttribute('aria-invalid');

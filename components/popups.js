@@ -56,7 +56,7 @@ function openStageReview(ok, finalStage) {
   const retry = !ok && !!appState.mission?.failedCorrection;
   dialog.dataset.retry = String(retry);
   $('stageReviewTitle').textContent = retry ? 'Correction Review' : 'After Action Review';
-  $('reviewClose').hidden = retry;
+  $('reviewClose').hidden = retry || appState.course.n === 3;
   $('aarCard').hidden = true;
   dialog.querySelector('footer').before($('aar'));
   $('reviewContinue').textContent = retry ? 'New Target' : finalStage ? 'View Level Debrief' : ok ? 'Next Stage' : 'Retry Stage';
@@ -74,7 +74,7 @@ function closeStageReview(advance) {
   $('aarCard').append($('aar'));
   if (dialog.dataset.final === 'true') $('debrief').showModal();
   else if ([4,5].includes(appState.course?.n)) startLevel(appState.course.n);
-  else if (advance || dialog.dataset.retry === 'true') newTarget();
+  else if (advance || dialog.dataset.retry === 'true' || appState.course?.n === 3) newTarget();
 }
 $('reviewClose').addEventListener('click', () => closeStageReview(false));
 $('reviewContinue').addEventListener('click', () => closeStageReview(true));
