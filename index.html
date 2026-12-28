@@ -76,6 +76,7 @@
     <h3>What To Do</h3>
     <p id="polarIntro"></p>
     <h3>How To Pass</h3>
+    <p id="polarPass"></p>
     <p>Pass one mission per stage. If you miss, review the feedback and retry the current stage. You keep the completed stage.</p>
   </div>
   <div id="intro5" hidden>
@@ -325,13 +326,13 @@
             <input id="polarDistance" inputmode="numeric" required pattern="[0-9]+" autocomplete="off"></label>
           <label>Direction (Grid Mils)
             <input id="polarDirection" inputmode="numeric" required pattern="[0-9]+" autocomplete="off"></label>
-          <small id="polarDraftHint" class="dim">Your entries stay here until the location step. Send uses the message box for now.</small>
+          <small id="polarDraftHint" class="dim">Draft only · Your entries stay here.</small>
         </div>
         <div id="gridInputs" hidden role="group" aria-label="Stage 5.1 inputs">
           <label>Grid
             <input id="missionGrid" inputmode="numeric" required pattern="[0-9]{4} [0-9]{4}" placeholder="1234 5678"
               title="Enter two groups of four digits, e.g. 1234 5678" autocomplete="off"></label>
-          <small id="gridDraftHint" class="dim">Your entries stay here until the location step. Send uses the message box for now.</small>
+          <small id="gridDraftHint" class="dim">Draft only · Your entries stay here.</small>
         </div>
         <div class="sendrow" id="sendForm">
           <label for="tx" style="position:absolute;left:-9999px">Transmission</label>

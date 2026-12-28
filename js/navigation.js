@@ -97,15 +97,18 @@ function startLevel(n) {
     $('introTitle').textContent = `Level ${n} · ${levelBySlot(n).name}`;
     $('introStage').textContent = appState.prog.all ? 'Stage ' + n + '.' + (stageOf(n)+1) + ' · Developer Mode' : `Stage ${n}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;
     for (const section of $('levelIntro').querySelectorAll('div')) section.hidden = section.id !== 'intro' + n;
-    if (n === 4) $('polarIntro').textContent = stageOf(n) === 0
-      ? 'Finish the mission with at least 1 of 12 rounds within 50 m in the latest volley. Other feedback does not affect this stage.'
-      : 'Complete a second polar mission to finish Level 4 and unlock Level 5.';
-    if (n === 5) {
-      const first = stageOf(n) === 0;
-      $('gridIntro').textContent = first
-        ? 'Enter two groups of four digits in the Grid box, for example 1234 5678. No grid zone designator is needed. Use the message box for the rest of the mission.'
-        : 'Complete a full Grid Mission using the message box.';
-      $('gridPass').textContent = first
+    if (n === 4 || n === 5) {
+      const guided = stageOf(n) === 0;
+      const mode = guided ? 'Guided Entry' : 'Independent Entry';
+      const instructions = guided
+        ? (n === 4 ? 'Use the two labeled fields.' : 'Use one grid field with two groups of four digits, for example 1234 5678. Spacing is automatic.')
+          + ' Drafts stay in place until the fields are active. Use the message box for other steps.'
+        : 'Use the message box throughout. The guided fields are hidden. Control Help stays available.';
+      $('workflowTitle').textContent = 'Stage ' + n + '.' + (guided ? 1 : 2) + ' · ' + mode;
+      $('workflowText').textContent = instructions;
+      $('introStage').textContent += ' · ' + mode;
+      $(n === 4 ? 'polarIntro' : 'gridIntro').textContent = instructions;
+      $(n === 4 ? 'polarPass' : 'gridPass').textContent = guided
         ? 'At least 1 of 12 rounds in the latest volley must land within 50 m. Other feedback does not affect this stage.'
         : 'Achieve effect on the target with no procedural errors.';
     }

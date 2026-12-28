@@ -79,7 +79,7 @@ function showEffectsReview(m, target) {
       : 'Target status: ' + title + '. ' + summary;
   }
   const dialog = $('effectsReview');
-  dialog.querySelector('button').textContent = advance ? `Continue To Stage ${levelNo}.2` : 'Continue';
+  dialog.querySelector('button').textContent = advance ? `Continue To Stage ${levelNo}.2` : 'Return To Mission';
   dialog.addEventListener('close', () => {
     if (advance && appState.mission === m && appState.course?.pending && m.phase === 'ffe') {
       m.effectsReviewed = true;

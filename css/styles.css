@@ -332,3 +332,8 @@ html.lessMotion,html.lessMotion * {scroll-behavior:auto!important;animation:none
 .studyDialog :is(input,button,select),#studyLinks button,#introLesson {min-height:44px;max-width:100%;box-sizing:border-box;margin-block:5px;white-space:normal}
 .studyDialog input {display:block;width:100%}
 #studyLinks {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+
+#workflow {border-left:3px solid var(--accent);padding-left:10px;margin:6px 0 10px}
+#workflowState {font-size:14px}
+#radioCard:has(#workflow:not([hidden])) #sendForm {position:sticky;bottom:0;z-index:2;background:var(--panel);padding-block:6px}
+#radioCard:has(#workflow:not([hidden])) #sendForm input {box-sizing:border-box}

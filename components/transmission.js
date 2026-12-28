@@ -127,6 +127,13 @@ function refreshChips(force) {
   const gridDraft = appState.course?.n === 5 && firstMissionStage() && m?.phase === 'call' && m.stage === 0;
   $('gridInputs').hidden = !gridDraft && !grid;
   $('gridDraftHint').hidden = !gridDraft;
+  if (isMissionLevel()) {
+    const state = m?.phase === 'done' ? 'Attempt finished · Review your result.' :
+      m?.inFlight || m?.await || m?.phase === 'process' ? 'Submitted · Waiting for a reply.' :
+      polar || grid ? 'Fields active · Additional text is optional.' :
+      draft || gridDraft ? 'Draft fields · Send uses the message box.' : 'Message box active';
+    if ($('workflowState').textContent !== state) $('workflowState').textContent = state;
+  }
   const list = polar || grid ? [] : chipList(), key = list.map(c => c.label).join('|') + '|' + placeholderFor();
   if (!force && key === chipKey) return;
   chipKey = key;
