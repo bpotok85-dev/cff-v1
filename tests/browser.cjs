@@ -510,7 +510,7 @@ async function check(browser,width,route,expected) {
         await next.click();
 
       }
-      assert.equal(await page.locator('#debriefTitle').textContent(),'Level '+levelNo+' passed');
+      assert.equal(await page.locator('#debriefTitle').textContent(),'Level '+levelNo+' Complete');
       assert.ok(await page.evaluate(n=>window.__cffTest().prog.passed[n],levelNo));
       if(levelNo===5) {
         assert.equal(await page.innerText('#debrief [value="next"]'),'Return Home');

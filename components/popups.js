@@ -1,5 +1,5 @@
-import { rangeReview } from './range-ui.js';
-import { ACTIVE_LEVELS, nextActive } from '../levels/index.js';
+import { rangeStageName } from './range-ui.js';
+import { ACTIVE_LEVELS, levelBySlot, nextActive } from '../levels/index.js';
 import { appState } from '../js/session.js';
 import { $ } from '../js/state.js';
 import { newTarget } from '../js/targets.js';
@@ -17,29 +17,30 @@ function showDebrief(n, defer = false) {
   };
   const key = { 1: 'review', 2: 'locationReview', 3: 'adjustmentReview', 4: 'polarReview', 5: 'gridReview' }[n];
   const attempts = appState.prog[key] || [];
-  $('debriefTitle').textContent = `Level ${n} passed`;
   const nextSlot = nextActive(n)?.n;
   dialog.querySelector('[value="close"]').textContent = n === 1 ? 'Return To Review' : 'Close';
   dialog.querySelector('[value="next"]').textContent = !nextSlot ? 'Return Home' : `Start Level ${nextSlot}`;
   dialog.dataset.next = nextSlot ?? 'home';
-  if (n === 1) {
-    $('debriefTitle').textContent = appState.prog.all ? 'Level 1 Review' : 'Level 1 Complete';
-    rangeReview(body,attempts);
-  } else {
-    add('p', !nextSlot ? 'All stages complete.' : `All ${stageCounts[n]} stages complete. Level ${nextSlot} is unlocked.`);
-    Array.from({length: stageCounts[n]}).forEach((_, stage) => {
-      const rows = attempts.filter(r => r.stage === stage);
-      add('h3', `Stage ${n}.${stage + 1}`);
-      if (!rows.length) add('p', 'No saved feedback for this stage.');
-      else if (rows.every(r => !r.notes.length)) add('p', 'All checks passed.');
-      rows.forEach((row, i) => {
-        if (!row.notes.length) return;
-        add('p', 'Attempt ' + (i + 1) + ' · ' + row.summary);
-        const list = add('ul', '');
-        row.notes.forEach(text => add('li', text, list));
-      });
-    });
-  }
+  const developer = appState.prog.all;
+  const flagged = attempts.filter(row => row.notes.length).length;
+  $('debriefTitle').textContent = 'Level ' + n + (developer ? ' Review' : ' Complete');
+  add('p', (developer ? 'Developer Mode' : stageCounts[n] + '/' + stageCounts[n] + ' Stages Complete') +
+    ' · ' + (flagged ? flagged + (flagged === 1 ? ' entry' : ' entries') + ' with feedback' : 'No recorded issues'));
+  levelBySlot(n).stageIds.forEach((id, stage) => {
+    const history = attempts.filter(row => row.stage === stage);
+    if (developer && !history.length) return;
+    const rows = history.filter(row => row.notes.length);
+    const name = n === 1 ? rangeStageName(id) : levelBySlot(n).name;
+    const heading = n + '.' + (stage+1) + ' · ' + name + ' · Complete';
+    if (!rows.length) { add('p',heading); return; }
+    const section = add('details','');
+    add('summary',heading+' · Review ('+rows.length+')',section);
+    for (const row of rows) {
+      add('strong',row.summary,section);
+      const list = add('ul','',section);
+      for (const text of new Set(row.notes)) add('li',text,list);
+    }
+  });
   if (!nextSlot && !appState.prog.all) {
     const total = ACTIVE_LEVELS.reduce((sum,l)=>sum+l.stages,0);
     const completed = ACTIVE_LEVELS.filter(l=>appState.prog.passed[l.n]).reduce((sum,l)=>sum+l.stages,0);
@@ -61,7 +62,10 @@ function openStageReview(ok, finalStage) {
   const dialog = $('stageReview');
   const retry = !ok && !!appState.mission?.failedCorrection;
   dialog.dataset.retry = String(retry);
-  $('stageReviewTitle').textContent = retry ? 'Correction Review' : 'After Action Review';
+  $('stageReviewTitle').textContent = ok ? 'Stage Passed' : 'Stage Failed';
+  $('reviewProgress').textContent = appState.prog.all ? 'Developer Mode' :
+    (finalStage ? stageCounts[appState.course.n] : appState.prog[levelBySlot(appState.course.n).progressKey] || 0) +
+    '/' + stageCounts[appState.course.n] + ' Stages Complete' + (ok ? '' : ' · Earlier credit retained');
   $('reviewClose').hidden = retry || appState.course.n === 3;
   $('aarCard').hidden = true;
   dialog.querySelector('footer').before($('aar'));
@@ -72,6 +76,7 @@ function openStageReview(ok, finalStage) {
   }
   dialog.dataset.final = String(finalStage);
   dialog.showModal();
+  $('reviewContinue').focus({preventScroll:true});
   $('aar').scrollTop = 0;
 }
 function closeStageReview(advance) {

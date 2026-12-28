@@ -337,3 +337,7 @@ html.lessMotion,html.lessMotion * {scroll-behavior:auto!important;animation:none
 #workflowState {font-size:14px}
 #radioCard:has(#workflow:not([hidden])) #sendForm {position:sticky;bottom:0;z-index:2;background:var(--panel);padding-block:6px}
 #radioCard:has(#workflow:not([hidden])) #sendForm input {box-sizing:border-box}
+
+#reviewProgress {margin:0;padding:4px 16px}
+#debrief,#stageReview {box-sizing:border-box;max-height:92dvh;overflow:auto}
+#debriefBody :focus-visible,.studyDialog :focus-visible {outline:2px solid var(--accent);outline-offset:2px}

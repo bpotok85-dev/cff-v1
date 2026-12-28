@@ -83,33 +83,4 @@ export function showRetainedCredit(index) {
   $('result').querySelector('#nextBtn').before(note);
 }
 
-export function rangeReview(body, attempts) {
-  const summary = document.createElement('p');
-  const flagged = attempts.filter(row=>row.notes.length).length;
-  const developer = appState.prog.all;
-  summary.textContent = (developer ? 'Developer Mode · ' : stageCounts[1] + '/' + stageCounts[1] + ' Stages Complete · ') +
-    (flagged ? flagged + (flagged === 1 ? ' entry' : ' entries') + ' with feedback' : 'No recorded issues');
-  body.append(summary);
-  levelBySlot(1).stageIds.forEach((id, index) => {
-    const history = attempts.filter(row => row.stage === index);
-    if (developer && !history.length) return;
-    const rows = history.filter(row => row.notes.length);
-    const section = document.createElement(rows.length ? 'details' : 'p');
-    const heading = document.createElement(rows.length ? 'summary' : 'span');
-    heading.textContent = '1.' + (index+1) + ' · ' + stages[id][0] + ' · Complete' +
-      (rows.length ? ' · Review (' + rows.length + ')' : '');
-    section.append(heading);
-    for (const row of rows) {
-      const title = document.createElement('strong');
-      title.textContent = row.summary;
-      const list = document.createElement('ul');
-      for (const text of row.notes) {
-        const li = document.createElement('li');
-        li.textContent = text;
-        list.append(li);
-      }
-      section.append(title,list);
-    }
-    body.append(section);
-  });
-}
+export function rangeStageName(id) { return stages[id][0]; }

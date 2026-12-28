@@ -28,7 +28,7 @@ function levelResult(ok, why) {
   }
   let passedNow = false;
   if ((n === 3 || n === 4 || n === 5) && !$('aarCard').hidden) {
-    (appState.prog[n === 5 ? "gridReview" : n === 4 ? "polarReview" : "adjustmentReview"] ||= []).push({ stage: stage, summary: ok ? 'GO' : 'NO-GO', notes: ok ? [] : reasons });
+    (appState.prog[n === 5 ? "gridReview" : n === 4 ? "polarReview" : "adjustmentReview"] ||= []).push({ stage: stage, summary: ok ? 'Passed' : 'Failed', notes: ok ? noted : reasons });
   }
   const stageDone = staged(n) && ok;
   const finalStage = stageDone && stage === stageCounts[n] - 1;
