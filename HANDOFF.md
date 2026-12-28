@@ -1,5 +1,9 @@
 # Development handoff
 
+Session 2 was pushed and verified at 94cfa7e on development. Sessions 3–10 are local only. Recovery branch backup/pre-session-3. Review docs/SESSION-3-10.md and the checklist under ../Session3-10. The separate map tutorial, physical keyboard and cross-browser/accessibility checks, first-time observation and release approval remain open.
+
+Chrome 159.0.8154.113. Module graph passed with 69 modules and 207 unique IDs. Broad regression passed at 1280 and 520 with 58/58 startup checks and all seven registered levels opened and reset. Used the low-memory harness with a blank navigation and garbage collection between reloads. After final layout polish, tests/study.cjs, tests/range-ui.cjs and tests/reading-options.cjs passed at 390 and 1280 with real reloads and disposable profiles. tests/home.cjs passed eight widths, all 18 selections and the demo. Local preview verified on 8061. No live deployment.
+
 Session 2 follow-up is local on development. See docs/SESSION-2-HANDOFF.md for reading preferences, warning behavior and review steps. Recovery point eaed441. Session 3 is not implemented. The separate Claude brief and screenshots are in the sibling Session2-polish directory.
 
 Reading options and Level 1 UI tests passed at 390 and 1280. The Level 2 handoff test now waits for the intro dialog before reading its title. Home passed eight widths, all 18 developer entries and all profile checks. The first broad browser run timed out under memory pressure. All seven levels and 58/58 startup checks passed at 1280 and 520 on a temporary low-memory rerun that navigated via about:blank and reclaimed browser memory between loads instead of calling reload. The focused tests exercised real reloads. Keep suites sequential. Local review pending. No GitHub publication.

@@ -69,7 +69,7 @@ function practice(level,index) {
   panel.close();
   appState.practice = {prog:appState.prog,stats:appState.stats,level,index};
   appState.stats = {...appState.stats};
-  appState.prog = {passed:{...appState.prog.passed},best:{},streak:{},all:false,
+  appState.prog = {passed:structuredClone(appState.prog.passed),best:{},streak:{},all:false,
     rangeStage:0,locationStage:0,practiceDone:[],locationsDone:[],[level.progressKey]:index};
   delete appState.prog.passed[level.n];
   $('mLevels').hidden = true;
@@ -88,6 +88,7 @@ export function exitPractice() {
 }
 export function finishPractice() {
   const {level,index} = appState.practice;
+  for (const id of ['nextBtn','locNext']) if ($(id)) $(id).hidden = true;
   openPanel('Practice Complete',showHome);
   node('p','Stage '+level.n+'.'+(index+1)+' passed in practice. Your normal progress and scores are unchanged.');
   action('Practice Again',()=>{

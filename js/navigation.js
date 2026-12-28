@@ -96,7 +96,7 @@ function startLevel(n) {
     $('levelIntro').querySelector('button').textContent = 'Continue';
     $('terrainIntro').hidden = n !== 2 || stageOf(2) !== 0;
     $('introTitle').textContent = `Level ${n} · ${levelBySlot(n).name}`;
-    $('introStage').textContent = appState.prog.all ? 'Stage ' + n + '.' + (stageOf(n)+1) + ' · Developer Mode' : `Stage ${n}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;
+    $('introStage').textContent = appState.practice ? 'Stage ' + n + '.' + (stageOf(n)+1) + ' · Practice' : appState.prog.all ? 'Stage ' + n + '.' + (stageOf(n)+1) + ' · Developer Mode' : `Stage ${n}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;
     for (const section of $('levelIntro').querySelectorAll('div')) section.hidden = section.id !== 'intro' + n;
     if (n === 4 || n === 5) {
       const guided = stageOf(n) === 0;

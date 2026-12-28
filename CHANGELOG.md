@@ -2,6 +2,9 @@
 
 ## Development
 
+- Sessions 3–7 improve input validation, visible progress, draft and waiting states, mobile actions, and the optional delivery desk tutorial.
+- Sessions 8–10 consolidate stage feedback, add isolated practice, grouped local mistake history and an 18-stage summary, and provide a separate ungraded interface check.
+
 - Shorten repeat Level 1 introductions, keep instructions expandable and distinguish Start, Resume and replay states.
 - Add reading settings for automatic advancement, confirmation duration, notification duration, full introductions and reduced interface motion.
 - Indicate retained credit after misses. Warn when browser progress cannot be saved and protect unreadable progress from automatic replacement.

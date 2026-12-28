@@ -80,7 +80,7 @@ function setStatus(text, live) { ui.status.hidden = !text; ui.status.className =
 function refreshStatus() {
   if (appState.course?.n === 3 && appState.mission) {
     const m = appState.mission;
-    const waiting = m.inFlight > 0;
+    const waiting = m.inFlight > 0 || m.phase === 'process';
     const text = m.phase === 'awaitStart' ? 'Select Fire First Round to enable the fields.' :
       waiting ? 'Submitted · Waiting for the result.' :
       m.phase === 'done' ? 'Attempt finished · Review your result.' : 'Ready · Leave unused fields blank.';
@@ -91,7 +91,7 @@ function refreshStatus() {
   refreshChips(); if (!ui.tx.value) updatePreview();
   if (!appState.mission || appState.mission.phase === 'done') return;
   const m = appState.mission;
-  if (m.phase === 'awaitStart') return setStatus('Ready · Select Fire first round to begin', false);
+  if (m.phase === 'awaitStart') return setStatus(appState.course?.n === 3 ? '' : 'Ready · Select Fire first round to begin', false);
   if (m.inFlight > 0 && m.nextImpact) {
     if (appState.course?.n === 3) return setStatus('', false);
     const secs = Math.max(0, Math.ceil((m.nextImpact - performance.now()) / 1000));

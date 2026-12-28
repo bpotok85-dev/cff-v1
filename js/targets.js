@@ -110,6 +110,7 @@ function newTarget() {
     delete appState.course.previousMap;
   }
   $('terrainCard').hidden = !terrain;
+  if (appState.course?.n === 2) $('board').hidden = terrain;
   $('terrainBar').hidden = true;
   $('terrainMap').hidden = false;
   $('checkPosition').disabled = true;

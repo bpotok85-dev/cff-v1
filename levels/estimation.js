@@ -43,13 +43,14 @@ function checkPractice({item, span, total}) {
     appState.course.pending = false;
     saveProg();
   }
+  if (complete && appState.practice) { ui.result.hidden = true; return; }
   if (ok && !span && modelDelay()) {
     const target = appState.target, course = appState.course;
     ui.result.hidden = true;
     $('modelCorrect').textContent = '✓ Correct · ' + answer + (complete ? ' · Stage 1.1 Passed' : '');
     $('modelCorrect').hidden = false;
     setTimeout(() => {
-      if (appState.course === course && appState.target === target && !(complete && appState.practice)) newTarget();
+      if (appState.course === course && appState.target === target) newTarget();
     }, modelDelay());
     return;
   }

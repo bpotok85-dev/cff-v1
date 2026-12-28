@@ -29,6 +29,8 @@ Level definitions contain data only. Levels 4 and 5 share the same runtime. Chan
 
 The [profile demo](demo/index.html) runs independently of player storage when served over HTTP. The trainer loads the same Home components. See [UI integration](docs/UI-INTEGRATION.md), [curriculum](docs/CURRICULUM.md), [learning objectives](docs/LEARNING-OBJECTIVES.md) and the [review checklist](docs/TEST-CHECKLIST.md).
 
+See the [Sessions 3–10 local review guide](docs/SESSION-3-10.md) for practice, history, message tutorials and release checks.
+
 ## Checks
 
 Use Node 24 from the repository root. The module check requires no packages.
@@ -48,6 +50,7 @@ node tests/browser.cjs
 node tests/home.cjs
 node tests/range-ui.cjs
 node tests/reading-options.cjs
+node tests/study.cjs
 ```
 
 Run browser.cjs for the seven-level smoke test, home.cjs for Home range-ui.cjs for [Level 1 interactions](docs/SESSION-2-HANDOFF.md) and reading-options.cjs for saved preferences and storage failures. For the historical baseline set `$env:COMPARE_BACKUP = '1'` and run it again for visual comparison mode. This second mode needs the original Git history and compares the first three level screens against the original release. Home intentionally differs from the backup, so the suite checks the level list, progress counter and replay behavior separately. Clear the flag with `Remove-Item Env:COMPARE_BACKUP` to return to smoke mode.

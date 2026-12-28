@@ -30,7 +30,7 @@ export function showRangeStage(index) {
   const {course,prog} = appState;
   const [title,goal,action,pass] = stages[levelBySlot(1).stageIds[index]];
   const label = 'Stage 1.' + (index+1);
-  const progress = prog.all ? 'Developer Mode' : prog.passed[1] ? 'Level Complete · Replay' : index + '/' + stageCounts[1] + ' Stages Complete';
+  const progress = appState.practice ? 'Practice' : prog.all ? 'Developer Mode' : prog.passed[1] ? 'Level Complete · Replay' : index + '/' + stageCounts[1] + ' Stages Complete';
   $('drillCard').querySelector('h2').textContent = label + ' · ' + title;
   $('rangeLevel').textContent = 'Level 1 · ' + progress;
   if (course.rangeScreen === index) return;
@@ -64,7 +64,7 @@ export function rangeParts(index, count, total) {
 
 export function rangeVerdict(index, passed) {
   const count = index + Number(passed);
-  if (!appState.prog.all && !appState.prog.passed[1]) $('rangeLevel').textContent = 'Level 1 · ' + count + '/' + stageCounts[1] + ' Stages Complete';
+  if (!appState.practice && !appState.prog.all && !appState.prog.passed[1]) $('rangeLevel').textContent = 'Level 1 · ' + count + '/' + stageCounts[1] + ' Stages Complete';
   const status = document.createElement('p');
   status.className = passed ? 'ok' : 'dim';
   status.textContent = 'Stage 1.' + (index+1) + (passed ? ' Passed' : ' In Progress');
@@ -77,7 +77,7 @@ export function showRetainedCredit(index) {
   const total = index === 2 ? 3 : appState.target.practice?.total;
   const retained = parts ? parts + '/' + total + ' complete. Credit kept in ' + creditLocation() + '.' : '';
   const note = document.createElement('p');
-  const previous = !p.all && p.passed[1] ? 'Level 1 remains complete.' :
+  const previous = appState.practice ? 'Practice · Regular progress is unchanged.' : !p.all && p.passed[1] ? 'Level 1 remains complete.' :
     index && !p.all ? 'Earlier stages remain complete.' : '';
   note.textContent = [previous,retained].filter(Boolean).join(' ') || 'No credit lost. Try again.';
   $('result').querySelector('#nextBtn').before(note);

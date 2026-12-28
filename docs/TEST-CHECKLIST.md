@@ -33,3 +33,7 @@ Browser emulation does not cover real touch hardware, assistive technology, othe
 ### Reading preferences and storage
 
 Run tests/reading-options.cjs with the README browser test settings. It exercises manual and timed advancement, first and repeat introductions, the always-show override, preference persistence, retained-credit messages, simulated quota recovery, malformed saves and blocked storage at 390 and 1280 pixels. Fault injection is confined to disposable pages.
+
+### Sessions 3–10
+
+Run tests/study.cjs with the same temporary browser profile configuration as tests/home.cjs. Check the summary, tutorial validation and replay, isolated practice, restored progress after reload and history clearing at 390 and 1280 pixels. The broad suite additionally checks marker continuity, input preservation and all registered levels. Keep Chrome suites sequential. See SESSION-3-10.md for human review items.
