@@ -29,3 +29,7 @@ Browser emulation does not cover real touch hardware, assistive technology, othe
 - For 1.3 submit correct, incorrect, correct and correct attempts. Expect 1/3, 1/3, 2/3 and 3/3 with one transition to 1.4.
 - Open the final review, expand details, close with Escape and reopen from the result. Check the handoff to 2.1.
 - Run tests/range-ui.cjs, tests/browser.cjs and tests/home.cjs sequentially with the optional browser dependency.
+
+### Reading preferences and storage
+
+Run tests/reading-options.cjs with the README browser test settings. It exercises manual and timed advancement, first and repeat introductions, the always-show override, preference persistence, retained-credit messages, simulated quota recovery, malformed saves and blocked storage at 390 and 1280 pixels. Fault injection is confined to disposable pages.

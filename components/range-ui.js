@@ -1,3 +1,5 @@
+import { fullIntroduction, modelDelay } from '../js/preferences.js';
+import { creditLocation } from '../js/storage.js';
 import { appState } from '../js/session.js';
 import { $ } from '../js/state.js';
 import { showParts, stageCounts } from '../js/stages.js';
@@ -5,7 +7,7 @@ import { levelBySlot } from '../levels/index.js';
 
 const stages = {
   'range/identify': ['Target Identification', 'Recognize each model in the set.',
-    'Choose a target type and select Check Answer. Correct answers advance automatically.',
+    'Choose a target type and select Check Answer. Correct answers count once.',
     'Identify all five models. Missed models return later.'],
   'range/measure': ['Binocular Measurement', 'Complete three reference shapes.',
     'Enter the reading for the highlighted edge and select Check Reading.',
@@ -28,7 +30,7 @@ export function showRangeStage(index) {
   const {course,prog} = appState;
   const [title,goal,action,pass] = stages[levelBySlot(1).stageIds[index]];
   const label = 'Stage 1.' + (index+1);
-  const progress = prog.all ? 'Developer Mode' : index + '/' + stageCounts[1] + ' Stages Complete';
+  const progress = prog.all ? 'Developer Mode' : prog.passed[1] ? 'Level Complete · Replay' : index + '/' + stageCounts[1] + ' Stages Complete';
   $('drillCard').querySelector('h2').textContent = label + ' · ' + title;
   $('rangeLevel').textContent = 'Level 1 · ' + progress;
   if (course.rangeScreen === index) return;
@@ -37,7 +39,13 @@ export function showRangeStage(index) {
   $('introStage').textContent = label + ' · ' + progress;
   for (const section of $('levelIntro').querySelectorAll(':scope > div')) section.hidden = section.id !== 'intro1';
   $('rangeGoal').textContent = goal;
-  $('rangeIntro').textContent = action;
+  const full = fullIntroduction(levelBySlot(1).stageIds[index],prog.all);
+  $('rangeInstructions').open = full;
+  $('rangeInstructions').querySelector('summary').textContent = full ? 'What To Do' : 'View Instructions';
+  $('rangeIntro').textContent = action + (index === 0 && modelDelay() ? ' Correct answers advance automatically.' : '');
+  const started = !prog.all && (prog.review?.some(row => row.stage === index) ||
+    (index < 2 && prog.practiceDone?.length) || (index === 2 && prog.rangeCorrect));
+  $('levelIntro').querySelector('button').textContent = (started ? 'Resume ' : 'Start ') + label;
   $('rangePass').textContent = pass + (index >= 2 ? ' The limit is 7% or 50 m, whichever is greater.' : '');
   $('levelIntro').showModal();
   $('levelIntro').scrollTop = 0;
@@ -56,11 +64,23 @@ export function rangeParts(index, count, total) {
 
 export function rangeVerdict(index, passed) {
   const count = index + Number(passed);
-  if (!appState.prog.all) $('rangeLevel').textContent = 'Level 1 · ' + count + '/' + stageCounts[1] + ' Stages Complete';
+  if (!appState.prog.all && !appState.prog.passed[1]) $('rangeLevel').textContent = 'Level 1 · ' + count + '/' + stageCounts[1] + ' Stages Complete';
   const status = document.createElement('p');
   status.className = passed ? 'ok' : 'dim';
   status.textContent = 'Stage 1.' + (index+1) + (passed ? ' Passed' : ' In Progress');
   $('result').prepend(status);
+}
+
+export function showRetainedCredit(index) {
+  const p = appState.prog;
+  const parts = index < 2 ? p.practiceDone.length : index === 2 ? p.rangeCorrect || 0 : 0;
+  const total = index === 2 ? 3 : appState.target.practice?.total;
+  const retained = parts ? parts + '/' + total + ' complete. Credit kept in ' + creditLocation() + '.' : '';
+  const note = document.createElement('p');
+  const previous = !p.all && p.passed[1] ? 'Level 1 remains complete.' :
+    index && !p.all ? 'Earlier stages remain complete.' : '';
+  note.textContent = [previous,retained].filter(Boolean).join(' ') || 'No credit lost. Try again.';
+  $('result').querySelector('#nextBtn').before(note);
 }
 
 export function rangeReview(body, attempts) {

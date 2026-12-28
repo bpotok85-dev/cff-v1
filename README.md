@@ -47,9 +47,10 @@ $env:NODE_PATH = (Resolve-Path ../cff-test-tools/node_modules).Path
 node tests/browser.cjs
 node tests/home.cjs
 node tests/range-ui.cjs
+node tests/reading-options.cjs
 ```
 
-Run browser.cjs for the seven-level smoke test, home.cjs for Home and range-ui.cjs for [Level 1 interactions](docs/SESSION-2-HANDOFF.md). For the historical baseline set `$env:COMPARE_BACKUP = '1'` and run it again for visual comparison mode. This second mode needs the original Git history and compares the first three level screens against the original release. Home intentionally differs from the backup, so the suite checks the level list, progress counter and replay behavior separately. Clear the flag with `Remove-Item Env:COMPARE_BACKUP` to return to smoke mode.
+Run browser.cjs for the seven-level smoke test, home.cjs for Home range-ui.cjs for [Level 1 interactions](docs/SESSION-2-HANDOFF.md) and reading-options.cjs for saved preferences and storage failures. For the historical baseline set `$env:COMPARE_BACKUP = '1'` and run it again for visual comparison mode. This second mode needs the original Git history and compares the first three level screens against the original release. Home intentionally differs from the backup, so the suite checks the level list, progress counter and replay behavior separately. Clear the flag with `Remove-Item Env:COMPARE_BACKUP` to return to smoke mode.
 
 The suite uses disposable profiles, a loopback server under /cff-v1/ and blocked external fonts. It tests startup, navigation, saved state, map controls and target resets at two widths. It does not play every mission to completion.
 

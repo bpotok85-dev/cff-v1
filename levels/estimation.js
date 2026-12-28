@@ -1,8 +1,9 @@
+import { modelDelay } from '../js/preferences.js';
 import { appState } from '../js/session.js';
 import { TYPES, apparentWidth, exactMils, gradeOf, rangeTol, wormRange } from '../js/core.js';
 import { orientInfo } from '../js/models.js';
 import { $, ui } from '../js/state.js';
-import { rangeParts, rangeVerdict } from '../components/range-ui.js';
+import { rangeParts, rangeVerdict, showRetainedCredit } from '../components/range-ui.js';
 import { stageCounts } from '../js/stages.js';
 import { saveProg } from '../js/storage.js';
 import { newTarget } from '../js/targets.js';
@@ -40,20 +41,21 @@ function checkPractice({item, span, total}) {
     appState.course.pending = false;
     saveProg();
   }
-  if (ok && !span) {
+  if (ok && !span && modelDelay()) {
     const target = appState.target, course = appState.course;
     ui.result.hidden = true;
     $('modelCorrect').textContent = '✓ Correct · ' + answer + (complete ? ' · Stage 1.1 Passed' : '');
     $('modelCorrect').hidden = false;
     setTimeout(() => {
       if (appState.course === course && appState.target === target) newTarget();
-    }, 1500);
+    }, modelDelay());
     return;
   }
   ui.result.hidden = false;
   ui.result.innerHTML = '<div class="big"></div><button type="button" id="nextBtn" class="primary"></button>';
   ui.result.firstChild.textContent = (ok ? 'Correct · ' : 'Incorrect · Correct answer: ') + answer;
   rangeVerdict(stage,complete);
+  if (!ok) showRetainedCredit(stage);
   $('nextBtn').textContent = complete ? 'Continue To Stage 1.' + (stage + 2) : span ? 'Next Reading' : 'Next Model';
   $('nextBtn').addEventListener('click', newTarget);
   $('nextBtn').focus();
@@ -140,6 +142,7 @@ function checkEstimate() {
         appState.prog.rangeCorrect = 0;
       }
       levelResult(grade === 'GO', 'Range estimate outside the accuracy standard.');
+      if (grade !== 'GO') showRetainedCredit(stage);
     }
   }
 }

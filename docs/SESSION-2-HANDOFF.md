@@ -30,3 +30,19 @@ The starting point and local recovery branch backup/pre-session-2 both point to 
 - tests/browser.cjs checks natural early transitions. tests/range-ui.cjs checks later transitions and form behavior. tests/home.cjs covers the Home menu and developer shortcuts.
 
 The final review uses current-run feedback only. Persistent mistake history and cross-level review redesign remain separate work. No player save or live deployment is needed for testing.
+
+## Reading and accessibility follow-up
+
+Recovery branch backup/pre-session-2-polish points to eaed441. Settings on Home offers these preferences.
+
+| Option | Default | Other choices |
+|---|---|---|
+|Advance after a correct 1.1 response|Automatic|Manual next button|
+|Automatic confirmation|1.5 seconds|3, 5 or 10 seconds|
+|Temporary notifications|12 seconds|20 seconds or until dismissed or a new activity clears them|
+|Full Level 1 introductions|First visit per stage|Every visit|
+|Interface motion|Follow system preference|Reduce CSS motion|
+
+The preference key cff-reading-options-v1 stores these choices and seen stage IDs independently of progress. Developer mode uses full introductions and leaves seen IDs alone. A normal revisit keeps the pass condition visible. Selecting View Instructions opens the full directions. A partially attempted stage uses Resume. A completed level remains complete during replay.
+
+If a write fails, the app keeps current credit in memory and warns before the user leaves. The warning clears on the next successful progress write. If browser access is blocked at startup or the existing progress record cannot be parsed, the app avoids replacing it and warns that new work lasts only for this tab. Reload after restoring access. There is no cloud sync. Reduced interface motion does not change canvas playback or simulation timing.

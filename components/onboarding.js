@@ -2,9 +2,9 @@ const steps = [
   ['Choose A Level', 'Open an available row. Completing a level unlocks the next one.', '01 · Shapes|Complete'],
   ['Read Your Progress', 'The fraction counts finished stages. Here, one of three is complete and two remain.', '02 · Patterns|Stage 1/3'],
   ['Resume Later', 'Continue opens your first unfinished level at its saved stage. Use the same browser and site to keep your progress.', 'Continue · Level 2'],
-  ['Read The Review', 'Check the result first. If you see Try Again, review the feedback and retry. Completed stages stay saved.', 'Try Again|Review the highlighted item'],
+  ['Read The Review', 'Check the result first. If you see Try Again, review the feedback and retry. You keep completed stages.', 'Try Again|Review the highlighted item'],
   ['Find Help', 'On Home, open Help & Tutorials to revisit these steps. Settings contains developer controls for testing.', 'Help & Tutorials'],
-  ['Return Home', 'Select Home to leave an activity. Stage progress is saved, but an unfinished attempt may restart.', 'Home|Levels']
+  ['Return Home', 'Select Home to leave an activity. An unfinished attempt may restart. Check for storage warnings before closing this tab.', 'Home|Levels']
 ];
 const topics = [
   ['Understanding Levels', 'Each row contains stages. Complete all stages in the current level to unlock the next row. You can revisit completed levels.'],

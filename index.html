@@ -38,10 +38,13 @@
 <dialog id="levelIntro" aria-labelledby="introTitle">
   <h2 id="introTitle"></h2>
   <p id="introStage"></p>
+  <p class="saveWarning" role="alert" hidden></p>
   <div id="intro1" hidden>
     <p id="rangeGoal"></p>
-    <h3>What To Do</h3>
-    <p id="rangeIntro"></p>
+    <details id="rangeInstructions" open>
+      <summary>What To Do</summary>
+      <p id="rangeIntro"></p>
+    </details>
     <h3>How To Pass</h3>
     <p id="rangePass"></p>
   </div>
@@ -51,7 +54,7 @@
     <p>For stages 2.2–2.5, open the map with <b>M</b> and plot the target. Enter its 8-digit grid in the Target Location panel and select <b>Check Grid</b>.</p>
     <h3>How To Pass</h3>
     <p>Earn one <b>GO</b> in each of the four target stages. You pass if your grid meets the accuracy standard or both the direction and distance checks pass.</p>
-    <p>If you miss, retry the current stage. Your completed stages stay saved.</p>
+    <p>If you miss, retry the current stage. You keep completed stages.</p>
   </div>
   <div id="intro3" hidden>
   <h3>What To Do</h3>
@@ -60,7 +63,7 @@
   <ul>
     <li>Get each correction right on the first try.</li>
     <li>Call Fire for effect at the right time. Calling early or making an extra correction after a good round costs you the attempt.</li>
-    <li>Pass one mission in each of the three stages. If you miss, retry that stage. Completed stages stay saved.</li>
+    <li>Pass one mission in each of the three stages. If you miss, retry that stage. You keep completed stages.</li>
   </ul>
   <p>If a correction fails the attempt, review the feedback and select <b>New Target</b> to retry the same stage.</p>
   </div>
@@ -68,19 +71,20 @@
     <h3>What To Do</h3>
     <p id="polarIntro"></p>
     <h3>How To Pass</h3>
-    <p>Pass one mission per stage. If you miss, review the feedback and retry the current stage. Your completed stage stays saved.</p>
+    <p>Pass one mission per stage. If you miss, review the feedback and retry the current stage. You keep the completed stage.</p>
   </div>
   <div id="intro5" hidden>
     <h3>What To Do</h3>
     <p id="gridIntro"></p>
     <h3>How To Pass</h3>
     <p id="gridPass"></p>
-    <p>Pass once per stage. If you miss, retry the current stage. Completed stages stay saved.</p>
+    <p>Pass once per stage. If you miss, retry the current stage. You keep completed stages.</p>
   </div>
   <form method="dialog"><button class="primary" autofocus>Continue</button></form>
 </dialog>
 <dialog id="debrief" aria-labelledby="debriefTitle">
   <h2 id="debriefTitle">Level 1 passed</h2>
+  <p class="saveWarning" role="alert" hidden></p>
   <div id="debriefBody" tabindex="0" autofocus></div>
   <form method="dialog">
     <button value="close">Close</button>
@@ -100,6 +104,7 @@
       <button type="button" id="mFree" aria-pressed="false" hidden>Free Play</button>
     </div>
   </header>
+  <p id="saveWarning" class="saveWarning" role="alert" hidden></p>
 
   <section class="home" id="home" aria-label="Home">
     <div class="home-intro" hidden>
@@ -112,7 +117,7 @@
           <h3>Levels</h3>
           <span id="homeProgress"></span>
         </div>
-        <p id="homeRules">Complete each stage once to unlock the next level. Progress is saved in this browser.</p>
+        <p id="homeRules">Complete each stage once to unlock the next level. Progress uses this browser’s local storage.</p>
         <ol class="hladder" id="hLadder"></ol>
         <div id="startupStatus" role="status">
           <p>Loading levels…</p>
@@ -129,6 +134,19 @@
     </div>
     <details class="home-settings">
       <summary>Settings</summary>
+      <fieldset id="readingOptions">
+        <legend>Reading And Accessibility</legend>
+        <label><input type="checkbox" id="autoModel" checked> Automatically advance after correct answers in 1.1</label>
+        <label>1.1 confirmation duration
+          <select id="modelDelay"><option value="1500">1.5 seconds</option><option value="3000">3 seconds</option><option value="5000">5 seconds</option><option value="10000">10 seconds</option></select>
+        </label>
+        <label>Other temporary notifications
+          <select id="toastDelay"><option value="12000">12 seconds</option><option value="20000">20 seconds</option><option value="0">Until dismissed or next activity</option></select>
+        </label>
+        <label><input type="checkbox" id="fullIntro"> Always show full Level 1 introductions</label>
+        <label><input type="checkbox" id="lessMotion"> Reduce interface motion</label>
+        <p id="prefWarning" class="saveWarning" role="alert" hidden>Preferences are available only in this tab. Browser storage is unavailable.</p>
+      </fieldset>
       <label class="devtog" for="devAll"><input type="checkbox" id="devAll"> Developer mode · Choose any stage and show self-checks. Practice does not change saved progress.</label>
     </details>
   </section>
@@ -238,7 +256,7 @@
       <div class="card" id="levelsCard" hidden>
         <div class="cardhead"><h2>Levels</h2><button type="button" class="linkbtn" id="lvReset">Reset Progress</button></div>
         <ol class="lvlist" id="lvList"></ol>
-        <p class="hint">Pass each level to unlock the next. Progress is saved on this device.</p>
+        <p class="hint">Pass each level to unlock the next. Progress uses this browser’s local storage.</p>
       </div>
 
       <div class="card" id="terrainCard" hidden>

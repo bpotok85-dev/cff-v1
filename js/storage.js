@@ -3,13 +3,37 @@ import { levelBySlot } from '../levels/index.js';
 const validStage = (n, value) => Number.isInteger(value) && value >= 0 && value < levelBySlot(n).stages ? value : 0;
 
 const NEED = 3, PSTORE = 'cff-trainer-levels-v1', FREE_WINDOW = 300;
+let readBlocked = false;
+let writeFailed = false;
+function warn(message) {
+  for (const box of document.querySelectorAll('.saveWarning:not(#prefWarning)')) {
+    box.textContent = message;
+    box.hidden = !message;
+  }
+}
+function storeProgress(progress) {
+  if (readBlocked) return;
+  try {
+    localStorage.setItem(PSTORE, JSON.stringify(progress));
+    if (writeFailed) warn('');
+    writeFailed = false;
+  } catch {
+    writeFailed = true;
+    warn('Progress could not be saved. Keep this tab open. Reloading may lose recent work.');
+  }
+}
+export function creditLocation() {
+  return appState.prog.all || readBlocked || writeFailed ? 'this session' : 'this browser';
+}
 const readReview = rows => Array.isArray(rows) ? rows.filter(r => Number.isInteger(r?.stage) && typeof r.summary === 'string' && Array.isArray(r.notes) && r.notes.every(t => typeof t === 'string')) : [];
 appState.prog = { locationVersion: 2, rangeVersion: 2, rangeStage: 0, passed: {}, best: {}, streak: {}, all: false };
 // Saved progress is validated field by field: anything missing, mistyped or corrupted falls back to empty, so a
 // bad save can never stop the app from loading (it just starts that part over).
 { const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   try {
-    const p = JSON.parse(localStorage.getItem(PSTORE));
+    const raw = localStorage.getItem(PSTORE);
+    const p = JSON.parse(raw);
+    if (raw !== null && (!p || typeof p !== 'object' || Array.isArray(p))) throw new Error('Invalid save');
     if (p && typeof p === 'object' && !Array.isArray(p)) appState.prog = {
       rangeVersion: 2,
       rangeStage: p.rangeVersion === 2 ? validStage(1, p.rangeStage)
@@ -30,10 +54,14 @@ appState.prog = { locationVersion: 2, rangeVersion: 2, rangeStage: 0, passed: {}
       review: readReview(p.review).map(r => p.rangeVersion === 2 ? r : {...r, stage:r.stage+2}), locationReview: readReview(p.locationReview).map(r => p.locationVersion === 2 ? r : {...r, stage:r.stage+1}),
       passed: obj(p.passed), best: obj(p.best), streak: obj(p.streak), all: p.all === true, v: p.v
     };
-  } catch (_) {} }
+  } catch {
+    readBlocked = true;
+    warn('Saved progress could not be read. The original save is untouched. New progress lasts only in this tab.');
+  }
+}
 if (!appState.prog.v) {                                      // v2 (6 Nov): Full mission dropped as a level; Linear target moves from 7 to 6
   for (const k of ['passed', 'best', 'streak']) { delete appState.prog[k][6]; if (appState.prog[k][7] != null) { appState.prog[k][6] = appState.prog[k][7]; delete appState.prog[k][7]; } }
-  appState.prog.v = 2; try { localStorage.setItem(PSTORE, JSON.stringify(appState.prog)); } catch (_) {}
+  appState.prog.v = 2; storeProgress(appState.prog);
 }
 // Only the developer preference belongs in the player's save. Each explicit
 // stage selection gets a fresh in-memory run, including its own review history.
@@ -44,7 +72,7 @@ function resetDeveloperRun() {
 if (player.all) resetDeveloperRun();
 const saveProg = () => {
   if (appState.prog !== player) return;
-  try { localStorage.setItem(PSTORE, JSON.stringify(player)); } catch (_) {}
+  storeProgress(player);
 };
 function setDeveloperMode(on) {
   appState.prog = player;

@@ -19,6 +19,7 @@ function showDebrief(n, defer = false) {
   const attempts = appState.prog[key] || [];
   $('debriefTitle').textContent = `Level ${n} passed`;
   const nextSlot = nextActive(n)?.n;
+  dialog.querySelector('[value="close"]').textContent = n === 1 ? 'Return To Review' : 'Close';
   dialog.querySelector('[value="next"]').textContent = !nextSlot ? 'Return Home' : `Start Level ${nextSlot}`;
   dialog.dataset.next = nextSlot ?? 'home';
   if (n === 1) {

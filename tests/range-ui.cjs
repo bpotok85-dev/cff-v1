@@ -84,6 +84,7 @@ async function check(browser, url, width) {
   await page.keyboard.press('Escape');
   await click('#nextBtn');
   await click('#debrief [value="next"]');
+  await page.waitForSelector('#levelIntro[open]');
   assert.match(await page.innerText('#introStage'),/Stage 2[.]1/);
   assert.deepEqual(errors,[]);
   console.log(width,'entry validation, home, retained credit, duplicate guard, stages 1.3–1.6 and Level 2 handoff passed');

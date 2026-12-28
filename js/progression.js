@@ -3,7 +3,7 @@ import { $, level } from './state.js';
 import { developerRow, stageCounts, stageKey, stageOf, staged } from './stages.js';
 import { selectLevel, newScore, startLevel } from './navigation.js';
 import { LEVELS, ACTIVE_LEVELS, levelBySlot } from '../levels/index.js';
-import { resetProgress, NEED, saveProg } from './storage.js';
+import { resetProgress, NEED, saveProg, creditLocation } from './storage.js';
 import { openStageReview, showDebrief } from '../components/popups.js';
 import { notify } from '../components/feedback.js';
 
@@ -64,7 +64,7 @@ function levelResult(ok, why) {
   if (finalStage) return;
   if (passedNow) { notify(`Level ${n} passed`, n < LEVELS.length ? `Level ${n + 1}, ${LEVELS[n].name}, is unlocked. Open the level list to start it.` : 'Every level passed.'); showList(true); }
   else if (stageDone) notify(`Stage ${n}.${stage + 1} passed`, `Select Next target to start Stage ${n}.${stageOf(n) + 1}.`);
-  else if (staged(n)) notify(`Try Stage ${n}.${stageOf(n) + 1} again`, 'Your progress is saved.', 'warn');
+  else if (staged(n)) notify(`Try Stage ${n}.${stageOf(n) + 1} again`, `Credit kept in ${creditLocation()}.`, 'warn');
   else if (ok) notify('Counts toward the streak', `${s} of ${NEED} in a row.${noted.length ? ` ${noted.length} minor slip${noted.length > 1 ? 's' : ''} noted in the review.` : ''}`);
   else notify(`Doesn't count · Level ${n} streak reset`, reasons.join(' ') + (n >= 3 && !$('aarCard').hidden ? ' Details in the after-action review.' : ''), 'warn', true);
 }

@@ -1,3 +1,4 @@
+import { toastDelay } from '../js/preferences.js';
 import { firstMissionStage, isMissionLevel } from '../js/stages.js';
 import { meetsStage41Standard } from '../levels/level-4.js';
 import { finish } from '../js/completion.js';
@@ -16,7 +17,9 @@ function notify(head, text, kind, sticky) {
   const el = $('toast'); $('toastHead').textContent = head; $('toastText').textContent = text;
   el.className = 'toast' + (kind === 'warn' ? ' warn' : ''); el.hidden = false;
   el.dataset.sticky = sticky ? '1' : '';
-  clearTimeout(toastTimer); if (!sticky) toastTimer = setTimeout(() => { el.hidden = true; }, 12000);
+  clearTimeout(toastTimer);
+  const delay = toastDelay();
+  if (!sticky && delay) toastTimer = setTimeout(() => { el.hidden = true; }, delay);
 }
 $('toastClose').addEventListener('click', () => { $('toast').hidden = true; $('toast').dataset.sticky = ''; });
 const notifyOn = () => appState.mode === 'cff';   // Level 3: the learner decides when the adjustment is good, so no hints

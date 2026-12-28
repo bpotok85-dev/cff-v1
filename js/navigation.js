@@ -88,6 +88,7 @@ function startLevel(n) {
   showList(false); renderLevelList();
   setMode(levelBySlot(n).mode);
   if (staged(n) && n !== 1) {
+    $('levelIntro').querySelector('button').textContent = 'Continue';
     $('terrainIntro').hidden = n !== 2 || stageOf(2) !== 0;
     $('introTitle').textContent = `Level ${n} · ${levelBySlot(n).name}`;
     $('introStage').textContent = appState.prog.all ? 'Stage ' + n + '.' + (stageOf(n)+1) + ' · Developer Mode' : `Stage ${n}.${stageOf(n) + 1} · ${stageOf(n)} of ${stageCounts[n]} stages complete`;

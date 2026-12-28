@@ -2,6 +2,10 @@
 
 ## Development
 
+- Shorten repeat Level 1 introductions, keep instructions expandable and distinguish Start, Resume and replay states.
+- Add reading settings for automatic advancement, confirmation duration, notification duration, full introductions and reduced interface motion.
+- Indicate retained credit after misses. Warn when browser progress cannot be saved and protect unreadable progress from automatic replacement.
+
 - Give each Level 1 stage a dedicated introduction and distinguish stage progress from credited items.
 - Keep submitted feedback consistent with saved credit, preserve invalid entries for editing and group Level 1 review notes by stage. Keep automatic model advancement with a 1.5 second confirmation.
 
