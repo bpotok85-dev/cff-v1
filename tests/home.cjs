@@ -40,13 +40,13 @@ const key='cff-trainer-levels-v1';
     await p.waitForSelector('.cff-ui-guide',{state:'hidden'});
     await load();assert(!await p.isVisible('.cff-ui-welcome'));
     await click('.cff-ui-home>button');await action('tour');await action('close');
-    const profiles=[{}, {rangeStage:2,rangeCorrect:1},{passed:{1:true,2:true},adjustmentStage:1},
-      {passed:{1:true,2:true,3:true,4:true,5:true,6:true,7:true}},{rangeStage:2,all:true}];
+    const profiles=[{}, {rangeStage:2,rangeCorrect:1},{passed:{1:true,2:true,8:true},adjustmentStage:1},
+      {passed:{1:true,2:true,3:true,4:true,5:true,6:true,7:true,8:true}},{rangeStage:2,all:true}];
     for(const [i,profile] of profiles.entries()){
-      await p.evaluate(([k,data])=>localStorage.setItem(k,JSON.stringify({v:2,rangeVersion:2,locationVersion:2,...data})),[key,profile]);
+      await p.evaluate(([k,data])=>localStorage.setItem(k,JSON.stringify({v:2,rangeVersion:2,formattingVersion:1,locationVersion:2,...data})),[key,profile]);
       await load();
       const buttons=await p.locator('#hLadder button').count();
-      assert.equal(buttons,i===4?18:5);
+      assert.equal(buttons,i===4?21:6);
       if(i===4){
         await click('#hLadder [data-jump="2"][data-stage="3"]');
         assert.match(await p.textContent('#introStage'),/2\.4/);
@@ -56,9 +56,9 @@ const key='cff-trainer-levels-v1';
         assert(!JSON.parse(await saved()).locationStage);
       }
       await click('#hContinue');
-      assert((await p.textContent('#introStage')).includes(['1.1','1.3','3.2','5.1','1.3'][i]));
+      assert((await p.textContent('#introStage')).includes(['1.1','1.3','4.2','6.1','1.3'][i]));
       await click('#levelIntro button'); await click('#mLevels');
-      assert.equal(await p.locator('#lvList li').count(),5);
+      assert.equal(await p.locator('#lvList li').count(),6);
       console.log('Resume OK',i);
     }
     await click('#mHome');
@@ -68,7 +68,7 @@ const key='cff-trainer-levels-v1';
     for(const [level,count] of [6,5,3,2,2].entries()){
       for(let j=0;j<count;j++){
         await click('#hLadder [data-stage="'+j+'"]['+(j?'data-jump':'data-lv')+'="'+(level+1)+'"]');
-        assert((await p.textContent('#introStage')).includes((level+1)+'.'+(j+1)));
+        assert((await p.textContent('#introStage')).includes((level+1+(level>=2?1:0))+'.'+(j+1)));
         await click('#levelIntro button');
         await click('#mHome');
       }
@@ -78,7 +78,7 @@ const key='cff-trainer-levels-v1';
     await p.goto(server.url+'demo/index.html');
     for(let i=0;i<4;i++){
       await p.selectOption('#profile',{index:i});
-      assert.equal(await p.locator('#rows li').count(),5);
+      assert.equal(await p.locator('#rows li').count(),6);
       await snap('demo-'+i);
     }
     assert.equal(await saved(),developerSave);

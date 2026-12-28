@@ -5,7 +5,7 @@ import { ALT_BASE, FOV_MILS, GM, GZD, H_OBS, OBS_CS, SQ, apparentWidth, clamp, e
 import { camera, nearestBearing, scenery } from '../js/terrain-views.js';
 import { HAZE, ground, groundXY, hazeT, mix, rgb } from '../js/terrain.js';
 import { LIGHT, LIGHT_W, MODELS } from '../js/models.js';
-import { $, PX_PER_MIL_BINO, canvas, ctx, level, scale, sctx, staticCv, ui, view } from '../js/state.js';
+import { $, PX_PER_MIL_BINO, canvas, ctx, level, scale, staticCv, ui, view } from '../js/state.js';
 import { hiddenTgt, tgtEls } from '../js/targets.js';
 import { projW } from './graphics/geometry.js';
 import { behindGround, clipToGround, drawGround, inView } from './graphics/ground.js';
@@ -23,7 +23,25 @@ import { setCanvasScale } from './viewport.js';
 // Each camera owns its projected items. Panning changes their screen coordinates
 // but not the ridge between the camera and each item at the current zoom.
 // Rebuilt with the static scene, using the same projection as the foliage.
-const treeMasks = [];
+// Keep at most one previous binocular image, paired with its foliage masks.
+// Reuse only an exact view, never shift or resample the projected scene.
+let treeMasks = [];
+let surface = staticCv, alternate = null, lastZoom = null;
+const maxExtraPixels = 2 * 1024 * 1024;
+function selectSurface(key) {
+  if (!appState.staticKey || !view.bino || canvas.width * canvas.height > maxExtraPixels) {
+    alternate = null;
+    surface = staticCv;
+    lastZoom = null;
+  } else if (lastZoom && lastZoom !== view.zoom) {
+    const previous = alternate;
+    alternate = { key: appState.staticKey, surface, treeMasks };
+    surface = previous?.surface || document.createElement('canvas');
+    treeMasks = previous?.treeMasks || [];
+    if (previous?.key === key) appState.staticKey = key;
+  }
+  lastZoom = view.bino && canvas.width * canvas.height <= maxExtraPixels ? view.zoom : null;
+}
 const fxLayer = document.createElement('canvas');
 const itemVisibility = new WeakMap();
 const roadVisibility = new WeakMap();
@@ -540,10 +558,12 @@ function draw() {
   }
   if (view.map) { setCanvasScale(ctx); const t0 = performance.now(); drawMap(ctx, W, H); PERF.map++; PERF.mapMs += performance.now() - t0; return; }
   const key = [camera().id, view.az.toFixed(3), view.el.toFixed(3), view.bino, view.zoom, W, H, appState.dpr, appState.target && appState.target.az, appState.target && appState.target.psi, appState.target && appState.target.sig, appState.target && appState.target.type, appState.target && appState.target.x].join('|');
+  if (key !== appState.staticKey) selectSurface(key);
   if (key !== appState.staticKey) {
+    const sctx = surface.getContext('2d');
     // The opaque ground tiles repaint the complete scene on every pan.
-    if (staticCv.width !== canvas.width) staticCv.width = canvas.width;
-    if (staticCv.height !== canvas.height) staticCv.height = canvas.height;
+    if (surface.width !== canvas.width) surface.width = canvas.width;
+    if (surface.height !== canvas.height) surface.height = canvas.height;
     setCanvasScale(sctx);
     const t0 = performance.now(); drawStatic(sctx, s, W, H); PERF.stat++; PERF.statMs += performance.now() - t0;
     appState.staticKey = key;
@@ -551,18 +571,25 @@ function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (view.bino) {
     const r = FOV_MILS / 2 * s;
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    setCanvasScale(ctx);
-    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(staticCv, 0, 0); setCanvasScale(ctx);
+    // Include a device-pixel safety margin at the antialiased boundary.
+    const corner = Math.hypot(cx, cy) + 2 / appState.dpr;
+    ctx.save();
+    if (r < corner) {
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      setCanvasScale(ctx);
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(surface, 0, 0); setCanvasScale(ctx);
     drawBurstsDepth(ctx, s, W, H, now);
     drawReticle(ctx, s, cx, cy);
-    const vg = ctx.createRadialGradient(cx, cy, r * 0.82, cx, cy, r);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.85)');
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    if (r * 0.82 < corner) {
+      const vg = ctx.createRadialGradient(cx, cy, r * 0.82, cx, cy, r);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.85)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    }
     ctx.restore();
   } else {
-    ctx.drawImage(staticCv, 0, 0); setCanvasScale(ctx);
+    ctx.drawImage(surface, 0, 0); setCanvasScale(ctx);
     drawBurstsDepth(ctx, s, W, H, now);
     ctx.strokeStyle = 'rgba(20,16,10,0.55)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(cx - 8, cy + 0.5); ctx.lineTo(cx + 8, cy + 0.5); ctx.moveTo(cx + 0.5, cy - 8); ctx.lineTo(cx + 0.5, cy + 8); ctx.stroke();

@@ -2,6 +2,10 @@
 
 ## Development
 
+- Correct the Polar and Grid review headings, summaries and continuation buttons to use displayed Levels 5 and 6.
+
+- Reuse the previous binocular zoom image and matching tree masks within an 8 MiB pixel budget. Skip offscreen binocular edges without reducing scene detail.
+
 - Sessions 3–7 improve input validation, visible progress, draft and waiting states, mobile actions, and the optional delivery desk tutorial.
 - Sessions 8–10 consolidate stage feedback, add isolated practice, grouped local mistake history and an 18-stage summary, and provide a separate ungraded interface check.
 

@@ -55,9 +55,9 @@ async function check(browser,width,route,expected) {
   assert.match(summary,/58\/58 passed/);
   const baselinePage = route === '/baseline/';
   const homeIds = () => page.locator('#hLadder button[data-lv]').evaluateAll(items => items.map(b => Number(b.dataset.lv)));
-  assert.deepEqual(await homeIds(),baselinePage?[1,2,3,4,5,6,7]:[1,2,3,4,5]);
+  assert.deepEqual(await homeIds(),baselinePage?[1,2,3,4,5,6,7]:[1,2,8,3,4,5]);
   assert.equal(await page.locator('#mFree').isVisible(),false);
-  if (!baselinePage) assert.equal(await page.locator('#homeProgress').textContent(),'0 of 5 levels completed');
+  if (!baselinePage) assert.equal(await page.locator('#homeProgress').textContent(),'0 of 6 levels completed');
   if (!original) {
     const enter = async () => {
       await page.click('#hLadder [data-lv="1"]');
@@ -160,13 +160,13 @@ async function check(browser,width,route,expected) {
   await reloadApp();
   assert.equal(await page.locator('#devAll').isChecked(),true);
   if (!original) {
-    assert.equal(await page.locator('#hLadder [data-stage]').count(),18);
+    assert.equal(await page.locator('#hLadder [data-stage]').count(),21);
     await page.click('#hLadder [data-jump="1"][data-stage="5"]');
     assert.match(await page.innerText('#introStage'),/Stage 1[.]6/);
     await page.click('#levelIntro button');
     await page.click('#mLevels');
     await page.click('#lvList [data-jump="3"][data-stage="2"]');
-    assert.match(await page.innerText('#introStage'),/Stage 3[.]3/);
+    assert.match(await page.innerText('#introStage'),/Stage 4[.]3/);
     await page.click('#levelIntro button');
     await page.click('#mHome');
   }
@@ -330,7 +330,7 @@ async function check(browser,width,route,expected) {
     assert.deepEqual(errors,[]);
   }
   if (!baselinePage) {
-    assert.deepEqual(await homeIds(),[1,2,3,4,5]);
+    assert.deepEqual(await homeIds(),[1,2,8,3,4,5]);
     if (!original) {
       await reloadApp();
       assert.equal(await page.evaluate(()=>window.__cffTest().prog.locationStage),0);
@@ -341,6 +341,7 @@ async function check(browser,width,route,expected) {
       assert.equal(await page.isDisabled('#hLadder [data-lv="2"]'),true);
       await page.evaluate(()=>{
         const key='cff-trainer-levels-v1',save=JSON.parse(localStorage.getItem(key));
+        save.passed[8]=true;
         for(let n=1;n<=3;n++) save.passed[n]={at:1,diff:'basic'};
         localStorage.setItem(key,JSON.stringify(save));
       });
@@ -388,12 +389,12 @@ async function check(browser,width,route,expected) {
       assert.match(await missionRow.textContent(), /Stage 0\/2/i);
       await missionRow.click();
       for (const [stage, pass] of [[1,false],[1,true],[2,false],[2,true]]) {
-        assert.match(await page.locator('#introStage').textContent(), new RegExp('Stage '+levelNo+'[.]'+stage));
+        assert.match(await page.locator('#introStage').textContent(), new RegExp('Stage '+(levelNo+1)+'[.]'+stage));
         await page.locator('#levelIntro button').click();
         assert.equal(await page.evaluate(async ()=>(await import('./js/session.js')).appState.agencyKey),'sc');
         const range = await page.evaluate(async () => (await import('./js/session.js')).appState.target.R);
         const [minRange, maxRange] = stage === 1 ? [750, 1500] : [500, 3500];
-        assert.ok(range >= minRange && range <= maxRange, 'Unexpected range in Stage '+levelNo+'.'+stage+': '+range);
+        assert.ok(range >= minRange && range <= maxRange, 'Unexpected range in Stage '+(levelNo+1)+'.'+stage+': '+range);
         const hintCheck = await page.evaluate(async () => {
           const {appState} = await import('./js/session.js');
           const {checkVShift, trueVShift} = await import('./js/mission.js');
@@ -485,11 +486,12 @@ async function check(browser,width,route,expected) {
         assert.equal(await page.innerText('#effectsCall'),'50 m off (30 m right, 40 m short)');
         assert.ok(await page.locator('#effectsPlot svg').isVisible());
         if (stage===1 && pass) {
-          assert.equal(await page.innerText('#effectsReview button'),'Continue To Stage '+levelNo+'.2');
+          assert.equal(await page.innerText('#effectsOutcome'),'Stage '+(levelNo+1)+'.1 Passed');
+          assert.equal(await page.innerText('#effectsReview button'),'Continue To Stage '+(levelNo+1)+'.2');
           if (width===520) await page.keyboard.press('Escape');
           else await page.click('#effectsReview button');
           await page.waitForSelector('#levelIntro[open]',{timeout:4000});
-          assert.match(await page.innerText('#introStage'),new RegExp('Stage '+levelNo+'[.]2'));
+          assert.match(await page.innerText('#introStage'),new RegExp('Stage '+(levelNo+1)+'[.]2'));
           await reloadApp();
           assert.match(await missionRow.textContent(), /Stage 1\/2/i);
           await missionRow.click();
@@ -506,15 +508,15 @@ async function check(browser,width,route,expected) {
           levelResult(ok, ok ? '' : 'Test retry');
         },pass);
         const next = page.locator('#reviewContinue');
-        assert.equal(await next.innerText(), !pass ? 'Retry Stage' : stage===1 ? 'Continue To Stage '+levelNo+'.2' : 'View Level Debrief');
+        assert.equal(await next.innerText(), !pass ? 'Retry Stage' : stage===1 ? 'Continue To Stage '+(levelNo+1)+'.2' : 'View Level Debrief');
         await next.click();
 
       }
-      assert.equal(await page.locator('#debriefTitle').textContent(),'Level '+levelNo+' Complete');
+      assert.equal(await page.locator('#debriefTitle').textContent(),'Level '+(levelNo+1)+' Complete');
       assert.ok(await page.evaluate(n=>window.__cffTest().prog.passed[n],levelNo));
       if(levelNo===5) {
         assert.equal(await page.innerText('#debrief [value="next"]'),'Return Home');
-        assert.doesNotMatch(await page.innerText('#debriefBody'),/Level 6/);
+        assert.doesNotMatch(await page.innerText('#debriefBody'),/Level 7/);
       }
       await page.click('#debrief [value="next"]');
       if(levelNo===4) {
@@ -525,11 +527,11 @@ async function check(browser,width,route,expected) {
     await page.evaluate(()=>{
       const key='cff-trainer-levels-v1', saved=JSON.parse(localStorage.getItem(key));
       saved.all=false;
-      for(let i=1;i<=7;i++) saved.passed[i]={diff:'basic',at:1};
+      for(let i=1;i<=8;i++) saved.passed[i]={diff:'basic',at:1};
       localStorage.setItem(key,JSON.stringify(saved));
     });
     await reloadApp();
-    assert.equal(await page.locator('#homeProgress').textContent(),'5 of 5 levels completed');
+    assert.equal(await page.locator('#homeProgress').textContent(),'6 of 6 levels completed');
     assert.equal(await page.evaluate(()=>window.__cffTest().prog.passed[7].at),1);
     await page.locator('#hContinue').click();
     assert.equal(await page.evaluate(()=>window.__cffTest().course.n),5);

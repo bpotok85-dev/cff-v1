@@ -1,3 +1,4 @@
+import { numberOf } from '../levels/index.js';
 import { toastDelay } from '../js/preferences.js';
 import { firstMissionStage, isMissionLevel } from '../js/stages.js';
 import { meetsStage41Standard } from '../levels/level-4.js';
@@ -69,7 +70,7 @@ function showEffectsReview(m, target) {
   $('effectsOutcome').textContent = title;
   $('effectsSummary').textContent = summary;
   const standard = $('effectsStandard');
-  const levelNo = appState.course.n;
+  const levelNo = numberOf(appState.course.n);
   standard.hidden = !firstMissionStage();
   const advance = !standard.hidden && meetsStage41Standard(m);
   if (!standard.hidden) {

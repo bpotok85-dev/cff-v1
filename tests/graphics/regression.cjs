@@ -46,6 +46,36 @@ const setup = page => page.evaluate(() => {
         pass('all eleven Field Collection models render');
       }
       for (const n of ['eye-center', 'bino-sage-flat', 'full-road']) await stage(t.page, pick(n));
+      // The cached image must include the correct foliage masks but no live effects.
+      await t.page.evaluate(async () => {
+        await Promise.all([
+          (await import('./components/graphics/vfx.js')).loadEffects(),
+          (await import('./components/graphics/field.js')).fieldReady,
+          (await import('./components/graphics/buildings.js')).buildingsReady
+        ]);
+      });
+      await stage(t.page,pick('target-t72'));
+      const zoom = await t.page.evaluate(async () => {
+        const {setZoom} = await import('./components/viewport.js');
+        const {appState} = await import('./js/session.js');
+        const wait = () => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+        const equal = a => {const b=window.__take();return a.data.every((v,i)=>v===b.data[i]);};
+        const original = window.__take();
+        setZoom('full');await wait();
+        const full = window.__take();
+        window.__cffPerf.reset();
+        setZoom('true');await wait();
+        const exact = equal(original);
+        setZoom('full');await wait();
+        const again = equal(full), count = window.__cffPerf.read().stat;
+        appState.staticKey = '';
+        setZoom('true');await wait();
+        return {exact,again,rebuilt:window.__cffPerf.read().stat>count,count,
+          eligible:original.width*original.height<=2097152};
+      });
+      assert.ok(zoom.exact && zoom.again && zoom.rebuilt,tag+' zoom mismatch or stale image');
+      assert.equal(zoom.count,zoom.eligible ? 0 : 2,tag+' unexpected zoom rebuild count');
+      pass(tag+' zoom round trip, effects, invalidation and memory limit');
       if (dpr !== 1.25 && dpr !== 3) {                                       // panning by whole pixels must slide the picture and change nothing else
         for (const [n, mil, px] of [['bino-wash', 1, 16], ['eye-butte', 7, 16]]) {
           await stage(t.page, pick(n)); await t.page.evaluate(() => { window.__a = window.__take(); });
