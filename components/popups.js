@@ -29,9 +29,36 @@ function showDebrief(n, defer = false) {
   $('debriefTitle').textContent = 'Level ' + numberOf(n) + (developer ? ' Review' : ' Complete');
   add('p', (developer ? 'Developer Mode' : stageCounts[n] + '/' + stageCounts[n] + ' Stages Complete') +
     ' · ' + (flagged ? flagged + (flagged === 1 ? ' entry' : ' entries') + ' with feedback' : 'No recorded issues'));
+  const skills = n === 2 ? ['Terrain association','Direction','Distance'] :
+    n === 1 ? ['Identification','Dimension','Measurement','Math','Range'] : ['Stage attempts passed'];
+  const rates = [];
+  for (const skill of skills) {
+    const values = attempts.map(row => row.checks?.[skill]).filter(v => typeof v === 'boolean');
+    if (!values.length) continue;
+    const hits = values.filter(Boolean).length;
+    rates.push({skill,hits,total:values.length,misses:values.length-hits});
+  }
+  if (rates.length) {
+    add('h3','Skill Trends');
+    const list = add('ul','');
+    for (const {skill,hits,total,misses} of rates) {
+      add('li',skill+' · '+Math.round(100*hits/total)+'% correct ('+hits+'/'+total+') · '+misses+' missed',list);
+    }
+    const distance = rates.find(r => r.skill === 'Distance');
+    if (rates.some(r => r.misses) && rates.length > 1) {
+      const weakest = rates.slice().sort((a,b) => b.misses/b.total - a.misses/a.total)[0];
+      if (weakest.misses >= 2) add('p','Most frequent issue by percentage: '+weakest.skill+'.');
+    }
+    if (distance?.misses >= 2 && distance.misses / distance.total >= .25)
+      add('strong','Distance was outside the standard repeatedly. Recommended sustainment practice: Level 1 · Range Estimation.');
+  }
   levelBySlot(n).stageIds.forEach((id, stage) => {
     const history = attempts.filter(row => row.stage === stage);
     if (developer && !history.length) return;
+    if (n === 3) {
+      const counts = history.filter(row => Number.isInteger(row.adjustments)).map(row => row.adjustments);
+      if (counts.length) add('p','Stage 4.'+(stage+1)+' · Adjustments per attempt: '+counts.join(', '));
+    }
     const rows = history.filter(row => row.notes.length);
     const name = n === 1 ? rangeStageName(id) : levelBySlot(n).name;
     const heading = numberOf(n) + '.' + (stage+1) + ' · ' + name + ' · Complete';

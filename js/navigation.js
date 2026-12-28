@@ -12,7 +12,7 @@ import { setZoom } from '../components/viewport.js';
 import { corrCardHTML, syncOverlay } from '../components/reference.js';
 import { syncInputMode } from '../components/settings.js';
 import { ACTIVE_LEVELS as homeLevels, levelBySlot } from '../levels/index.js';
-import { resetDeveloperRun, setDeveloperMode } from './storage.js';
+import { resetDeveloperRun, resetProgress, setDeveloperMode } from './storage.js';
 import { renderLevelList, showList, unlocked } from './progression.js';
 import { selectTab } from '../components/tabs.js';
 import { stopMission } from './mission.js';
@@ -34,6 +34,7 @@ function setMode(m) {
   $('radioHeading').textContent = adjustment ? 'Corrections' : 'Fire direction net';
   $('workflow').hidden = ![3,4,5].includes(appState.course?.n);
   $('workflowHelp').open = false;
+  $('missionIntent').hidden = true;
   $('messageReplay').hidden = adjustment;
   $('introLesson').hidden = appState.course?.n !== 4;
   $('board').hidden = adjustment;
@@ -44,10 +45,12 @@ function setMode(m) {
   $('corrAside').innerHTML = corrCardHTML(adjustment);
   ui.tx.hidden = adjustment;
   $('preview').hidden = adjustment;
-  $('gridInputs').hidden = $('polarInputs').hidden = true;
   $('adjustmentInputs').hidden = !adjustment;
   if (adjustment) {
-    $('corrAside').querySelector('table').after($('adjustmentInputs'), $('sendForm'), $('status'), $('adjustmentFeedback'));
+    const instruction = document.createElement('p');
+    instruction.className = 'adjustmentInstruction';
+    instruction.textContent = 'Enter adjustments in the fields below.';
+    $('corrAside').querySelector('table').after(instruction, $('adjustmentInputs'), $('sendForm'), $('status'), $('adjustmentFeedback'));
   }
   $('adjustmentReference').hidden = !adjustment;
   $(adjustment ? 'adjustmentReference' : 'corrCardAside').append($('corrAside'));
@@ -112,14 +115,10 @@ function startLevel(n) {
     for (const section of $('levelIntro').querySelectorAll('div')) section.hidden = section.id !== 'intro' + n;
     if (n === 4 || n === 5) {
       const guided = stageOf(n) === 0;
-      const mode = guided ? 'Guided Entry' : 'Independent Entry';
-      const instructions = guided
-        ? (n === 4 ? 'Use the two labeled fields.' : 'Use one grid field with two groups of four digits, for example 1234 5678. Spacing is automatic.')
-          + ' Drafts stay in place until the fields are active. Use the message box for other steps.'
-        : 'Use the message box throughout. The guided fields are hidden. Control Help stays available.';
-      $('workflowTitle').textContent = 'Stage ' + numberOf(n) + '.' + (guided ? 1 : 2) + ' · ' + mode;
+      const instructions = 'Type each transmission in the message box and select Send.';
+      $('workflowTitle').textContent = 'Stage ' + numberOf(n) + '.' + (guided ? 1 : 2) + (n === 4 ? ' Polar Mission' : ' Grid Mission');
+      $('missionIntent').hidden = n !== 4 || !guided;
       $('workflowText').textContent = instructions;
-      $('introStage').textContent += ' · ' + mode;
       $(n === 4 ? 'polarIntro' : 'gridIntro').textContent = instructions;
       $(n === 4 ? 'polarPass' : 'gridPass').textContent = guided
         ? 'At least 1 of 12 rounds in the latest volley must land within 50 m. Other feedback does not affect this stage.'
@@ -212,6 +211,19 @@ function launchMessages() {
 $('fundamentalsOpen').onclick = launchMessages;
 $('hLadder').addEventListener('click', selectLevel);
 $('hContinue').addEventListener('click', () => startLevel(nextLevel()));
+$('hRestart').addEventListener('click', () => {
+  const dev = appState.prog.all;
+  if (!window.confirm((dev ? 'This will turn off Developer Mode. ' : '') +
+    'Erase all saved level and stage progress in this browser and restart at Level 1? This cannot be undone.')) return;
+  if (dev) {
+    setDeveloperMode(false);
+    $('devAll').checked = false;
+  }
+  resetProgress();
+  renderHome();
+  renderLevelList();
+  startLevel(1);
+});
 $('hFree').addEventListener('click', enterFree);
 $('mHome').addEventListener('click', showHome);
 // Developer toggle: every level open, and the self-checks tab shown in the battleboard. Progress is kept as it is.

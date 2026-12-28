@@ -70,7 +70,8 @@ function startPresetMission() {
   Object.assign(m, { dev: false, pre, judge: pre, clean: true, noDisp: false, stage: 3, type: 'ADJUST', method: 'POLAR', idOK: true, desc: TYPES[appState.target.type].name, splash: true, control: 'WR',
     dir: Math.round(appState.target.az / 10) * 10 % MIL, dist: Math.max(100, Math.round(appState.target.R / 100) * 100) });
   // Built-in miss, applied to where the rounds land (the called data stays correct):
-  // all three stages use the standard profile.
+  // Keep the existing profile across all four stages.
+  m.adjustmentLimit = appState.prog.adjustmentStage === 3 ? 1 : null;
   const bracket = appState.target.R <= 1000 ? 100 : appState.target.R <= 2000 ? 200 : 400, otf = Math.max(0.5, appState.target.R / 1000);
   const sg = () => (Math.random() < 0.5 ? -1 : 1);
   let rng = sg() * bracket * (0.75 + Math.random() * 0.5);

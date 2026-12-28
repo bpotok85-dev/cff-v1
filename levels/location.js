@@ -5,7 +5,7 @@ import { showParts, stageCounts } from '../js/stages.js';
 import { camera, sites } from '../js/terrain-views.js';
 import { saveProg } from '../js/storage.js';
 import { setView } from '../components/viewport.js';
-import { $, TRUE_OP } from '../js/state.js';
+import { $, mapView, TRUE_OP } from '../js/state.js';
 import { newTarget, tgtEls } from '../js/targets.js';
 import { requestDraw } from '../components/canvas.js';
 import { levelResult } from '../js/progression.js';
@@ -24,7 +24,7 @@ $('checkPosition').addEventListener('click', () => {
   showParts($('terrainProgress'),'Stage '+part+' · Locations',done.length,sites.length);
   const complete = done.length === sites.length;
   const summary = part + ' · ' + Math.round(error) + ' m off';
-  (appState.prog.locationReview ||= []).push({stage:0, summary, notes:ok ? [] : ['Outside the 250 m limit.']});
+  (appState.prog.locationReview ||= []).push({stage:0, summary, checks:{"Terrain association":ok}, notes:ok ? [] : ['Outside the 250 m limit.']});
   const dialog = $('positionResult');
   dialog.dataset.passed = String(ok);
   $('positionTitle').textContent = complete ? 'Stage 2.1 Passed' : 'Location ' + part + (ok ? ' Passed' : ' Failed');
@@ -89,21 +89,31 @@ function checkLoc() {
     <div class="verdict"><span class="chip ${ok ? 'go' : 'nogo'}">Stage 2.${stage+1} ${ok ? 'Passed' : 'Failed'}</span>
       <div class="big">Grid error <b>${fmtN(Math.round(err))} m</b> · grid tolerance ${fmtN(Math.round(tol))} m<br>${reason}<br>
       ${appState.target.group ? 'Nearest vehicle' : 'Target'} ${GZD} ${SQ} <b>${xyToGrid(T.x, T.y)}</b>${appState.target.group ? ` <span class="dim">(any of the 3 counts)</span>` : ''}</div></div>
-    <details><summary>Review Answer Details</summary><ul class="checks">
+    <ul class="checks">
       ${li(dirOK ? 'ok' : 'bad', `Direction from your OP: yours ${fmtAz(q.az)}, true ${fmtAz(T.az)} grid (${fmtAz(magOf(T.az))} mag). ${dirOK ? 'Within 10 mils.' : `${fmtN(Math.abs(Math.round(dAz)))} mils ${dAz > 0 ? 'right' : 'left'}. Check the GM conversion: grid = mag + ${GM}.`}`)}
       ${li(rngOK ? 'ok' : 'bad', `Distance: yours ${fmtN(Math.round(q.R))} m, true ${fmtN(Math.round(T.R))} m (${(100 * Math.abs(dR) / T.R).toFixed(1)}% ${dR > 0 ? 'over' : 'short'}).`)}
-    </ul></details>
+    </ul>
+    <button type="button" id="compareGrid">Compare On Map</button>
     <button type="button" class="primary" id="locNext">Next Target</button>`;
   const final = ok && stage+1 === stageCounts[2];
   $('locNext').textContent = !ok ? 'Try Again' : final ? 'View Level Review' : 'Continue To Stage 2.' + (stage+2);
   $('locNext').addEventListener('click', final ? () => $('debrief').showModal() : newTarget);
-  el.querySelector('summary').focus();
+  appState.target.gridReview = {actual:{x:T.x,y:T.y}, entered:p};
+  $('compareGrid').addEventListener('click', () => {
+    appState.course.previousMap ??= {...mapView};
+    setView('map');
+    const mpp = Math.max(1.5, Math.abs(p.x-T.x)/Math.max(100,appState.cssW*.55),
+      Math.abs(p.y-T.y)/Math.max(80,appState.cssH*.5));
+    Object.assign(mapView,{layout:'manual',fitted:true,mpp,cx:(T.x+p.x)/2,cy:(T.y+p.y)/2});
+    requestDraw();
+  });
+  $('compareGrid').focus({preventScroll:true});
   if (!appState.target.locChecked) {
     appState.target.locChecked = true;
     const notes = Array.from(el.querySelectorAll('.checks li'), item =>
       item.querySelector('.ok') ? '' : item.textContent.slice(1).trim()).filter(Boolean);
     if (!ok) notes.unshift(`Grid error ${fmtN(Math.round(err))} m. ${reason}`);
-    (appState.prog.locationReview ||= []).push({ stage: appState.prog.locationStage, summary: ok ? 'Passed' : 'Failed', notes });
+    (appState.prog.locationReview ||= []).push({ stage: appState.prog.locationStage, summary: ok ? 'Passed' : 'Failed', checks:{Direction:dirOK, Distance:rngOK}, notes });
     levelResult(ok, `Grid error ${fmtN(Math.round(err))} m. ${reason}`);
   }
   requestDraw();

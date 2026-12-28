@@ -104,7 +104,7 @@ export function openMessages(continueCourse, home) {
       next.disabled = true;
     } else if (!done) {
       panel.innerHTML = `<p>Level 3 · Opening Exchange · Game Only</p>
-        <p>${part === 2 ? 'Compare the draft with the example. Select Send to see the readback.' : 'Enter the same opening message from memory. Use Show Hint to see the example again.'}</p>
+        <p>${part === 2 ? 'Type the example shown above, then select Send.' : 'Enter the same opening message from memory. Use Show Hint to see the example again.'}</p>
         <form><label><span></span><input autocomplete="off" aria-describedby="mfPreview"></label>
         <small id="mfPreview"></small><br><button class="primary">Send</button></form>`;
       const form = panel.querySelector('form'), input = form.querySelector('input');
@@ -115,7 +115,6 @@ export function openMessages(continueCourse, home) {
         form.querySelector('small').textContent = 'Draft · '+(input.value.trim() || 'Nothing sent');
       };
       form.querySelector('span').textContent = 'Transmission';
-      input.value = part === 2 ? sample : '';
       input.oninput();
       const normalize = value => value.toUpperCase().replace(/[,\s]+/g,' ').trim();
       form.onsubmit = e => {

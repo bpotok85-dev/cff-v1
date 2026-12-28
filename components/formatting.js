@@ -1,6 +1,7 @@
 import { appState } from '../js/session.js';
 import { saveProg } from '../js/storage.js';
 import { recordIssue } from '../js/study.js';
+import { levelProgress } from '../js/stages.js';
 import { FORMAT } from '../levels/index.js';
 import { sample, reply } from './chat-example.js';
 
@@ -62,9 +63,10 @@ export function openFormatting(home,startLevel) {
   dialog.className='studyDialog formatChat';
   dialog.setAttribute('aria-labelledby','formatHeading');
   dialog.innerHTML=`
-    <div class="courseStep">Stage 3.${stage+1} · ${['Guided Polar','Grid','Independent'][stage]}${practice?' · Practice':p.all?' · Developer Mode':''}</div>
+    <div class="courseStep">${levelProgress(FORMAT,stage)}</div>
+    <div class="courseStep">Stage 3.${stage+1} · ${['Guided Polar','Grid','Independent'][stage]}</div>
     <h2 id="formatHeading">Message Formatting</h2>
-    <p class="formatTask">Fictional exercise<br><strong></strong></p>
+    <p class="formatTask">You are the observer · Call sign <b>APACHE FIST</b><br>Firing agency · Call sign <b>SCORPION</b><br><strong></strong></p>
     <div class="log" role="log" aria-label="Conversation"></div>
     <form><label for="formatDraft"></label>
       <div class="sendrow"><input id="formatDraft" maxlength="200" autocomplete="off" spellcheck="false" aria-describedby="formatFeedback"><button class="primary">Send</button></div>
@@ -102,9 +104,9 @@ export function openFormatting(home,startLevel) {
   }
   function ask(){
     const [expected,,label]=task.lines[index];
-    q('label').textContent='Message '+(index+1)+' of '+task.lines.length+(stage===2?'':' · '+label);
+    q('label').textContent='Transmission '+(index+1)+' of '+task.lines.length+(stage===2?'':' · '+label);
     if(stage===0) line('COACH','Type the example in full: '+expected,'coach');
-    if(stage===1 && !index) line('COACH','Grid is assumed. Omit GRID from the opening message. Use it in the location message.','coach');
+    if(stage===1 && !index) line('COACH','Send the observer identification and warning order for the fire mission.','coach');
     input.focus();
   }
   function review(){
@@ -155,6 +157,6 @@ export function openFormatting(home,startLevel) {
     }
   };
   dialog.showModal();
-  line('NOTE','Send three messages and read back the MTO. The stage ends when SCORPION calls SHOT.','sys');
+  line('NOTE','Send three transmissions and read back the MTO. The stage ends when SCORPION calls SHOT.','sys');
   ask();
 }

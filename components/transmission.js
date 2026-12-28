@@ -1,4 +1,4 @@
-import { firstMissionStage, isMissionLevel } from '../js/stages.js';
+import { isMissionLevel } from '../js/stages.js';
 import { appState } from '../js/session.js';
 import { GZD, OBS_CS, SQ, fmtGrid } from '../js/core.js';
 import { $, level, ui } from '../js/state.js';
@@ -108,33 +108,16 @@ function placeholderFor() {
   return '';
 }
 let chipKey = '';
-function polarEntryReady(m) {
-  return appState.course?.n === 4 && !appState.prog.polarStage &&
-    m?.phase === 'call' && m.stage === 1 && m.method === 'POLAR' && !m.await;
-}
-function gridEntryReady(m) {
-  return appState.course?.n === 5 && firstMissionStage() &&
-    m?.phase === 'call' && m.stage === 1 && m.method === 'GRID' && !m.await;
-}
 function refreshChips(force) {
   const m = appState.mission;
   ui.inputMode.closest('label').hidden = isMissionLevel();
-  const polar = polarEntryReady(m);
-  const draft = appState.course?.n === 4 && !appState.prog.polarStage && m?.phase === 'call' && m.stage === 0;
-  $('polarInputs').hidden = !draft && !polar;
-  $('polarDraftHint').hidden = !draft;
-  const grid = gridEntryReady(m);
-  const gridDraft = appState.course?.n === 5 && firstMissionStage() && m?.phase === 'call' && m.stage === 0;
-  $('gridInputs').hidden = !gridDraft && !grid;
-  $('gridDraftHint').hidden = !gridDraft;
   if (isMissionLevel()) {
     const state = m?.phase === 'done' ? 'Attempt finished · Review your result.' :
       m?.inFlight || m?.await || m?.phase === 'process' ? 'Submitted · Waiting for a reply.' :
-      polar || grid ? 'Fields active · Additional text is optional.' :
-      draft || gridDraft ? 'Draft fields · Send uses the message box.' : 'Message box active';
+      'Message box active';
     if ($('workflowState').textContent !== state) $('workflowState').textContent = state;
   }
-  const list = polar || grid ? [] : chipList(), key = list.map(c => c.label).join('|') + '|' + placeholderFor();
+  const list = chipList(), key = list.map(c => c.label).join('|') + '|' + placeholderFor();
   if (!force && key === chipKey) return;
   chipKey = key;
   ui.chips.innerHTML = '';
@@ -150,31 +133,10 @@ function refreshChips(force) {
     ui.chips.appendChild(b);
   }
   ui.chips.hidden = !list.length;
-  ui.tx.placeholder = polar || grid ? 'Additional text (optional)' : placeholderFor();
+  ui.tx.placeholder = placeholderFor();
 }
 function submitTx(message) {
   if (appState.mission?.phase === 'awaitStart') return;
-  if (message == null && gridEntryReady(appState.mission)) {
-    const grid = $('missionGrid');
-    if (!grid.validity.valid) {
-      grid.setAttribute('aria-invalid','true');
-      $('gridEntryError').textContent = grid.value ? 'Use two groups of four digits, for example 1234 5678.' : 'Enter a grid before sending.';
-      $('gridEntryError').hidden = false;
-      grid.focus();
-      return;
-    }
-    const extra = ui.tx.value.trim();
-    message = ['GRID ' + grid.value, extra && expandFull(extra) || 'OVER'].join(', ');
-    if (!/\b(OVER|OUT)$/.test(message)) message += ', OVER';
-  }
-  if (message == null && polarEntryReady(appState.mission)) {
-    const distance = $('polarDistance'), direction = $('polarDirection');
-    if (!distance.reportValidity() || !direction.reportValidity()) return;
-    const location = expandCore('d ' + direction.value + ' dist ' + distance.value);
-    const extra = ui.tx.value.trim();
-    message = [location, extra && expandFull(extra) || 'OVER'].join(', ');
-    if (!/\b(OVER|OUT)$/.test(message)) message += ', OVER';
-  }
   const full = message ?? expandFull(ui.tx.value);
   if (!full) return;
   if (appState.mode === 'cff' && / GRID (?:11S )?(?:NU )?\d{5,} /.test(normalize(full)) && !appState.posrepPending && !/ (MY LOCATION|LOCATION|POSREP|POSITION) /.test(normalize(full)) && (!appState.opPlot || !appState.tgtPlot)) {
@@ -191,24 +153,6 @@ function submitTx(message) {
 $('txSend').addEventListener('click', () => appState.mode === 'adj' ? sendAdjustment(false) : submitTx());
 ui.tx.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submitTx(); } });
 ui.tx.addEventListener('input', updatePreview);
-// Numeric phone keyboards may not have a space key.
-$('missionGrid').addEventListener('input', ({target}) => {
-  target.removeAttribute('aria-invalid');
-  $('gridEntryError').hidden = true;
-  if (/^[0-9]{5,8}$/.test(target.value)) {
-    const caret = target.selectionStart;
-    target.value = target.value.slice(0,4) + ' ' + target.value.slice(4);
-    const pos = caret > 4 ? caret + 1 : caret;
-    target.setSelectionRange(pos,pos);
-  }
-});
-for (const id of ['polarInputs','gridInputs']) $(id).addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.isComposing) {
-    e.preventDefault();
-    if (polarEntryReady(appState.mission) || gridEntryReady(appState.mission)) submitTx();
-    else ui.tx.focus();
-  }
-});
 ui.inputMode.addEventListener('change', () => {
   $('keysCard').hidden = !radioMode() || ui.inputMode.value === 'full';
   updatePreview(); refreshChips(true);

@@ -33,6 +33,7 @@ export function showRangeStage(index) {
   const progress = appState.practice ? 'Practice' : prog.all ? 'Developer Mode' : prog.passed[1] ? 'Level Complete · Replay' : index + '/' + stageCounts[1] + ' Stages Complete';
   $('drillCard').querySelector('h2').textContent = label + ' · ' + title;
   $('rangeLevel').textContent = 'Level 1 · ' + progress;
+  $('rangeObjective').textContent = index === 0 ? 'Identify each model.' : index === 1 ? 'Measure the highlighted edge.' : index === 2 ? 'Get three estimates within the standard.' : 'Estimate the range to the target.';
   if (course.rangeScreen === index) return;
   course.rangeScreen = index;
   $('introTitle').textContent = 'Level 1 · ' + title;

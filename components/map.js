@@ -10,6 +10,17 @@ import { pad4 } from '../js/parser.js';
 
 /* ================= Map ================= */
 const MAP = { X0: -2400, X1: 6800, Y0: -4000, Y1: 4000 };
+// Anchor the centre of each cyan frame, excluding side labels and echelon marks.
+function unitSymbol(file, x, y) {
+  const image = new Image();
+  image.onload = () => requestDraw();
+  image.src = new URL('../assets/map/' + file, import.meta.url).href;
+  return { image, x, y };
+}
+const unitSymbols = {
+  sc: unitSymbol('scorpion.png', 259, 188),
+  rc: unitSymbol('red-cloud.png', 345, 163)
+};
 function buildMap() {
   const st = 20, nx = (MAP.X1 - MAP.X0) / st + 1, ny = (MAP.Y1 - MAP.Y0) / st + 1, h = new Float32Array(nx * ny);
   let lo = Infinity, hi = -Infinity;
@@ -20,13 +31,10 @@ function buildMap() {
   const sc = small.getContext('2d'), img = sc.createImageData(nx, ny);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const v = h[j * nx + i];
-    const dzdx = (h[j * nx + Math.min(i + 1, nx - 1)] - h[j * nx + Math.max(i - 1, 0)]) / (2 * st);
-    const dzdy = (h[Math.max(j - 1, 0) * nx + i] - h[Math.min(j + 1, ny - 1) * nx + i]) / (2 * st);
-    const shade = clamp(1 + (0.7 * dzdx - 0.7 * dzdy) * 7, 0.72, 1.12);
     let col = mix([238, 229, 204], [208, 188, 150], clamp((v - lo) / (hi - lo), 0, 1));
     const vg = vegAt(MAP.X0 + i * st, MAP.Y1 - j * st); if (vg) col = mix(col, [178, 188, 134], vg * 0.6);
     const o = (j * nx + i) * 4;
-    img.data[o] = clamp(col[0] * shade, 0, 255); img.data[o + 1] = clamp(col[1] * shade, 0, 255); img.data[o + 2] = clamp(col[2] * shade, 0, 255); img.data[o + 3] = 255;
+    img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
   }
   sc.putImageData(img, 0, 0);
   const px = 2, cv = document.createElement('canvas'); cv.width = (nx - 1) * px; cv.height = (ny - 1) * px;
@@ -197,18 +205,28 @@ function drawMap(c, W, H) {
   // friendly positions
   for (const A of Object.values(AGENCIES)) {
     const gX = SX(A.gun.x), gY = SY(A.gun.y);
-    c.strokeStyle = '#1d3f73'; c.fillStyle = '#1d3f73'; c.lineWidth = 2;
-    c.strokeRect(gX - 12, gY - 8, 24, 16);
-    c.beginPath();
-    if (A.key === 'rc') { c.arc(gX, gY + 4, 2.5, 0, Math.PI * 2); c.moveTo(gX, gY + 1.5); c.lineTo(gX, gY - 5); c.moveTo(gX - 3, gY - 2); c.lineTo(gX, gY - 5); c.lineTo(gX + 3, gY - 2); }   // mortar
-    else c.arc(gX, gY, 3, 0, Math.PI * 2);                                                                                                                        // field artillery
-    c.stroke(); if (A.key !== 'rc') c.fill();
-    label(`${A.cs} · ${A.label}`, gX + 16, gY, '600 11px "IBM Plex Sans Condensed", sans-serif', '#1d3f73', 'left');
+    const symbol = unitSymbols[A.key];
+    const scale = 32 / 292;
+    if (symbol?.image.naturalWidth) {
+      const { image, x, y } = symbol;
+      c.save();
+      c.imageSmoothingEnabled = true;
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(image, gX - x * scale, gY - y * scale, image.naturalWidth * scale, image.naturalHeight * scale);
+      c.restore();
+    } else {
+      c.fillStyle = '#1d3f73';
+      c.beginPath(); c.arc(gX, gY, 4, 0, Math.PI * 2); c.fill();
+    }
   }
   const opSym = (x, y, col, txt) => {
     c.strokeStyle = col; c.lineWidth = 2; c.fillStyle = 'rgba(255,255,255,0.25)';
     c.beginPath(); c.moveTo(x, y - 10); c.lineTo(x + 9, y + 6); c.lineTo(x - 9, y + 6); c.closePath(); c.fill(); c.stroke();
+    if (txt === 'MY MARK') {
+      c.beginPath(); c.moveTo(x-9,y+6); c.lineTo(x+4.5,y-2); c.stroke();
+    } else {
     c.fillStyle = col; c.beginPath(); c.arc(x, y + 1, 2, 0, Math.PI * 2); c.fill();
+    }
     label(txt, x, y + 17, '600 11px "IBM Plex Sans Condensed", sans-serif', col, 'center');
   };
   if (!appState.target?.terrainOnly && (appState.mode === 'drill' || appState.mode === 'loc' || done) && (!appState.opPlot || Math.hypot(appState.opPlot.x, appState.opPlot.y) > 20)) opSym(SX(0), SY(0), '#1d3f73', done ? `${OBS_CS} OP (true)` : `${OBS_CS} OP`);
@@ -243,7 +261,7 @@ function drawMap(c, W, H) {
     for (let i = 1; i < 10; i++) { const L = i === 5 ? 9 : 5, x = SX(e0 + i * 10), y = SY(n0 + i * 10); c.moveTo(x, SY(n0)); c.lineTo(x, SY(n0) - L); c.moveTo(SX(e0), y); c.lineTo(SX(e0) + L, y); }
     c.stroke();
   };
-  if (appState.opPlot) { roamer(appState.opPlot); opSym(SX(appState.opPlot.x), SY(appState.opPlot.y), '#6a2a86', appState.target?.terrainOnly ? 'MY MARK' : Math.hypot(appState.opPlot.x, appState.opPlot.y) <= 20 ? `MY OP · ${OBS_CS}` : 'MY OP'); }
+  if (appState.opPlot) { roamer(appState.opPlot); opSym(SX(appState.opPlot.x), SY(appState.opPlot.y), appState.target?.terrainOnly ? '#0051b5' : '#6a2a86', appState.target?.terrainOnly ? 'MY MARK' : Math.hypot(appState.opPlot.x, appState.opPlot.y) <= 20 ? `MY OP · ${OBS_CS}` : 'MY OP'); }
   if (appState.tgtPlot) {
     roamer(appState.tgtPlot);
     const X = SX(appState.tgtPlot.x), Y = SY(appState.tgtPlot.y);
@@ -266,11 +284,27 @@ function drawMap(c, W, H) {
     appState.ends.forEach((p, i) => { const n = appState.ends[(i + 1) % 4]; if (!p || !n || !Q) return; const q = xyToPolar(n.x - p.x, n.y - p.y); label(pad4(Math.round(q.az)), SX((p.x + n.x) / 2) + 4, SY((p.y + n.y) / 2) + 12, '600 10px "IBM Plex Mono", monospace', '#a3261c', 'left'); });
     pts.forEach((q, i) => { if (!q) return; c.fillStyle = '#a3261c'; c.beginPath(); c.arc(q[0], q[1], 3.5, 0, Math.PI * 2); c.fill(); label(PT[i], q[0] + 6, q[1] - 6, '700 12px "IBM Plex Mono", monospace', '#a3261c', 'left'); });
   }
+  const comparison = appState.course?.n === 2 && appState.target?.locChecked && appState.target.gridReview;
+  if (comparison) {
+    const {actual, entered} = comparison;
+    c.save();
+    for (const [point, text, color, radius, offset] of [
+      [entered, 'YOUR GRID', '#004da3', 6, entered.y > actual.y ? -38 : 38],
+      [actual, 'ACTUAL', '#971b14', 11, entered.y > actual.y ? 38 : -38]
+    ]) {
+      const x = SX(point.x), y = SY(point.y);
+      c.beginPath(); c.arc(x,y,radius,0,Math.PI*2);
+      c.strokeStyle = '#fff'; c.lineWidth = 5; c.stroke();
+      c.strokeStyle = color; c.lineWidth = 2.5; c.stroke();
+      label(text,x,y+offset,'bold 11px monospace',color,'center');
+    }
+    c.restore();
+  }
   const from = appState.opPlot || (appState.mode === 'drill' ? { x: 0, y: 0 } : null);
   if (appState.mapHover && from) { c.strokeStyle = 'rgba(30,30,30,0.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(SX(from.x), SY(from.y)); c.lineTo(SX(appState.mapHover.x), SY(appState.mapHover.y)); c.stroke(); }
   // plotted points panel, top right (stays up; no need to hover)
   const po = plotOrigin(), rows = [];
-  if (appState.opPlot) rows.push(['MY OP', `${GZD} ${SQ} ${xyToGrid(appState.opPlot.x, appState.opPlot.y)}`]);
+  if (appState.opPlot) rows.push([appState.target?.terrainOnly ? 'MY MARK' : 'MY OP', `${GZD} ${SQ} ${xyToGrid(appState.opPlot.x, appState.opPlot.y)}`]);
   if (appState.tgtPlot) {
     rows.push(['TGT', `${GZD} ${SQ} ${xyToGrid(appState.tgtPlot.x, appState.tgtPlot.y)}`]);
     if (po) { const q = xyToPolar(appState.tgtPlot.x - po.x, appState.tgtPlot.y - po.y); rows.push(['FROM OP', `${fmtAz(q.az)} grid · ${fmtN(Math.round(q.R))} m`]); }
@@ -295,13 +329,14 @@ function drawMap(c, W, H) {
   // left: cursor readout
   const lines = [];
   if (appState.mapHover) {
-    if (from) { const q = xyToPolar(appState.mapHover.x - from.x, appState.mapHover.y - from.y); lines.push(`FROM ${appState.opPlot ? 'MY OP' : 'OP'}  ${fmtAz(q.az)} GRID · ${fmtN(Math.round(q.R / 10) * 10)} m`); }
+    if (from) { const q = xyToPolar(appState.mapHover.x - from.x, appState.mapHover.y - from.y); const origin = appState.target?.terrainOnly ? 'MY MARK' : appState.opPlot ? 'FROM MY OP' : 'FROM OP';
+      lines.push(`${origin}  ${fmtAz(q.az)} GRID · BACK ${fmtAz((q.az+3200)%6400)} GRID · ${fmtN(Math.round(q.R))} m`); }
     if (basic) lines.push(`CURSOR  ${GZD} ${SQ} ${xyToGrid(appState.mapHover.x, appState.mapHover.y)} · ${altAt(appState.mapHover.x, appState.mapHover.y)} m`);
   }
-  if (!lines.length) lines.push(appState.mapTool === 'op' ? 'Click to move my OP' : appState.mapTool === 'ends' ? `Click to mark ${PT[appState.endNext]}` : 'Click to place the target');
+  if (!lines.length) lines.push(appState.target?.terrainOnly ? (from ? 'Point to a landmark for grid and back azimuths' : 'Click to place your mark') : appState.mapTool === 'op' ? 'Click to move my OP' : appState.mapTool === 'ends' ? `Click to mark ${PT[appState.endNext]}` : 'Click to place the target');
   c.fillStyle = '#2b2a24'; c.font = '500 11px "IBM Plex Mono", monospace';
   if (W < 640) {                                                   // phone: readout on top, map data underneath
-    c.font = '500 10.5px "IBM Plex Mono", monospace'; c.fillText(lines[0], 8, my0 + 13);
+    c.font = '500 10.5px "IBM Plex Mono", monospace'; c.fillText(lines[0], 8, my0 + 13, W-16);
     c.font = '600 10.5px "IBM Plex Mono", monospace'; c.fillText(`${GZD} ${SQ} · GM −${GM} MILS · CI 5 m`, 8, my0 + 32);
     return;
   }

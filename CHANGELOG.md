@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Levels 5 and 6 use standard chat throughout. Stage 5.1 displays the commander’s intent.
+
+- Level 4 reviews count adjustments. Stage 4.4 samples the three existing bands and permits one adjustment before FFE.
+
+- Guided practice now starts blank. Level 3 shows both call signs and uses transmission wording.
+
+- Added home restart confirmation, concise objectives, stage counters, terrain marker bearings, grid comparison and review trends. Scoring is unchanged.
+
+- Added supplied Scorpion and Red Cloud symbols, removed directional map shading and reshaped the three OP hills without moving the viewpoints.
+
 ## Development
 
 - Correct the Polar and Grid review headings, summaries and continuation buttons to use displayed Levels 5 and 6.

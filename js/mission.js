@@ -47,7 +47,6 @@ function sayAgain(what, hint) { fdc(`${OBS_CS} DE ${appState.FDC_CS}, SAY AGAIN 
 
 function stopMission() { clearTimers(); setFirstRoundPrompt(false); appState.mission = null; ui.log.innerHTML = ''; setStatus('Standing by', false); refreshChips(true); }
 function startMission() {
-  $('missionGrid').value = $('polarDistance').value = $('polarDirection').value = '';
   setFirstRoundPrompt(false);
   clearTimers(); ui.log.innerHTML = '';
   const a = Math.random() * 2 * Math.PI, mag = 20 + Math.random() * 40;

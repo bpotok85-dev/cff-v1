@@ -31,10 +31,10 @@ async function check() {
   await registry.evaluate();
   const levels=registry.namespace.LEVELS;
   assert.deepEqual(levels.map(l=>l.n),[1,2,8,3,4,5,6,7]);
-  assert.deepEqual(levels.filter(l=>l.stages).map(l=>l.stages),[6,5,3,3,2,2]);
+  assert.deepEqual(levels.filter(l=>l.stages).map(l=>l.stages),[6,5,3,4,2,2]);
   const active = registry.namespace.ACTIVE_LEVELS;
   assert.deepEqual(active.map(l=>l.n),[1,2,8,3,4,5]);
-  assert.equal(new Set(active.flatMap(l=>l.stageIds)).size,21);
+  assert.equal(new Set(active.flatMap(l=>l.stageIds)).size,22);
   assert.equal(registry.namespace.nextActive(5),undefined);
   console.log(modules.size,'modules linked,',ids.length,'unique HTML IDs, eight slots registered');
 }

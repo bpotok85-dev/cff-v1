@@ -15,7 +15,13 @@ function renderAAR(fired) {
   card.hidden = false;
   if (appState.course?.n === 3 && m.failedCorrection) {
     el.innerHTML = '<div class="result"><h3>Expected Correction</h3><strong></strong><p>Your completed stages are saved.</p></div>';
-    el.querySelector('strong').textContent = m.lastIdeal || 'No correction';
+    if (m.limitExceeded) {
+      el.querySelector('h3').textContent = 'Adjustment Limit Reached';
+      el.querySelector('strong').remove();
+    } else el.querySelector('strong').textContent = m.lastIdeal || 'No correction';
+    const count = document.createElement('p');
+    count.textContent = 'Adjustments Made · ' + m.corrections.length + (m.adjustmentLimit ? ' / 1 allowed' : '');
+    el.firstElementChild.prepend(count);
     return;
   }
   if (!m.called) {
@@ -108,6 +114,7 @@ function renderAAR(fired) {
         <div class="big">${m.method === 'GRID' ? 'Grid' : 'Polar'} mission · ${(m.tgtNo || 'no target number')} · ${T.area ? `${({ road: 'assembly area along a road', rows: 'attack position', coil: 'laager (coil)', junction: 'resupply point' })[T.area.scn]}: ${T.area.shape === 'rect' ? 'rectangular' : 'circular'} target, ${T.group.length} vehicles` : T.linear ? `trench line, ${fmtN(Math.round(T.linear.L))} m, ${T.trench.mgs.length} MG positions` : T.group ? `3 × ${TYPES[T.type].name}, herringbone` : T.trench ? `infantry squad, trench line, 2 MG positions` : `${TYPES[T.type].name} · ${orientInfo(T).label}`}<br>${adj.length} adjusting rd${adjustmentOnly ? '' : ` · ${ffeR.length} FFE rds`}${T.group && !T.area ? `<br>Vehicles (rear to front): ${T.group.map(e => e.state === 'INTACT' ? 'no effect' : e.state.toLowerCase()).join(' · ')}. The convoy counts as ${effLabel.toLowerCase()} when at least 2 of 3 are.` : ''}</div></div>
       ${plotSVG(m)}
       <table class="mtable"><tbody>
+        ${adjustmentOnly ? `<tr><td>${m.adjDone && m.ffeVerdict ? 'Adjustments Before FFE' : 'Adjustments Made'}</td><td class="n">${m.corrections.length}${m.adjustmentLimit === 1 ? ' / 1 allowed' : ''}</td></tr>` : ''}
         ${adjustmentOnly ? '' : `<tr><td>Target ID</td><td class="n"><span class="${m.idOK ? 'ok' : 'bad'}">${m.idOK ? 'correct' : 'described as ' + (m.desc || '—')}</span> · ${T.area ? 'vehicles' : T.linear ? 'dug-in infantry' : TYPES[T.type].name}</td></tr>`}
         ${topRows}
         ${plotRows}

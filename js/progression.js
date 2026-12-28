@@ -2,7 +2,7 @@ import { numberOf, FORMAT } from '../levels/index.js';
 import { finishPractice, recordIssue } from './study.js';
 import { appState } from './session.js';
 import { $, level } from './state.js';
-import { developerRow, stageCounts, stageKey, stageOf, staged } from './stages.js';
+import { levelProgress, developerRow, stageCounts, stageKey, stageOf, staged } from './stages.js';
 import { selectLevel, newScore, startLevel } from './navigation.js';
 import { nextActive, LEVELS, ACTIVE_LEVELS, levelBySlot } from '../levels/index.js';
 import { resetProgress, NEED, saveProg, creditLocation } from './storage.js';
@@ -30,7 +30,7 @@ function levelResult(ok, why) {
   }
   let passedNow = false;
   if ((n === 3 || n === 4 || n === 5) && !$('aarCard').hidden) {
-    (appState.prog[n === 5 ? "gridReview" : n === 4 ? "polarReview" : "adjustmentReview"] ||= []).push({ stage: stage, summary: ok ? 'Passed' : 'Failed', notes: ok ? noted : reasons });
+    (appState.prog[n === 5 ? "gridReview" : n === 4 ? "polarReview" : "adjustmentReview"] ||= []).push({ stage: stage, summary: ok ? 'Passed' : 'Failed', adjustments:n===3 ? appState.mission.corrections.length : undefined, checks:{'Stage attempts passed':ok}, notes: ok ? noted : reasons });
   }
   if (!ok && why !== 'Target skipped before it was finished.') {
     recordIssue(n === 1 ? 'Estimate outside the standard' : n === 2 ? 'Grid response outside the standard' :
@@ -49,6 +49,8 @@ function levelResult(ok, why) {
   if ((staged(n) ? finalStage : s >= NEED) && !appState.prog.passed[n]) { appState.prog.passed[n] = { at: Date.now(), diff: level() }; passedNow = true; }
   if (finalStage) showDebrief(n, n >= 3 && !$('aarCard').hidden);
   saveProg(); renderLevelBar(); renderLevelList();
+  if (n === 2) document.querySelectorAll('.locationCount').forEach(el => el.textContent = levelProgress(n,s));
+  if ([3,4,5].includes(n)) $('missionProgress').textContent = levelProgress(n,s);
   if (stageDone && (n === 4 || n === 5) && stage === 0 && appState.mission?.effectsReviewed) return startLevel(n);
   if (n === 1 || n === 2) return;
   // Keep the verdict on screen in the after-action review, not only in the toast that times out.
@@ -81,6 +83,9 @@ function levelResult(ok, why) {
 function pips(s, unit = 'in a row', total = NEED) { let h = ''; for (let i = 0; i < total; i++) h += `<i class="${i < s ? 'on' : ''}"></i>`; return `<span class="pips" aria-label="${s} of ${total} ${unit}">${h}</span>`; }
 function renderLevelBar() {
   const el = $('levelBar');
+  const slot = appState.course?.n;
+  if (slot === 2) document.querySelectorAll('.locationCount').forEach(node => node.textContent = levelProgress(slot));
+  if ([3,4,5].includes(slot)) $('missionProgress').textContent = levelProgress(slot);
   if (staged(appState.course?.n)) { el.hidden = true; el.replaceChildren(); return; }
   if (appState.course) {
     const L = levelBySlot(appState.course.n), s = appState.prog.streak[appState.course.n] || 0;

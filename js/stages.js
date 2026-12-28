@@ -5,6 +5,10 @@ import { LEVELS, levelBySlot } from '../levels/index.js';
 
 // Range bands each level cycles through, so a streak can't come from one easy band.
 const stageCounts = Object.fromEntries(LEVELS.filter(l => l.stages).map(l => [l.n, l.stages]));
+export function levelProgress(n, count = stageOf(n)) {
+  const mode = appState.practice ? 'Practice' : appState.prog.all ? 'Developer Mode' : appState.prog.passed[n] ? 'Replay' : '';
+  return 'Level ' + numberOf(n) + ' · ' + count + '/' + stageCounts[n] + ' Stages Complete' + (mode ? ' · '+mode : '');
+}
 export const isMissionLevel = (n=appState.course?.n) => n === 4 || n === 5;
 export const firstMissionStage = () => isMissionLevel() && stageOf(appState.course.n) === 0;
 const staged = n => !!stageCounts[n];

@@ -88,8 +88,6 @@ function visible(az, R, g, h) {
 const hasStageBands = () => [1, 2, 3].includes(appState.course?.n);
 function newTarget() {
   $('modelCorrect').hidden = true;
-  $('gridEntryError').hidden = true;
-  $('missionGrid').removeAttribute('aria-invalid');
   // A level target abandoned mid-attempt counts as a miss, so hard targets can't be skipped to protect a streak.
   if (appState.course && appState.course.pending) levelResult(false, 'Target skipped before it was finished.');
   clearFreeTimers();
@@ -122,6 +120,7 @@ function newTarget() {
   if (usesStageBands) {
     band = appState.course.n === 2 ? Math.max(0, stageOf(2) - 1)
       : rangeStep == null ? stageOf(appState.course.n) : Math.max(0, rangeStep - 2);
+    if (appState.course.n === 3 && band === 3) band = Math.floor(Math.random()*3);
     [lo, hi] = STAGE_BANDS[band];
   } else if (firstMissionStage()) {
     [lo, hi] = [750, 1500];
@@ -237,7 +236,7 @@ function newTarget() {
   renderLevelBar();
   if (rangeStep !== null) showRangeStage(rangeStep);
   if (appState.course?.n === 3) {
-    $('workflowTitle').textContent = 'Stage 4.' + (stageOf(3)+1) + ' · Adjustment';
+    $('workflowTitle').textContent = 'Stage 4.' + (stageOf(3)+1) + (stageOf(3) === 3 ? ' · Random Range · Max 1 Adjustment Before FFE' : ' · Adjustment');
     $('workflowText').textContent = 'Use only the fields you need. Leave the others blank. Send submits the entries together. Review the result before moving on.';
   }
   if (appState.course?.n === 2) {

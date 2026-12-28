@@ -1,5 +1,9 @@
 # Development handoff
 
+Review percentages use only attempts with recorded skill checks. Earlier saves do not supply these fields. Level 2 comparison markers live on the checked target only.
+
+Map update — Keep assets/map with the build. Symbol anchors use the cyan frame centers. Terrain changes affect both contours and landscape views. Checked all three 2.1 views in Chrome.
+
 Renderer update based on dfb1eee. Local backup branch backup/pre-canvas-perf-dfb1eee. See ../perf-review/Review.md in the working environment for paired tests. tests/graphics/regression.cjs covers zoom, frozen effects, invalidation, resize and cache limits. The multi-profile run hit memory pressure, then passed when split across fresh Chrome processes. Effects reviews now display the course number while retaining stable save slots. The module, browser and home checks now reflect the six active levels. Interface-only tests used disposable Chrome profiles with image and model downloads blocked. Full graphics checks ran separately with local assets enabled. Physical devices and hardware acceleration remain unverified.
 
 Session 2 was pushed and verified at 94cfa7e on development. Sessions 3–10 are local only. Recovery branch backup/pre-session-3. Review docs/SESSION-3-10.md and the checklist under ../Session3-10. The separate map tutorial, physical keyboard and cross-browser/accessibility checks, first-time observation and release approval remain open.

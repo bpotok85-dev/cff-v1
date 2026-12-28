@@ -74,7 +74,7 @@
   <ul>
     <li>Get each correction right on the first try.</li>
     <li>Call Fire for effect at the right time. Calling early or making an extra correction after a good round costs you the attempt.</li>
-    <li>Pass one mission in each of the three stages. If you miss, retry that stage. You keep completed stages.</li>
+    <li>Pass one mission in each of four stages. Stage 4.4 allows at most one adjustment before FFE at a random range. If you miss, retry that stage. You keep completed stages.</li>
   </ul>
   <p>If a correction fails the attempt, review the feedback and select <b>New Target</b> to retry the same stage.</p>
   </div>
@@ -138,6 +138,7 @@
           <button type="button" hidden>Reload App Files</button>
         </div>
         <button type="button" class="primary" id="hContinue" hidden>Start Level 1</button>
+        <button type="button" class="linkbtn" id="hRestart">Forget Progress And Restart</button>
       </div>
       <div class="hcard" hidden>
         <h3>Free Play</h3>
@@ -281,16 +282,18 @@
       </div>
 
       <div class="card" id="terrainCard" hidden>
+        <div class="courseStep locationCount"></div>
         <h2>Terrain Association</h2>
         <div id="terrainProgress" class="partProgress" role="status"></div>
-        <p>Compare the hills, roads and buildings in Eye or Binocular view with the map. Tap the map to place your marker. Tap again to move it.</p>
-        <p>Choose <b>Check My Location</b> on the map. Get within 250 m at each of the three locations.</p>
+        <p class="objective">Find your position on the map.</p>
+        <p>Match landmarks. Place your mark within 250 m, then select <b>Check My Location</b>.</p>
         <button type="button" id="terrainMap" class="primary">Open Map</button>
       </div>
       <div class="card" id="locCard" hidden>
+        <div class="courseStep locationCount"></div>
         <h2>Target Location</h2>
         <p id="locationStage" class="courseStep"></p>
-        <p class="hint">Read the direction (compass is magnetic) and estimate range. Convert to grid, plot from your OP on the map (M), then report the target's 8-digit grid.</p>
+        <p class="objective">Find the target on the map. Enter its 8-digit grid.</p>
         <div class="field">
           <label for="locGrid">Target Grid · 11S NU</label>
           <small id="locFormat">Two groups of four digits. Spacing is automatic.</small>
@@ -321,7 +324,9 @@
           </div>
         </div>
         <div id="workflow" hidden>
+          <p id="missionProgress" class="courseStep"></p>
           <p class="courseStep" id="workflowTitle"></p>
+          <p id="missionIntent" hidden><b>Commander's Intent:</b> Neutralize the target by utilizing a polar call for fire.</p>
           <p role="status" id="workflowState"></p>
           <details id="workflowHelp"><summary>Control Help</summary>
             <p id="workflowText"></p>
@@ -334,20 +339,6 @@
         <div id="adjustmentFeedback" role="status" hidden></div>
         <div class="log" id="log" role="log" aria-live="polite"></div>
         <div class="chips" id="chips" aria-label="Next elements"></div>
-        <div id="polarInputs" hidden role="group" aria-label="Stage 5.1 inputs">
-          <label>Distance (m)
-            <input id="polarDistance" inputmode="numeric" required pattern="[0-9]+" autocomplete="off"></label>
-          <label>Direction (Grid Mils)
-            <input id="polarDirection" inputmode="numeric" required pattern="[0-9]+" autocomplete="off"></label>
-          <small id="polarDraftHint" class="dim">Draft only · Your entries stay here.</small>
-        </div>
-        <div id="gridInputs" hidden role="group" aria-label="Stage 6.1 inputs">
-          <label>Grid
-            <input id="missionGrid" aria-describedby="gridEntryError" inputmode="numeric" required pattern="[0-9]{4} [0-9]{4}" placeholder="1234 5678"
-              title="Enter two groups of four digits, e.g. 1234 5678" autocomplete="off"></label>
-          <small id="gridEntryError" role="alert" hidden></small>
-          <small id="gridDraftHint" class="dim">Draft only · Your entries stay here.</small>
-        </div>
         <div class="sendrow" id="sendForm">
           <label for="tx" style="position:absolute;left:-9999px">Transmission</label>
           <input type="text" id="tx" placeholder="RED CLOUD DE APACHE FIST, ADJUST FIRE, POLAR, OVER" spellcheck="false" autocomplete="off">
@@ -360,7 +351,7 @@
 
       <div class="card" id="drillCard" hidden>
         <h2>Range Estimate</h2>
-        <p id="rangeLevel"></p>
+        <p id="rangeLevel"></p><p id="rangeObjective" class="objective"></p>
         <div id="rangeProgress" class="partProgress" role="status" hidden></div>
         <p id="practiceHint" hidden></p>
         <div id="estForm" class="estform">

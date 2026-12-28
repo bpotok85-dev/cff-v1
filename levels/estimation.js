@@ -132,7 +132,7 @@ function checkEstimate() {
       const notes = Array.from(ui.result.querySelectorAll('.checks li'), item =>
         item.querySelector('.ok') ? '' : item.textContent.slice(1).trim()).filter(Boolean);
       if (grade !== 'GO') notes.unshift(`Estimated ${fmtN(U)} m. Actual ${fmtN(T)} m. Error ${(100 * err).toFixed(1)}%.`);
-      (appState.prog.review ||= []).push({ stage: appState.prog.rangeStage, summary: TT.name + ' · ' + (grade === 'GO' ? 'Correct' : 'Failed'), notes });
+      (appState.prog.review ||= []).push({ stage: appState.prog.rangeStage, checks:{Identification:idOK, Dimension:dimSt==='ok', Measurement:readErr<=0.10, Math:arithOK, Range:grade==='GO'}, summary: TT.name + ' · ' + (grade === 'GO' ? 'Correct' : 'Failed'), notes });
       if (appState.prog.rangeStage === 2 && grade === 'GO') {
         const count = (appState.prog.rangeCorrect || 0) + 1;
         rangeParts(2,count,3);

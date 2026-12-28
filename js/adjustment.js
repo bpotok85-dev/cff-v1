@@ -132,6 +132,10 @@ function parseCorrection(s) {
   // Graded corrections: Level 3 blocks a wrong call (it is not fired); Levels 4–6 log it against the attempt.
   if (m.phase === 'adjust' && (m.judge || (appState.course && appState.course.n >= 4))) {
     const latV = dev ? (dev[1] === 'RIGHT' ? 1 : -1) * +dev[2] : 0, rgV = rng ? (rng[1] === 'ADD' ? 1 : -1) * +rng[2] : 0;
+    if (m.judge && !ffe && m.adjustmentLimit === 1 && m.corrections.length >= 1) {
+      m.limitExceeded = true;
+      return failAdjustment(m, 'Stage 4.4 allows one adjustment before FFE. The second adjustment was not fired.');
+    }
     const J = judgeCorrection(m, latV, rgV, ffe, s);
     m.lastIdeal = idealCall(m);
     if (J.faults.length) {

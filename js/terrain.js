@@ -64,14 +64,31 @@ const LANDMARKS = [
 ];
 function featureH(x, y) {
   let g = 0;
-  const db = Math.hypot(x - BUTTE.x, y - BUTTE.y);
-  if (db < BUTTE.r + 110) g += BUTTE.h * smooth(clamp((BUTTE.r + 110 - db) / 110, 0, 1));
+  // A broken rim with a longer southwest shoulder. Keep the northeast lookout
+  // on the crest, with the slope falling away immediately beyond it.
+  const bx = x - BUTTE.x, by = y - BUTTE.y;
+  if (Math.abs(bx) < 700 && Math.abs(by) < 700) {
+    const along = 0.8 * bx + 0.6 * by, across = 0.8 * by - 0.6 * bx;
+    const spine = 46 * Math.sin(along / 72) * smooth(clamp(-along / 200, 0, 1));
+    const rough = (fbm2(bx / 155, by / 155, 83, 3) - 0.5) * 86;
+    const d = Math.hypot(along * (along < 0 ? 0.78 : 1), (across - spine) * 1.21);
+    const rim = BUTTE.r + (rough + 0.16 * across) * smooth(clamp(Math.abs(across) / 100, 0, 1));
+    const apron = 185 - 48 * Math.tanh(along / 145);
+    const edge = smooth(clamp((rim + apron - d) / apron, 0, 1));
+    g += edge * (BUTTE.h - 11 * smooth(clamp(d / 235, 0, 1)) * smooth(clamp((210-along)/180,0,1)));
+  }
   g += HILL.h * Math.exp(-((x - HILL.x) ** 2 + (y - HILL.y) ** 2) / (2 * HILL.s * HILL.s));
   const dw = polyDist(x, y, WADI); if (dw < 85) {
     const radius = wadiWidth(y) / 2;
     g -= 4.5 * smooth(clamp((radius + 19 - dw) / 29, 0, 1));
   }
-  g += KNOLL.h * Math.exp(-((x - KNOLL.x) ** 2 + (y - KNOLL.y) ** 2) / (2 * KNOLL.s * KNOLL.s));
+  const kx = x - KNOLL.x, ky = y - KNOLL.y;
+  if (Math.abs(kx) < 1350 && Math.abs(ky) < 1350) {
+    const bend = 48 * Math.sin(ky / 115) + 65 * (noise2(kx/175, ky/175, 45) - 0.5);
+    const cross = kx + 0.38 * ky - bend;
+    const ridge = ky * (ky > 0 ? 0.72 : 0.94);
+    g += KNOLL.h * Math.exp(-(cross * cross * 1.45 + ridge * ridge) / (2 * KNOLL.s * KNOLL.s));
+  }
   { const dF = segDist(x, y, FINGER.a[0], FINGER.a[1], FINGER.b[0], FINGER.b[1]);             // ridge tapers toward its tip
     const L = Math.hypot(FINGER.b[0] - FINGER.a[0], FINGER.b[1] - FINGER.a[1]);
     const t = clamp(((x - FINGER.a[0]) * (FINGER.b[0] - FINGER.a[0]) + (y - FINGER.a[1]) * (FINGER.b[1] - FINGER.a[1])) / (L * L), 0, 1);
@@ -84,7 +101,15 @@ function ground(az, R) {
   const t = milToRad(az), x = R * Math.sin(t), y = R * Math.cos(t);
   let g = (fbm2(x / 700, y / 700, 11, 3) - 0.5) * 12 + (fbm2(x / 170, y / 170, 23, 2) - 0.5) * 3;
   g += featureH(x, y);
-  if (R < 320) g += H_OBS * Math.pow(1 - R / 320, 1.6);
+  if (R < 650) {
+    // A low, curving north-south ridge with a shorter eastern face.
+    const bend = 42 * Math.sin(y / 92) - 0.22 * y;
+    const dx = x - bend;
+    const width = (dx > 0 ? 267 : 375) + 95 * (noise2(x/165,y/165,21)-0.5);
+    const d = Math.hypot(dx / width, y / (y > 0 ? 485 : 370));
+    const shoulder = smooth(clamp(1 - d, 0, 1));
+    g += (H_OBS - 2) * shoulder;
+  }
   if (R > 4200) { const k = (R - 4200) / 1000; g += k * k * 14; }
   return g;
 }

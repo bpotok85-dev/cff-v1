@@ -15,3 +15,17 @@
 @media(forced-colors:active){.cff-ui-example{border:2px solid Highlight}}
 .cff-ui-example strong {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .cff-ui-example mark {padding:5px 9px;background:var(--accent);color:var(--accent-ink)}
+
+.card .objective, #workflowState, .formatTask strong, #practiceHint, #terrainProgress, #rangeLevel {
+  color: #fff6db;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 6px 0;
+}
+#locResult .checks { margin: 10px 0; }
+
+#workflowTitle {font-size:1.1rem;font-weight:700;color:#fff6db}
+#missionIntent {line-height:1.4;margin:6px 0}
+
+#corrAside .adjustmentInstruction {color:#fff;font-weight:700;margin:10px 0 6px}
