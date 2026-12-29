@@ -216,7 +216,7 @@ $('hContinue').addEventListener('click', () => startLevel(nextLevel()));
 $('hRestart').addEventListener('click', () => {
   const dev = appState.prog.all;
   if (!window.confirm((dev ? 'This will turn off Developer Mode. ' : '') +
-    'Erase all saved level and stage progress in this browser and restart at Level 1? This cannot be undone.')) return;
+    'Reset this student’s level and stage progress and restart at Level 1? Performance history will be kept. This cannot be undone.')) return;
   if (dev) {
     setDeveloperMode(false);
     $('devAll').checked = false;

@@ -8,6 +8,7 @@ async function test(browser,url,width) {
   p.setDefaultTimeout(60000);
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
+  if (process.env.LIGHT_TESTS) await p.route('**/*.{png,webp,glb}',r=>r.abort());
   await p.route('https://**/*',r=>r.abort());
   const load = async () => {
     await p.goto(url,{waitUntil:'domcontentloaded'});

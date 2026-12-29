@@ -1,5 +1,11 @@
 # Development handoff
 
+Local learning integration · Phases 1 and 2
+
+- Local backup branch backup/pre-learning-v11 at b12fc7b. The trainer keeps grading and progression. js/learning.js connects the V1.1 modules in vendor/learning/src in analytics-only mode. Local Student keeps the old save keys. New profiles have separate progress, statistics and review history. Student records are browser-local. No historical attempts are inferred.
+- Original framework unit suite passed 107 tests. Trainer checks passed for modules, home, range UI, scenery and the dedicated student test. Full browser suite encountered memory pressure. Browser, study, tutorial and reading-options checks passed with graphics requests suppressed. Set LIGHT_TESTS=1 in the test environment to reproduce the reduced-memory runs. Recheck the full graphics suite with more available memory before release.
+- Next step is user review. Sustainment, transfer and instructor workflows are deferred.
+
 Review percentages use only attempts with recorded skill checks. Earlier saves do not supply these fields. Level 2 comparison markers live on the checked target only.
 
 Map update — Keep assets/map with the build. Symbol anchors use the cyan frame centers. Terrain changes affect both contours and landscape views. Checked all three 2.1 views in Chrome.

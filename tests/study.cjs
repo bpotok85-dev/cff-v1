@@ -3,6 +3,7 @@ async function test(b,url,width){
   const p=await b.newPage({viewport:{width,height:844}}),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   p.setDefaultTimeout(45000);
+  if (process.env.LIGHT_TESTS) await p.route('**/*.{png,webp,glb}',r=>r.abort());
   await p.route('https://**/*',r=>r.abort());
   const c=s=>p.click(s), btn=name=>p.getByRole('button',{name,exact:true}).click();
   const stored=()=>p.evaluate(()=>['cff-trainer-levels-v1','cff-trainer-stats-v2','cff-review-history-v1'].map(k=>localStorage.getItem(k)));
@@ -14,7 +15,7 @@ async function test(b,url,width){
   await load();
   const first=await stored();
   await c('#practiceOpen');assert.equal(await p.locator('#studyBody > div').count(),1);await c('#studyClose');
-  await c('#summaryOpen');assert.equal(await p.locator('#studyBody > div').count(),21);await shot('summary');await c('#studyClose');
+  await c('#summaryOpen');assert.equal(await p.locator('#studyBody > div').count(),22);await shot('summary');await c('#studyClose');
   await c('#interfaceCheck');await c('#lessonBody summary');await btn('Pickup');await btn('Submit Sample');
   assert(await p.isVisible('#lessonDraft[aria-invalid=true]'));
   await p.fill('#lessonDraft','1234');await btn('Submit Sample');await btn('Review Reply');
@@ -35,7 +36,7 @@ async function test(b,url,width){
   await load();
   const saved=await stored();
   async function practice(id){
-    await c('#practiceOpen');assert.equal(await p.locator('#studyBody > div').count(),20);
+    await c('#practiceOpen');assert.equal(await p.locator('#studyBody > div').count(),21);
     await btn('Practice '+id);
     if(id==='5.1'){
       await c('#introLesson');
@@ -65,9 +66,9 @@ async function test(b,url,width){
   await practice('4.1');assert(await p.isDisabled('#txSend'));
   await p.locator('#firstRound').scrollIntoViewIfNeeded();await shot('controls');
   await c('#firstRound');assert(await p.isDisabled('#txSend'));await c('#mHome');
-  await practice('5.1');assert.match(await p.innerText('#workflowTitle'),/Guided/);
+  await practice('5.1');assert.match(await p.innerText('#workflowTitle'),/Polar Mission/);
   await c('#workflowHelp summary');await c('#messageReplay');await p.keyboard.press('Escape');await c('#mHome');
-  await practice('6.1');await p.locator('#missionGrid').scrollIntoViewIfNeeded();await shot('grid');await c('#mHome');
+  await practice('6.1');await p.locator('#tx').scrollIntoViewIfNeeded();await shot('grid');await c('#mHome');
   await p.reload({waitUntil:'domcontentloaded'});await p.waitForSelector('#hContinue');
   assert.deepEqual(await stored(),saved);assert.match(await p.innerText('#hContinue'),/Level 6/);
   await c('#historyOpen');await btn('Clear History');await btn('Confirm Clear');

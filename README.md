@@ -31,6 +31,10 @@ The [profile demo](demo/index.html) runs independently of player storage when se
 
 See the [Sessions 3–10 local review guide](docs/SESSION-3-10.md) for practice, history, message tutorials and release checks.
 
+## Local student records
+
+Keep the vendor/learning/src directory in every deployment. The home screen opens local profiles, individual performance and paged review history. The original student uses the unchanged trainer save keys. Additional students use separate keys. Analytics use IndexedDB on this browser and origin. Profile names are visible to other users of the same browser. Use aliases on shared devices. Practice and developer activity are excluded. Restart resets progression and retains the history.
+
 ## Checks
 
 Use Node 24 from the repository root. The module check requires no packages.
@@ -51,6 +55,8 @@ node tests/home.cjs
 node tests/range-ui.cjs
 node tests/reading-options.cjs
 node tests/study.cjs
+node tests/fundamentals.cjs
+node tests/learning.cjs
 ```
 
 Run browser.cjs for the seven-level smoke test, home.cjs for Home range-ui.cjs for [Level 1 interactions](docs/SESSION-2-HANDOFF.md) and reading-options.cjs for saved preferences and storage failures. For the historical baseline set `$env:COMPARE_BACKUP = '1'` and run it again for visual comparison mode. This second mode needs the original Git history and compares the first three level screens against the original release. Home intentionally differs from the backup, so the suite checks the level list, progress counter and replay behavior separately. Clear the flag with `Remove-Item Env:COMPARE_BACKUP` to return to smoke mode.

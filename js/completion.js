@@ -1,3 +1,4 @@
+import { assess } from '../js/learning.js';
 import { numberOf, FORMAT } from '../levels/index.js';
 import { firstMissionStage } from './stages.js';
 import { appState } from './session.js';
@@ -37,9 +38,11 @@ function finish(fired) {
     $('adjustmentInputs').querySelectorAll('button,input').forEach(control => { control.disabled = true; });
   }
   setStatus(`${appState.FDC_CS} · mission complete`, false);
-  if (fired) {
-    if (!m.dev) appState.stats.missions++; if (!m.dev && appState.target.state !== 'INTACT') appState.stats.effects++;
-    if (!m.dev) appState.stats.adjSum += m.rounds.filter(r => r.kind === 'adj').length; saveStats(); renderStats();
+  if (fired && !m.dev && !appState.prog.all) {
+    appState.stats.missions++;
+    if (appState.target.state !== 'INTACT') appState.stats.effects++;
+    appState.stats.adjSum += m.rounds.filter(r => r.kind === 'adj').length;
+    saveStats(); renderStats();
   }
   renderAAR(fired);
   if (appState.free && fired && m.tFirstShot) {
@@ -72,6 +75,17 @@ function finish(fired) {
       held.forEach(e => reasons.push(e + '.'));
       ok = fired && eff && !held.length;
       why = { reasons, noted };
+    }
+    const slot=appState.course.n;
+    if ([3,4,5].includes(slot)) {
+      const key=slot===3?'adjustmentStage':slot===4?'polarStage':'gridStage';
+      const notes=typeof why==='string' ? (ok?[]:[why]) : [...why.reasons,...(why.noted||[])];
+      assess(slot,appState.prog[key]||0,ok,{[slot===3?'Adjustment':slot===4?'Polar mission':'Grid mission']:ok},
+        notes,appState.targetStart,{
+          adjustments:m.corrections.length,
+          review:Array.from($('aar').querySelectorAll('tr,li'),row =>
+            row.cells ? Array.from(row.cells,c=>c.textContent.trim()).join(' · ') : row.textContent.trim())
+        });
     }
     levelResult(ok, why);
   }

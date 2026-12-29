@@ -147,6 +147,17 @@
         <button type="button" class="primary" id="hFree">Start Free Play</button>
       </div>
     </div>
+    <section id="studentBar" aria-label="My Training">
+      <strong id="studentName">Student Records</strong>
+      <button type="button" data-student-view="skills">My Performance</button>
+      <button type="button" data-student-view="reviews">Previous Reviews</button>
+      <button type="button" data-student-view="profiles">Student Profile</button>
+      <span id="studentWarning" role="status" hidden>Analytics storage unavailable. New reviews may not persist.</span>
+    </section>
+    <dialog id="studentDialog" class="studyDialog" aria-labelledby="studentTitle">
+      <form method="dialog"><h2 id="studentTitle"></h2><button>Close</button></form>
+      <div id="studentBody"></div>
+    </dialog>
     <div id="studyLinks">
       <button id="fundamentalsOpen" type="button">Message Fundamentals</button>
       <button id="practiceOpen" type="button">Practice Stages</button>

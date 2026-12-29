@@ -1,3 +1,4 @@
+import { assess } from '../js/learning.js';
 import { finishPractice, recordIssue } from '../js/study.js';
 import { appState } from '../js/session.js';
 import { GM, GZD, MIL, SQ, fmtAz, gridToXY, magOf, xyToGrid, xyToPolar } from '../js/core.js';
@@ -25,6 +26,8 @@ $('checkPosition').addEventListener('click', () => {
   const complete = done.length === sites.length;
   const summary = part + ' · ' + Math.round(error) + ' m off';
   (appState.prog.locationReview ||= []).push({stage:0, summary, checks:{"Terrain association":ok}, notes:ok ? [] : ['Outside the 250 m limit.']});
+  assess(2,0,ok,{'Terrain association':ok},[summary],appState.targetStart);
+  appState.targetStart=performance.now();
   const dialog = $('positionResult');
   dialog.dataset.passed = String(ok);
   $('positionTitle').textContent = complete ? 'Stage 2.1 Passed' : 'Location ' + part + (ok ? ' Passed' : ' Failed');
@@ -114,6 +117,9 @@ function checkLoc() {
       item.querySelector('.ok') ? '' : item.textContent.slice(1).trim()).filter(Boolean);
     if (!ok) notes.unshift(`Grid error ${fmtN(Math.round(err))} m. ${reason}`);
     (appState.prog.locationReview ||= []).push({ stage: appState.prog.locationStage, summary: ok ? 'Passed' : 'Failed', checks:{Direction:dirOK, Distance:rngOK}, notes });
+    assess(2,stage,ok,{Direction:dirOK,Distance:rngOK},[`Grid error ${Math.round(err)} m. ${reason}`],appState.targetStart,{
+      review:Array.from(el.querySelectorAll('.checks li'),li=>li.textContent)
+    });
     levelResult(ok, `Grid error ${fmtN(Math.round(err))} m. ${reason}`);
   }
   requestDraw();

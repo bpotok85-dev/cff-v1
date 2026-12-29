@@ -46,7 +46,7 @@ const key='cff-trainer-levels-v1';
       await p.evaluate(([k,data])=>localStorage.setItem(k,JSON.stringify({v:2,rangeVersion:2,formattingVersion:1,locationVersion:2,...data})),[key,profile]);
       await load();
       const buttons=await p.locator('#hLadder button').count();
-      assert.equal(buttons,i===4?21:6);
+      assert.equal(buttons,i===4?22:6);
       if(i===4){
         await click('#hLadder [data-jump="2"][data-stage="3"]');
         assert.match(await p.textContent('#introStage'),/2\.4/);

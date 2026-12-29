@@ -1,0 +1,73 @@
+const {launch,serve}=require('./graphics/lib.cjs');
+const assert=require('node:assert/strict');
+(async()=>{
+ const server=await serve(process.cwd()),browser=await launch();
+ try{
+  const p=await browser.newPage();
+  p.setDefaultTimeout(12000);
+  const errors=[];
+  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
+  p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('ERR_FAILED')) console.log(m.text())});
+  await p.route('https://**/*',r=>r.abort());
+  await p.route('**/*.{png,webp,glb}',r=>r.abort());
+  const click=s=>p.click(s), open=async key=>{
+    await click('[data-student-view="'+key+'"]');
+    await p.waitForSelector('#studentBody h3');
+  };
+  const close=()=>click('#studentDialog form[method] button');
+  await p.goto(process.env.LEARNING_PREVIEW || server.url,{waitUntil:'domcontentloaded'});
+  await click('#hContinue'); await click('#levelIntro button');
+  await p.selectOption('#dtype',await p.evaluate(()=>window.__cffTest().target.type));
+  await click('#estGo');await p.waitForSelector('#modelCorrect:visible');await click('#mHome');
+  await open('skills');await p.waitForSelector('#studentBody td');
+  assert.match(await p.innerText('#studentBody'),/Identification\s+1\/1/);
+  await close();
+  const save=()=>p.evaluate(()=>localStorage.getItem('cff-trainer-levels-v1'));
+  const original=await save();
+  await p.reload();await open('reviews');await p.waitForSelector('#studentBody summary');
+  assert.equal(await p.locator('#studentBody summary').count(),1);await close();
+  await p.evaluate(async()=>{
+   const {appState:a}=await import('./js/session.js'),{assess}=await import('./js/learning.js');
+   a.course={n:2,pending:true};a.prog.all=true;
+   assess(2,1,false,{Direction:false});
+   a.prog.all=false;a.practice={};assess(2,1,false,{Direction:false});a.practice=null;
+   assess(2,1,true,{Direction:true,Distance:false},['Test note']);a.course=null;
+  });
+  await open('skills');await p.waitForSelector('#studentBody td');
+  assert.match(await p.innerText('#studentBody'),/Direction\s+1\/1/);
+  assert.match(await p.innerText('#studentBody'),/Distance\s+0\/1/);
+  await close();await open('profiles');
+  await p.fill('#newStudent','Second Student');await click('#studentBody form button');
+  await p.waitForFunction(()=>document.querySelector('#studentName')?.textContent==='Second Student');
+  assert.equal(await save(),original);
+  await p.setViewportSize({width:390,height:844});
+  await open('skills');await p.waitForSelector('#studentBody p');
+  assert.match(await p.innerText('#studentBody'),/first skill/);await close();
+  await open('profiles');await p.waitForSelector('#newStudent');
+  assert(await p.locator('#studentDialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+  await click('#studentBody div button');
+  await p.waitForFunction(()=>document.querySelector('#studentName')?.textContent==='Local Student');
+  assert.equal(await save(),original);
+  await open('reviews');await p.waitForSelector('#studentBody summary');
+  assert.equal(await p.locator('#studentBody summary').count(),2);
+  await close();
+  await p.evaluate(async()=>{
+    const {appState:a}=await import('./js/session.js'),{assess}=await import('./js/learning.js');
+    a.course={n:2,pending:true};
+    for(let i=0;i<20;i++) assess(2,1,i===19,{Direction:i===19},['Sample '+i],performance.now()-100-i);
+    a.course=null;
+  });
+  await open('reviews');await p.waitForSelector('#studentBody summary');
+  assert.equal(await p.locator('#studentBody summary').count(),20);
+  await p.locator('#studentBody summary').first().click();
+  assert.match(await p.innerText('#studentBody'),/Prior misses · 19/);
+  await click('#studentBody button');
+  await p.waitForFunction(()=>document.querySelectorAll('#studentBody summary').length===22);
+  await close();await open('skills');await p.waitForSelector('#studentBody details');
+  await click('#studentBody summary');
+  assert.match(await p.innerText('#studentBody'),/2\/21 passed/);
+  assert.equal(await p.isVisible('#studentWarning'),false);
+  assert.deepEqual(errors,[]);
+  console.log('Assessment, persistence, skill checks, exclusions and profile isolation passed');
+ }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

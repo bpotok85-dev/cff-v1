@@ -1,3 +1,4 @@
+import { assess } from '../js/learning.js';
 import { appState } from '../js/session.js';
 import { saveProg } from '../js/storage.js';
 import { recordIssue } from '../js/study.js';
@@ -84,6 +85,7 @@ export function openFormatting(home,startLevel) {
     else home();
   };
   const began=performance.now();
+  let lastEntry=began;
   function line(who,text,cls,wrong) {
     const row=document.createElement('div');
     row.className='entry '+cls;
@@ -131,6 +133,9 @@ export function openFormatting(home,startLevel) {
     e.preventDefault();
     const [expected,answer]=task.lines[index], text=input.value.trim();
     const {errors,spelling,wrong}=compareMessage(text,expected);
+    assess(FORMAT,stage,!errors.length,{Formatting:!errors.length},
+      ['Transmission '+(index+1),...errors,...spelling],lastEntry);
+    lastEntry=performance.now();
     line('APACHE FIST',text||'(empty)',errors.length?'bad':'obs',wrong);
     if(errors.length){
       retries++;

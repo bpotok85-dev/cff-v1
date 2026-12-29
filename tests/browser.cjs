@@ -28,6 +28,7 @@ async function check(browser,width,route,expected) {
     await page.reload({waitUntil:'domcontentloaded',timeout:60000});
     await page.waitForSelector('#hLadder button',{timeout:60000});
   }
+  page.setDefaultTimeout(60000);
   const snapshots = [];
   async function capture(name) {
     if (!original) return;
@@ -48,6 +49,7 @@ async function check(browser,width,route,expected) {
   });
   page.on('pageerror', e => {errors.push(e.message);console.error(e.stack)});
   page.on('response', r => {if (r.status() >= 400) errors.push(r.url())});
+  if (process.env.LIGHT_TESTS) await page.route('**/*.{png,webp,glb}',r=>r.abort());
   await page.route('https://**/*', r => r.abort());
   await page.goto('http://127.0.0.1:'+server.address().port+route);
   assert.deepEqual(errors,[]);
@@ -160,7 +162,7 @@ async function check(browser,width,route,expected) {
   await reloadApp();
   assert.equal(await page.locator('#devAll').isChecked(),true);
   if (!original) {
-    assert.equal(await page.locator('#hLadder [data-stage]').count(),21);
+    assert.equal(await page.locator('#hLadder [data-stage]').count(),22);
     await page.click('#hLadder [data-jump="1"][data-stage="5"]');
     assert.match(await page.innerText('#introStage'),/Stage 1[.]6/);
     await page.click('#levelIntro button');
@@ -412,57 +414,20 @@ async function check(browser,width,route,expected) {
         assert.equal(await page.locator('#inputMode').isVisible(),false);
         assert.equal(await page.locator('#tempo').isVisible(),true);
         assert.equal(await page.locator('#mute').isVisible(),true);
-        if(levelNo===5) {
-          assert.match(await example.textContent(),/SCORPION.*GRID/);
-          assert.equal(await page.locator('#gridInputs input:visible').count(),stage===1 ? 1 : 0);
-          assert.equal(await page.isVisible('#polarInputs'),false);
-          if(stage===1){
-            assert.equal(await page.getAttribute('#missionGrid','placeholder'),'1234 5678');
-            await page.fill('#missionGrid','8130 917');
-            assert.equal(await page.locator('#missionGrid').evaluate(e=>e.validity.valid),false);
-            await page.fill('#missionGrid',width===520?'81309170':'8130 9170');
-            assert.equal(await page.inputValue('#missionGrid'),'8130 9170');
-            await page.evaluate(async()=>{
-              const {appState}=await import('./js/session.js');
-              Object.assign(appState.mission,{phase:'call',stage:1,method:'GRID'});
-              appState.tgtPlot={x:3000,y:0};
-              (await import('./components/transmission.js')).refreshChips(true);
-            });
-            await page.fill('#missionGrid','123');
-            await page.click('#txSend');
-            assert(await page.isVisible('#gridEntryError'));
-            assert.equal(await page.inputValue('#missionGrid'),'123');
-            await page.fill('#missionGrid','81309170');
-            await page.click('#txSend');
-            assert.match(await page.innerText('#log'),/GRID 8130 9170, OVER/);
-            assert.equal(await page.isVisible('#gridInputs'),false);
-          }
-        } else {
-          assert.match(await example.textContent(),/NOTE.*SCORPION DE APACHE FIST, ADJUST FIRE POLAR, OVER/);
-          assert.equal(await page.locator('#polarInputs input:visible').count(), stage===1 ? 2 : 0);
-          if (stage===1) {
-            await page.fill('#polarDistance','600');
-            await page.press('#polarDistance','Enter');
-            assert.equal(await page.locator('#polarDraftHint').isVisible(),true);
-          }
-          await page.evaluate(async () => {
-            const {appState} = await import('./js/session.js');
-            const {refreshChips} = await import('./components/transmission.js');
-            Object.assign(appState.mission,{phase:'call',stage:1,method:'POLAR'});
-            refreshChips(true);
-          });
-          assert.equal(await example.count(),1);
-          assert.equal(await page.locator('#polarInputs input:visible').count(), stage===1 ? 2 : 0);
-          if (stage===1) {
-            assert.equal(await page.inputValue('#polarDistance'),'600');
-            await page.click('#txSend');
-            assert.equal(await page.inputValue('#polarDistance'),'600');
-            await page.fill('#polarDirection','0010');
-            await page.click('#txSend');
-            assert.match(await page.innerText('#log'),/DIRECTION 0010, DISTANCE 600, OVER/);
-            assert.equal(await page.locator('#polarInputs').isVisible(),false);
-          }
-        }
+        assert.equal(await page.locator('#gridInputs,#polarInputs').count(),0);
+        assert.equal(await page.isVisible('#tx'),true);
+        const method=levelNo===5?'GRID':'POLAR';
+        assert.ok((await page.innerText('#missionIntent')).includes(method.toLowerCase()));
+        await page.evaluate(async method=>{
+          const {appState}=await import('./js/session.js');
+          Object.assign(appState.mission,{phase:'call',stage:1,method});
+          appState.tgtPlot={x:3000,y:0};
+          (await import('./components/transmission.js')).refreshChips(true);
+        },method);
+        const message=levelNo===5?'GRID 8130 9170, OVER':'DIRECTION 0010, DISTANCE 600, OVER';
+        await page.fill('#tx',message);
+        await page.click('#txSend');
+        assert.ok((await page.innerText('#log')).includes(message));
         // Simulate a completed volley without running the live timer.
         await page.evaluate(async pass => {
           const {appState} = await import('./js/session.js');
@@ -543,7 +508,7 @@ async function check(browser,width,route,expected) {
 server.listen(0,'127.0.0.1',async()=>{
   let browser;
   try {
-    browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',headless:true,args:['--disable-gpu']});
+    browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',headless:true,args:['--disable-gpu','--disable-features=BackForwardCache']});
     for(const width of [1280,520]){
       const baseline=original ? await check(browser,width,'/baseline/') : null;
       await check(browser,width,base,baseline);

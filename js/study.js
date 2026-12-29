@@ -1,3 +1,4 @@
+import { studentKey } from './learning.js';
 import { numberOf, FORMAT } from '../levels/index.js';
 import { needsMessages } from '../components/fundamentals.js';
 import { appState } from './session.js';
@@ -7,7 +8,7 @@ import { startLevel, showHome } from './navigation.js';
 
 const $ = id => document.getElementById(id);
 const panel = $('studyPanel'), body = $('studyBody');
-const store = 'cff-review-history-v1';
+const store = studentKey('cff-review-history-v1');
 const maxGroups = 50;
 let history = [], volatile = false;
 try {

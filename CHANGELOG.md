@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added local profiles, individual skill and stage summaries, and paged assessment reviews with the V1.1 learning framework. Existing unlocks remain under trainer control.
+
 - Levels 5 and 6 now select vehicles only in both stages.
 
 - Levels 5 and 6 use standard chat throughout. Stage 5.1 displays the commander’s intent.

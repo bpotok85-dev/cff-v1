@@ -1,8 +1,9 @@
+import { studentKey } from './learning.js';
 import { appState } from './session.js';
 import { levelBySlot } from '../levels/index.js';
 const validStage = (n, value) => Number.isInteger(value) && value >= 0 && value < levelBySlot(n).stages ? value : 0;
 
-const NEED = 3, PSTORE = 'cff-trainer-levels-v1', FREE_WINDOW = 300;
+const NEED = 3, PSTORE = studentKey('cff-trainer-levels-v1'), FREE_WINDOW = 300;
 let readBlocked = false;
 let writeFailed = false;
 function warn(message) {

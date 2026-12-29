@@ -1,3 +1,4 @@
+import { assess } from '../js/learning.js';
 import { recordIssue } from '../js/study.js';
 import { modelDelay } from '../js/preferences.js';
 import { appState } from '../js/session.js';
@@ -34,6 +35,7 @@ function checkPractice({item, span, total}) {
   const stage = appState.prog.rangeStage;
   (appState.prog.review ||= []).push({stage, summary: answer, notes: ok ? [] :
     ['Your answer was ' + (span ? input.value + ' mils' : TYPES[input.value].name) + '.']});
+  assess(1,stage,ok,{[span?'Measurement':'Identification']:ok},[answer, ...appState.prog.review.at(-1).notes]);
   rangeParts(stage,done.length,total);
   lockResponse();
   if (complete) {
@@ -127,12 +129,21 @@ function checkEstimate() {
   ui.result.querySelector('summary').focus();
   if (!appState.target.scored) {
     appState.target.scored = true;
-    appState.stats.n++; if (grade === 'GO') appState.stats.go++; appState.stats.errSum += err; saveStats(); renderStats();
+    if (!appState.prog.all) {
+      appState.stats.n++;
+      if (grade === 'GO') appState.stats.go++;
+      appState.stats.errSum += err;
+      saveStats(); renderStats();
+    }
     if (appState.course?.n === 1 && appState.course.pending) {
       const notes = Array.from(ui.result.querySelectorAll('.checks li'), item =>
         item.querySelector('.ok') ? '' : item.textContent.slice(1).trim()).filter(Boolean);
       if (grade !== 'GO') notes.unshift(`Estimated ${fmtN(U)} m. Actual ${fmtN(T)} m. Error ${(100 * err).toFixed(1)}%.`);
       (appState.prog.review ||= []).push({ stage: appState.prog.rangeStage, checks:{Identification:idOK, Dimension:dimSt==='ok', Measurement:readErr<=0.10, Math:arithOK, Range:grade==='GO'}, summary: TT.name + ' · ' + (grade === 'GO' ? 'Correct' : 'Failed'), notes });
+      const record = appState.prog.review.at(-1);
+      assess(1,stage,grade==='GO',record.checks,[record.summary],appState.targetStart,{
+        review:[ui.result.querySelector('.big').innerText,...Array.from(ui.result.querySelectorAll('.checks li'),li=>li.textContent)]
+      });
       if (appState.prog.rangeStage === 2 && grade === 'GO') {
         const count = (appState.prog.rangeCorrect || 0) + 1;
         rangeParts(2,count,3);

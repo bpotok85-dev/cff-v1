@@ -3,7 +3,7 @@ async function run(browser,url,width,passed4=false,dev=false){
   const p=await browser.newPage({viewport:{width,height:844}});
   const errors=[];
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
-  p.setDefaultTimeout(12000);
+  p.setDefaultTimeout(45000);
   await p.route('https://**/*',r=>r.abort());
   await p.route('**/*.{png,webp,glb}', r=>r.abort());
   await p.addInitScript(({passed4,dev})=>{
@@ -17,7 +17,7 @@ async function run(browser,url,width,passed4=false,dev=false){
     for(const i of [0,1,2]){
       await p.click('#hLadder [data-stage="'+i+'"][data-lv="8"],#hLadder [data-stage="'+i+'"][data-jump="8"]');
       await p.waitForSelector('.formatChat');
-      assert.match(await p.innerText('.formatChat .courseStep'),new RegExp('3[.]'+(i+1)));
+      assert.match(await p.innerText('.formatChat .courseStep:nth-child(2)'),new RegExp('3[.]'+(i+1)));
       await p.click('.formatChat footer button');
     }
   }else{
@@ -33,7 +33,8 @@ async function run(browser,url,width,passed4=false,dev=false){
     await p.click('#fundamentalsOpen');
     for(const s of await d.locator('summary').all())await s.click();
     await btn('Try Guided Practice');
-    const sample=await d.locator('input').inputValue();
+    assert.equal(await d.locator('input').inputValue(),'');
+    const sample=await p.evaluate(async()=>(await import('./components/chat-example.js')).sample);
     assert.match(sample,/SCORPION DE APACHE FIST/);
     await send('wrong');
     assert.equal(await d.locator('input').inputValue(),'wrong');
